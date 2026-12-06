@@ -1,0 +1,52 @@
+# Shared rules, version 1
+
+These are the working rules the Investment Analysis applications follow in common. Version 1 is the text of section 11 of the Engine's AGENTS.md as of commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/AGENTS.md), unchanged apart from link targets. Each application keeps a working copy in its own repository, because an agent reads only its own checkout, and its copy opens with a line naming the version it follows. Rules that are particular to one application stay in that application's AGENTS.md.
+
+The Desktop's AGENTS.md carries the same escalation table and PR rules in its own wording. Which differences are intended and which are drift is settled when the Desktop's copy gets its version line.
+
+## No attribution
+
+No AI or tool attribution appears anywhere in a repository or its GitHub text: no model-naming trailer, no "generated with" footer or badge, no vendor credit in commits, branch names, pull request text or issues.
+
+## Approval gates
+
+Require explicit user confirmation before:
+- destructive file deletion;
+- git reset/force-push;
+- database migrations against user data;
+- merging PRs, and opening a PR, except that in a spec-driven unit the implementer opens the unit's PR once the spec author's review is clean, because the owner's approval of the decision list covers it ([spec workflow](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/SPEC_WORKFLOW.md));
+- structural repository changes not already authorized by the active implementation plan.
+
+Dependabot pull requests are never merged: reapply the same version bump on a project branch, and Dependabot then closes its own pull request. Commits on `main` are authored by project contributors only.
+
+### Escalation in a spec-driven unit
+
+It applies to every unit handed off through a spec ([spec workflow](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/SPEC_WORKFLOW.md)). The implementer handles each situation as the table says; the roles are defined in the spec workflow.
+
+| Situation | What the implementer does |
+| :--- | :--- |
+| A step's checks pass and only allowed files changed | Commits and goes on to the next step |
+| A check fails because of an implementation mistake (a failing test, a lint, type or formatting error) | Fixes it within the allowed files and re-runs only what failed (§7). After three attempts at the same failure, stops and escalates to the spec author |
+| The spec is ambiguous, misses a decision, or contradicts the code, its plan or another current document | Stops that step and escalates to the spec author, who corrects the spec before work continues. Never settles it in code |
+| The work needs a file outside the spec's allowed files | Stops and escalates to the spec author (§4, implementation preservation), who may add the file to the spec |
+| The work would change an architectural invariant, a financial formula or convention, provenance, or a persisted shape or the local HTTP API beyond what the spec names | Stops and escalates to the spec author, who takes it to the project owner |
+| The work needs a new dependency, a `pyproject.toml` or `uv.lock` change, a migration against user data, or a step this section or §3 reserves for the project owner | Stops and escalates to the spec author, who takes it to the project owner |
+| The work needs a GitHub action other than pushing the unit's branch, opening its pull request after a clean review, starting or cancelling a CI run on that branch, or filing an issue the flake rule calls for | Stops and escalates to the spec author, who takes it to the project owner |
+| A run shows evidence for issue #116 | Stops and keeps the evidence (§10) |
+
+An escalation names the table row, the step, and what was found. The spec author settles what the approved decisions already cover and records it in the spec, including spec corrections and added allowed files; a change to a decision, a stored format, a dependency, the API contract or a step that cannot be undone goes to the project owner.
+
+### Commit and pull request titles
+
+`main` is squash-merged, so a pull request's title is the first line of its commit. Titles follow Conventional Commits, as
+`main` used them through #170: `type(scope): description (unit)`.
+
+- `type` is one of `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build` or `perf`.
+- `scope` is a short lowercase tag for the package or work stream, such as `swc`, `lay`, `ph` or `step-3.5`.
+- `unit` is the plan's identifier, such as `3.5.1c`, when there is one.
+- The description is lowercase, imperative or descriptive, with no trailing period.
+
+Example: `feat(step-3.5): annual period fields and the depreciation evidence (3.5.1c)`. Commits on a branch may use any
+wording, since they are squashed.
+
+
