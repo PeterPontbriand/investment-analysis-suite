@@ -1,17 +1,45 @@
 # Product boundaries
 
-> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24, kept word for word except that "The engine is this repository" now reads "The engine is built in its own repository". Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
+> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The text is unchanged except that the table of applications became four subsections on 2026-12-08, and except that "The engine is this repository" now reads "The engine is built in its own repository". Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
 
 The rows and sections below that say "future" describe applications that do not exist yet. Section "Future MCP adapter" and the "Open question" are the project owner's open items as of the date above; later rulings are in the [direction record](DIRECTION.md).
 
-Separate applications divide the work. Each does one job and talks to the others only through a stated route. The engine is built in its own repository; the Investment Analysis Desktop is built in its own repository, and the others are only planned.
+Separate applications divide the work. Each does one job and talks to the others only through a stated route. The next four subsections give the job, the limits and the route of each application. The engine is built in its own repository; the Investment Analysis Desktop is built in its own repository, and the others are only planned.
 
-| Application | Its job | What it must not do | How it talks to the others |
-| :--- | :--- | :--- | :--- |
-| **Investment Analysis Engine (IAN)** | Compute deterministic, point-in-time evidence for an instrument, keep it as Analysis Runs, and let an investor filter on it | Generate trading signals or orders; simulate portfolios or backtests; keep an investor's holdings or transactions; score its own predictions; show an investor any outcome it is later measured against; design, weight or validate its own composite scores or rankings. IAN implements published, fully specified methods, such as the Piotroski F-Score's nine tests, exactly as specified, and makes no claim that they predict anything | Serves the versioned [local HTTP API](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md). Calls no other application |
-| **Investment Analysis Desktop (IAD)** | The desktop application an investor uses: installs the engine, shows its results side by side, and starts its actions | Calculate anything; read the engine's database; import its Python code; merge several strategies' results into one score | Reads and acts only through the engine's local HTTP API |
-| **Future predictive evaluator** | Test whether a stated predictive claim about the engine's evidence held up over time, including the composite scores, rankings and screens that the project would design or validate itself | Change a strategy's calculation; feed its results back into the engine's investor views; let the engine see the outcomes it scores | Requests results from the engine's local HTTP API only, as of past dates |
-| **Future portfolio application** | Keep an investor's holdings and transactions, value them, track their performance, organize them (classifications, targets) and rebalance toward targets the investor states | Compute an instrument's evidence itself (it asks the engine); recommend trades or place orders; read the engine's database or import its code | Requests evidence from the engine's local HTTP API, passing holdings as request input when an analysis needs them. See [Future portfolio application](#future-portfolio-application) |
+### Investment Analysis Engine (IAN)
+
+- **Job:** Compute deterministic, point-in-time evidence for an instrument. Keep the evidence as Analysis Runs. Let an investor filter on it.
+- **Must not:**
+  - Generate trading signals or orders.
+  - Simulate portfolios or backtests.
+  - Keep an investor's holdings or transactions.
+  - Score its own predictions.
+  - Show an investor any outcome that it is later measured against.
+  - Design, weight or validate its own composite scores or rankings.
+- IAN implements published, fully specified methods exactly as specified, such as the nine tests of the Piotroski F-Score. It makes no claim that they predict anything.
+- **Route to the others:** IAN serves the versioned [local HTTP API](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md). It calls no other application.
+
+### Investment Analysis Desktop (IAD)
+
+- **Job:** It is the desktop application that an investor uses. It installs the engine, shows the engine's results side by side, and starts the engine's actions.
+- **Must not:** Calculate anything. Read the engine's database. Import the engine's Python code. Merge the results of several strategies into one score.
+- **Route to the others:** IAD reads and acts only through the engine's local HTTP API.
+
+### Future predictive evaluator
+
+- **Job:** Test whether a stated predictive claim about the engine's evidence held up over time. This includes the composite scores, rankings and screens that the project would design or validate itself.
+- **Must not:** Change the calculation of a strategy. Feed its results back into the engine's investor views. Let the engine see the outcomes that it scores.
+- **Route to the others:** The evaluator requests results from the engine's local HTTP API only, as of past dates.
+
+### Future portfolio application
+
+- **Job:**
+  - Keep an investor's holdings and transactions.
+  - Value the holdings and track their performance.
+  - Organize the holdings, for example with classifications and targets.
+  - Rebalance toward targets that the investor states.
+- **Must not:** Compute the evidence of an instrument itself, because it asks the engine. Recommend trades or place orders. Read the engine's database or import its code.
+- **Route to the others:** It requests evidence from the engine's local HTTP API. When an analysis needs holdings, it passes them as request input. See [Future portfolio application](#future-portfolio-application).
 
 The Investment Analysis Desktop is the GUI application recorded in [API plan A.1](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md#a1-a-separate-gui-application-over-a-local-api-2026-10-30). The engine may also serve current descriptive details of a company, such as its description and website, labelled as not evidence; no analysis, run, strategy or filter reads them ([API plan A.28](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md#a28-company-details-of-a-ticker-2026-11-29)).
 

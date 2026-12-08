@@ -4,7 +4,7 @@ Rulings and design directions that concern more than one application. Each is da
 
 ## Models stay outside the Engine (2026-12-06, project owner)
 
-The Investment Analysis Engine has no interaction with language models. Models reach it only through its versioned local HTTP API, or through an MCP adapter built on that API. The Engine stays entirely deterministic quantitative analysis. Everything in the suite that involves a model lives in a separate application: the [Investment Analysis Assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) for asking questions in plain English and for later multi-step work, and a future Investment Analysis Evaluator for testing predictive claims.
+The Investment Analysis Engine has no interaction with language models. Models reach it only through its versioned local HTTP API, or through an MCP adapter built on that API. The Engine stays entirely deterministic quantitative analysis. Every part of the suite that involves a model lives in a separate application. The [Investment Analysis Assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) answers questions in plain English and later does multi-step work. A future Investment Analysis Evaluator tests predictive claims.
 
 Consequences ruled on the same day:
 
@@ -23,7 +23,7 @@ Consequences ruled on the same day:
 | Investment Analysis Evaluator (IAE) | None yet | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
 | Portfolio application | None yet; no name yet | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
 
-This repository holds the suite's documentation only. A rename of the existing applications or a suite brand is a separate decision for when a public launch is near; repository names can change later because GitHub redirects the old address.
+This repository holds the suite's documentation only. The project owner decides separately on a rename of the existing applications or on a suite brand, when a public launch is near. Repository names can change later, because GitHub redirects the old address.
 
 ## Multiple user databases (2026-12-01, project owner)
 
