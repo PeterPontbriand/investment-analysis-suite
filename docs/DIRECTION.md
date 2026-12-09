@@ -29,6 +29,30 @@ This repository holds the suite's documentation only. The project owner decides 
 
 The Engine may later manage several user databases. Each user database has its own sample database, and the SEC identity belongs to each user database. Nothing in an application should assume a single database: no database name, path or count in strings, preferences or code. The Desktop application records this as decision D460 in its [first-run plan](https://github.com/PeterPontbriand/investment-analysis-desktop/blob/main/docs/project/milestones/v0.1/gui-5/GUI_5_FIRST_RUN_AND_INSTALLER_SLICE_PLAN.md).
 
+## The Engine as a shared service (2026-12-08, project owner)
+
+The Engine becomes a long-lived service that every application uses. The Engine's [shared-service plan](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/service/SVC_CONTRACT_AND_SLICE_PLAN.md) holds the decisions (SS1 to SS31) and the order of work. These rulings bind every application:
+
+- **One Engine for each computer user.** At most one long-lived Engine runs for each user account on a computer. Every application on that computer connects to it. No application bundles or runs an Engine of its own beside it.
+- **Who installs the Engine.** The Engine runtime lives in a folder of its own, not in any application's folder. Any application may install it or update it with the same pinned, hash-checked procedure, but only when the installed Engine is older than the application's minimum. No application installs an older Engine.
+- **Who owns which data.**
+
+  | What | Owner |
+  | :--- | :--- |
+  | User databases, backups, sample copies, schedules | Engine |
+  | Users, database registry, client registrations, service file, encryption certificate | Engine |
+  | Engine log | Engine |
+  | Each application's preferences and own store (for example the Assistant's Answer Records) | That application |
+
+  Uninstalling an application never removes the Engine or the Engine's data. "Remove all my data" in an application erases the Engine's current user database and that application's own store. It never deletes another application's store.
+- **Clients and scopes.** Each application registers with the Engine and gets its own token. A token belongs to one user and has scopes: `read`, `analyze`, `edit`, `admin` (the user's own data) and `engine_admin` (users, remote access and the service itself). An application asks only for the scopes it needs. An adapter that serves a language model never holds `admin` or `engine_admin`.
+- **Users.** The Engine holds users from the start, and each user database belongs to one user. While a data provider whose terms allow personal use only is configured, the Engine holds one user, who may own several databases. The SEC identity is the name and email of the user who owns the database, so the [multiple user databases](#multiple-user-databases-2026-12-01-project-owner) direction still holds.
+- **Workspace for each client.** Opening the sample in one application does not switch another application. Schedules never run on the sample.
+- **Versions.** An application checks the Engine's `features`, not its exact version, and states its minimum Engine version in its own plan. From the Engine's `v0.2.0`, `/v1` takes only additive changes. Each application sends its name and version in the `IAN-Client` header.
+- **Data sent to a model.** The Engine serves the license class of each input. The program that passes data to a language model applies the data-provider terms. The Engine does not withhold data from a user's own clients.
+
+Not yet decided: remote access (listening address, encryption and pairing) and where the MCP adapter lives. They are decided before that stage starts.
+
 ## Rules that bind every application
 
 - Applications reach each other only through a stated route: the Engine's versioned local HTTP API. No application reads another's database or imports its code.
