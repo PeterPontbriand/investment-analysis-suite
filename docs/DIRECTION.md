@@ -53,6 +53,19 @@ The Engine becomes a long-lived service that every application uses. The Engine'
 
 Not yet decided: remote access (listening address, encryption and pairing) and where the MCP adapter lives. They are decided before that stage starts.
 
+## Licensing and the open/paid line (2026-12-09, project owner)
+
+The project owner approved these rules on 2026-12-09.
+
+- **The line.** The [Engine](https://github.com/PeterPontbriand/investment-analysis-engine) and the [Desktop application](https://github.com/PeterPontbriand/investment-analysis-desktop) are open source under Apache-2.0, and stay so. The Assistant, the Evaluator, the portfolio application and any hosted service may be paid. Each is decided when its first release is planned. No price is set by this ruling.
+- **New application code.** No new code for the Assistant, the Evaluator or the portfolio application goes into a public repository until that application's license is chosen. The reference copies in the Assistant repository were published under Apache-2.0 and stay under it.
+- **Contributor terms.** No repository accepts code pull requests until a contributor license agreement is published. The agreement grants rights to the project owner and the owner's assigns, so the copyright can move to a company without new signatures. Issues and ideas are welcome now.
+- **Copyright holder.** The notices name the project owner personally. The project owner intends to move the copyright to 6460666 Canada Limited, a corporation that the project owner holds. That happens after the corporation is confirmed to be in good standing and the existing code is assigned to it in a signed writing with a moral-rights waiver. After that, each repository's notice changes to name the corporation.
+- **Data terms.** A code license does not license a provider's data. A paid application that stores, shows or passes on Yahoo Finance data needs its own decision first, as the provider-terms rulings say. The Engine's shipped sample database holds only SEC-sourced facts.
+- **Dependencies.** Dependencies must carry permissive licenses (MIT, BSD, Apache-2.0, ISC or the Python Software Foundation license). A license check in each repository's continuous integration and a third-party notices file in each installer are planned work.
+- **Names.** The application names are descriptive. Apache-2.0 grants no trademark rights. A brand is decided later and checked before use on a paid product.
+- **Lawyer.** No legal advice is bought yet. The project owner asks for it at the first of these events: outside code arrives, money is taken, a paid product shows market data, or the copyright moves to the corporation.
+
 ## Rules that bind every application
 
 - Applications reach each other only through a stated route: the Engine's versioned local HTTP API. No application reads another's database or imports its code.

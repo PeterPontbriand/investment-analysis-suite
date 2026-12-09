@@ -12,4 +12,4 @@ Start with the [documentation index](docs/README.md).
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The open/paid line for the applications is in the [direction record](docs/DIRECTION.md#licensing-and-the-openpaid-line-2026-12-09-project-owner).
