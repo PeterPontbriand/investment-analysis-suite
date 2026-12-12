@@ -66,6 +66,19 @@ The project owner approved these rules on 2026-12-09.
 - **Names.** The application names are descriptive. Apache-2.0 grants no trademark rights. A brand is decided later and checked before use on a paid product.
 - **Lawyer.** No legal advice is bought yet. The project owner asks for it at the first of these events: outside code arrives, money is taken, a paid product shows market data, or the copyright moves to the corporation.
 
+## Engine 1.0, the desktop release and the MCP adapter (2026-12-12, project owner)
+
+The project owner approved these rules on 2026-12-12. They amend the [shared-service record](#the-engine-as-a-shared-service-2026-12-08-project-owner) where it names `v0.2.0` and where it leaves the MCP adapter's home open. The Engine's [v0.2 plan](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/IMPLEMENTATION_PLAN.md#appendix-a-path-to-release-100-decisions) holds the full decision list (N1 to N24).
+
+- **Order.** First, the Engine ships release 1.0.0 with no more strategies than it has, except one that a simulated contributor run adds before the first release candidate. Second, the Desktop application catches up with the Engine before the Engine's API freezes, and both release 1.0.0 together. Third, serious work on the Assistant starts.
+- **Engine 1.0.0.** It is the first Engine release that is not a pre-release. Every rule that started at the Engine's `v0.2.0` now starts at `v1.0.0`. From then on, `/v1` takes only additive changes.
+- **Desktop 1.0.0.** The Desktop application releases as 1.0.0 together with Engine 1.0.0. Windows code signing must be complete before it ships. macOS builds stay unsigned.
+- **The MCP adapter.** It is built before Engine 1.0.0. It lives in the Engine repository as a separate package with its own release file, built by the Engine's release tag. It imports nothing from the Engine's package and reaches the Engine only through the HTTP API, as an ordinary client with its own token, so the Engine itself still has no interaction with a model. It is open source under Apache-2.0, like the Engine, so any MCP host can use it. The Assistant uses it as a client.
+- **Strategies after 1.0.0.** New strategies come in `1.x` releases of the Engine, and the Assistant's real use sets their order.
+- **The Assistant.** Before its coding starts, the project owner chooses its license, as the licensing record requires.
+
+Still not decided: remote access (listening address, encryption and pairing). It is not part of either 1.0.0 release.
+
 ## Rules that bind every application
 
 - Applications reach each other only through a stated route: the Engine's versioned local HTTP API. No application reads another's database or imports its code.
