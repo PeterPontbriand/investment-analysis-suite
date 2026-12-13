@@ -1,8 +1,8 @@
 # Rules for contributors and agents
 
-This repository is documentation only.
+This repository holds the suite's documentation and the suite installer. Until the suite installer's first unit adds code rules here, it holds documentation only.
 
-- Describe each application by its job, what it must not do, and the route by which it reaches others. Do not plan an application's internal behaviour here; that belongs in its own repository.
+- Describe each application by its job, what it must not do, and the route by which it reaches others. Do not plan an application's internal behaviour here; that belongs in its own repository. The suite installer is the exception: its plan is in `docs/plans/`.
 - Keep dated rulings as records. A change to a ruling is a new dated record that names the one it replaces.
 - Every relative link must resolve inside this repository. Links to other repositories are absolute GitHub URLs.
 - Never add AI or tool attribution anywhere: no model-naming trailer, no "generated with" footer or badge, no vendor credit in commits, branch names, pull request text or issues.

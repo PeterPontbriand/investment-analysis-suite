@@ -34,7 +34,7 @@ The Engine may later manage several user databases. Each user database has its o
 The Engine becomes a long-lived service that every application uses. The Engine's [shared-service plan](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/service/SVC_CONTRACT_AND_SLICE_PLAN.md) holds the decisions (SS1 to SS31) and the order of work. These rulings bind every application:
 
 - **One Engine for each computer user.** At most one long-lived Engine runs for each user account on a computer. Every application on that computer connects to it. No application bundles or runs an Engine of its own beside it.
-- **Who installs the Engine.** The Engine runtime lives in a folder of its own, not in any application's folder. Any application may install it or update it with the same pinned, hash-checked procedure, but only when the installed Engine is older than the application's minimum. No application installs an older Engine.
+- **Who installs the Engine.** (Replaced on 2026-12-13 by [The suite installer](#the-suite-installer-2026-12-13-project-owner).) The Engine runtime lives in a folder of its own, not in any application's folder. Any application may install it or update it with the same pinned, hash-checked procedure, but only when the installed Engine is older than the application's minimum. No application installs an older Engine.
 - **Who owns which data.**
 
   | What | Owner |
@@ -78,6 +78,17 @@ The project owner approved these rules on 2026-12-12. They amend the [shared-ser
 - **The Assistant.** Before its coding starts, the project owner chooses its license, as the licensing record requires.
 
 Still not decided: remote access (listening address, encryption and pairing). It is not part of either 1.0.0 release.
+
+## The suite installer (2026-12-13, project owner)
+
+The project owner approved these rules on 2026-12-13. They replace the "Who installs the Engine" ruling of the [shared-service record](#the-engine-as-a-shared-service-2026-12-08-project-owner) and amend the [Engine 1.0 record](#engine-10-the-desktop-release-and-the-mcp-adapter-2026-12-12-project-owner) where it says how the Desktop application ships. The Engine's [v0.2 plan](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/IMPLEMENTATION_PLAN.md#appendix-d-suite-installer-decisions) holds the full decision list (EI1 to EI18). The [suite installer plan](plans/SUI_SUITE_INSTALLER_PLAN.md) holds the work.
+
+- **One download.** A person downloads one program, the suite installer. It installs or updates the Engine first, every time. Then it installs, updates or removes the applications that the person chooses: the Desktop application, the MCP adapter, and later the Assistant. It stays installed, so that the person opens it again to update or remove a program.
+- **Who installs the Engine.** Only the suite installer installs, updates or removes the Engine. It runs the Engine's own install script. The Engine runtime lives in a folder of its own, `investment-analysis-engine-runtime`, not in any application's folder. An application finds the installed Engine through that folder and checks its version. It never downloads, installs or updates the Engine. When the Engine is missing or older than the application's minimum, the application offers to open the suite installer.
+- **Updates.** The suite installer updates every program, the Desktop application included. Applications have no updater of their own. Nothing updates automatically before 1.0.0.
+- **The catalogue.** Each suite installer release holds a signed catalogue of the current version of each program. The suite installer checks every download against it.
+- **Home.** The suite installer lives in this repository, which therefore holds code from the suite installer's first unit on.
+- **Release.** The Engine's freeze does not wait for the suite installer. The Desktop application's 1.0.0 and the suite installer's 1.0.0 release together, after the Engine's 1.0.0. Windows code signing covers the suite installer and the Desktop application. macOS builds stay unsigned.
 
 ## Rules that bind every application
 
