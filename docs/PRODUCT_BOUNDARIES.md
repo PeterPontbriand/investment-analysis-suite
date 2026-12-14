@@ -21,9 +21,15 @@ Separate applications divide the work. Each does one job and talks to the others
 
 ### Investment Analysis Desktop (IAD)
 
-- **Job:** It is the desktop application that an investor uses. It installs the engine, shows the engine's results side by side, and starts the engine's actions.
+- **Job:** It is the desktop application that an investor uses. It finds the installed engine, shows the engine's results side by side, and starts the engine's actions. It never installs or updates the engine; the suite installer does.
 - **Must not:** Calculate anything. Read the engine's database. Import the engine's Python code. Merge the results of several strategies into one score.
 - **Route to the others:** IAD reads and acts only through the engine's local HTTP API.
+
+### Suite installer
+
+- **Job:** It is the one program that a person downloads. It installs or updates the engine first, then installs, updates or removes the applications that the person chooses. It stays installed so that it can update them later.
+- **Must not:** Create, upgrade or erase a database. Register as an engine client. Install an older engine than the installed one.
+- **Route to the others:** It runs the engine's own install script and installs each application's release package. It checks every download against a signed catalogue. It reads the engine only through the engine's command line and `GET /v1/info`.
 
 ### Future predictive evaluator
 

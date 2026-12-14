@@ -1,6 +1,6 @@
 # Investment Analysis Suite
 
-How the Investment Analysis applications divide the work, and the rules they are developed under. This repository holds documentation only: there is no code and nothing to install.
+How the Investment Analysis applications divide the work, and the rules they are developed under. This repository holds the suite's documentation and, from the [suite installer plan](docs/plans/SUI_SUITE_INSTALLER_PLAN.md) on, the suite installer: the one program that a person downloads to install and update the Engine and the applications they choose.
 
 The applications:
 
