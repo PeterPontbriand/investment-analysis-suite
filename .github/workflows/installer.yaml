@@ -1,7 +1,8 @@
 name: Installer
 
 # The suite installer's checks. A pull request that changes only documentation runs the link check alone
-# (links.yaml). Every other change runs the gate and a real install of the Engine on Ubuntu, Windows and macOS.
+# (links.yaml). Every other change runs the gate and a real install of the Engine on Ubuntu, Windows and macOS. It also
+# runs on a push to any branch, so that a branch has results before its pull request opens.
 
 on:
   pull_request:
@@ -9,7 +10,6 @@ on:
       - 'installer/**'
       - '.github/workflows/**'
   push:
-    branches: [main]
     paths:
       - 'installer/**'
       - '.github/workflows/**'
