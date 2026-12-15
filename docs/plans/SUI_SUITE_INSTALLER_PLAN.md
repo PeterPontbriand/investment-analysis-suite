@@ -13,6 +13,7 @@
 | SUI.1 | [Engine and adapter install](#sui1-engine-and-adapter-install) | In progress | |
 | SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Planned | |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | Planned | |
+| SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Planned | |
 
 ## SUI.1 Engine and adapter install
 
@@ -35,6 +36,14 @@
 - **Problem:** a person needs one download page, and Windows warns about an unsigned program.
 - **Decision:** this repository's releases become the download page. Each release holds the suite installer for each platform and `catalogue.json`. SignPath Foundation signs the Windows suite installer (EI14). macOS stays unsigned.
 - **Scope:** the release workflow; the catalogue signing secret; a checklist for releasing a new catalogue when the Engine or an application releases; Windows signing; clean-machine checks on Windows, macOS and Linux.
+- **Branch:** to be set.
+- **Detail:** ⚠ no slice plan yet.
+
+## SUI.4 MCP adapter setup without a terminal
+
+- **Problem:** after the suite installer adds the MCP adapter, the person must run `ian-mcp setup` in a terminal and copy its lines into the AI application's configuration (EI9, MA6). The suite installer is for people who do not use a terminal.
+- **Decision:** the project owner asked on 2026-12-15 for the adapter setup to be part of the suite installer's screens. A decision list settles how: for example, the suite installer runs the setup itself, shows the lines for the AI application with a **Copy** button, and later writes them into known AI applications. It amends EI9 for the step after the install.
+- **Scope:** the adapter setup screen and its texts. A machine-readable setup result from the adapter (for example `ian-mcp setup --json`) is an Engine change, if the adapter does not offer one; the decision list names it.
 - **Branch:** to be set.
 - **Detail:** ⚠ no slice plan yet.
 
