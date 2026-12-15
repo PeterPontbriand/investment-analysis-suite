@@ -17,7 +17,6 @@
     "adapterAbout": "The MCP adapter lets an AI assistant read the Engine's results. With it, the assistant can answer your questions about your investments in plain English, based on the Engine's analysis.",
     "adapterUsers": "The Suite's own Investment Analysis Assistant, once available, will use the MCP adapter. Other AI assistants that support MCP (Model Context Protocol) can use it too.",
     "adapterWhen": "Add it only if you use such an assistant. The Desktop application does not need it. You can add or remove it at any time.",
-    "adapterNeedsEngine": "Install the Engine first. Then you can add the adapter here.",
     "adapterNeedsUpdate": "Update the Engine first. Then you can add the adapter here.",
     "adapterInstalled": "The MCP adapter is installed.",
     "adapterNotInstalled": "The MCP adapter is not installed.",

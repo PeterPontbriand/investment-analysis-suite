@@ -95,19 +95,15 @@ const current = computed(
       <p class="folder">
         {{ t('programs.folder', { folder: overview.runtime_folder }) }}
       </p>
-    </article>
-
-    <article
-      v-if="overview.adapter_available || installed?.adapter"
-      class="program"
-      aria-labelledby="adapter-name"
-    >
-      <h3 id="adapter-name">{{ t('programs.adapterName') }}</h3>
-      <p>{{ t('programs.adapterAbout') }}</p>
-      <p>{{ t('programs.adapterUsers') }}</p>
-      <p>{{ t('programs.adapterWhen') }}</p>
-      <p v-if="!installed">{{ t('programs.adapterNeedsEngine') }}</p>
-      <template v-else>
+      <section
+        v-if="installed && (overview.adapter_available || installed.adapter)"
+        class="part"
+        aria-labelledby="adapter-name"
+      >
+        <h4 id="adapter-name">{{ t('programs.adapterName') }}</h4>
+        <p>{{ t('programs.adapterAbout') }}</p>
+        <p>{{ t('programs.adapterUsers') }}</p>
+        <p>{{ t('programs.adapterWhen') }}</p>
         <p>
           {{
             installed.adapter
@@ -135,7 +131,7 @@ const current = computed(
             {{ t('programs.addAdapter') }}
           </button>
         </div>
-      </template>
+      </section>
     </article>
   </section>
 </template>
