@@ -102,6 +102,8 @@ const current = computed(
     >
       <h3 id="adapter-name">{{ t('programs.adapterName') }}</h3>
       <p>{{ t('programs.adapterAbout') }}</p>
+      <p>{{ t('programs.adapterUsers') }}</p>
+      <p>{{ t('programs.adapterWhen') }}</p>
       <p v-if="!installed">{{ t('programs.adapterNeedsEngine') }}</p>
       <template v-else>
         <p>
