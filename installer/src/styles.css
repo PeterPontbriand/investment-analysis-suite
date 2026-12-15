@@ -110,3 +110,8 @@ button.danger {
 .newest {
   margin-inline-start: 1rem;
 }
+
+.activity {
+  opacity: 0.75;
+  font-style: italic;
+}

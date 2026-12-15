@@ -39,6 +39,7 @@
     "adapter_remove": "Removing the MCP adapter",
     "remove": "Removing the engine",
     "patience": "This can take a few minutes. Keep this window open.",
+    "activity": "Working on the next step.",
     "cancelWait": "Cancel"
   },
   "steps": {

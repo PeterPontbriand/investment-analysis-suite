@@ -22,7 +22,10 @@ const stepText = (step: string) =>
         {{ stepText(step) }}
       </li>
     </ol>
-    <div v-if="state.waiting" class="actions">
+    <p v-if="!state.waiting" class="activity" role="status">
+      {{ t('working.activity') }}
+    </p>
+    <div v-else class="actions">
       <button type="button" @click="flow.cancelWait()">
         {{ t('working.cancelWait') }}
       </button>
