@@ -14,14 +14,13 @@ describe('the flow', () => {
     const { flow, bridge } = await loaded();
     expect(flow.state.screen).toBe('programs');
 
-    flow.state.choices.adapter = true;
     flow.state.choices.loginStart = false;
     await flow.install();
     bridge.step('files-checked');
     bridge.step('engine-built');
 
     expect(bridge.started).toEqual([
-      { kind: 'install', adapter: true, login_start: false },
+      { kind: 'install', adapter: false, login_start: false },
     ]);
     expect(flow.state.screen).toBe('working');
     expect(flow.state.steps).toEqual(['files-checked', 'engine-built']);
@@ -30,7 +29,7 @@ describe('the flow', () => {
     expect(flow.state.screen).toBe('done');
   });
 
-  it('keeps the installed adapter when it updates, unless the box is cleared', async () => {
+  it('keeps the installed adapter when it updates', async () => {
     const bridge = new FakeBridge();
     bridge.next = overview({
       installed: { version: '0.2.0a13', adapter: true },
@@ -39,12 +38,9 @@ describe('the flow', () => {
     const { flow } = await loaded(bridge);
 
     await flow.update();
-    flow.state.choices.updateAdapter = false;
-    await flow.update();
 
     expect(bridge.started).toEqual([
       { kind: 'update', adapter: true, wait: false },
-      { kind: 'update', adapter: false, wait: false },
     ]);
   });
 

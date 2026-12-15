@@ -9,6 +9,11 @@ const state = flow.state;
 const overview = computed(() => state.overview!);
 const installed = computed(() => overview.value.installed);
 const listed = computed(() => overview.value.newest !== null);
+const current = computed(
+  () =>
+    overview.value.installed_is === 'same' ||
+    overview.value.installed_is === 'newer',
+);
 </script>
 
 <template>
@@ -20,8 +25,9 @@ const listed = computed(() => overview.value.newest !== null);
         {{ t('programs.tryAgain') }}
       </button>
     </p>
-    <article class="program">
-      <h3>{{ t('programs.engineName') }}</h3>
+
+    <article class="program" aria-labelledby="engine-name">
+      <h3 id="engine-name">{{ t('programs.engineName') }}</h3>
       <p>{{ t('programs.engineAbout') }}</p>
       <p>
         <span v-if="installed">{{
@@ -34,11 +40,6 @@ const listed = computed(() => overview.value.newest !== null);
       </p>
 
       <template v-if="!installed && listed">
-        <label v-if="overview.adapter_available" class="choice">
-          <input v-model="state.choices.adapter" type="checkbox" />
-          {{ t('programs.adapter') }}
-          <small>{{ t('programs.adapterAbout') }}</small>
-        </label>
         <label class="choice">
           <input v-model="state.choices.loginStart" type="checkbox" />
           {{ t('programs.loginStart') }}
@@ -57,21 +58,6 @@ const listed = computed(() => overview.value.newest !== null);
         <p v-else-if="overview.installed_is === 'newer'">
           {{ t('programs.installedIsNewer') }}
         </p>
-        <p>
-          {{
-            installed.adapter
-              ? t('programs.adapterInstalled')
-              : t('programs.adapterNotInstalled')
-          }}
-        </p>
-        <label
-          v-if="overview.installed_is === 'older' && overview.adapter_available"
-          class="choice"
-        >
-          <input v-model="state.choices.updateAdapter" type="checkbox" />
-          {{ t('programs.adapter') }}
-          <small>{{ t('programs.adapterAbout') }}</small>
-        </label>
         <div v-if="!state.confirmingRemove" class="actions">
           <button
             v-if="overview.installed_is === 'older'"
@@ -79,26 +65,6 @@ const listed = computed(() => overview.value.newest !== null);
             @click="flow.update()"
           >
             {{ t('programs.update') }}
-          </button>
-          <button
-            v-if="
-              overview.installed_is === 'same' &&
-              overview.adapter_available &&
-              !installed.adapter
-            "
-            type="button"
-            @click="flow.addAdapter()"
-          >
-            {{ t('programs.addAdapter') }}
-          </button>
-          <button
-            v-if="
-              listed && installed.adapter && overview.installed_is !== 'older'
-            "
-            type="button"
-            @click="flow.removeAdapter()"
-          >
-            {{ t('programs.removeAdapter') }}
           </button>
           <button type="button" @click="flow.askRemove()">
             {{ t('programs.remove') }}
@@ -127,6 +93,45 @@ const listed = computed(() => overview.value.newest !== null);
       <p class="folder">
         {{ t('programs.folder', { folder: overview.runtime_folder }) }}
       </p>
+    </article>
+
+    <article
+      v-if="overview.adapter_available || installed?.adapter"
+      class="program"
+      aria-labelledby="adapter-name"
+    >
+      <h3 id="adapter-name">{{ t('programs.adapterName') }}</h3>
+      <p>{{ t('programs.adapterAbout') }}</p>
+      <p v-if="!installed">{{ t('programs.adapterNeedsEngine') }}</p>
+      <template v-else>
+        <p>
+          {{
+            installed.adapter
+              ? t('programs.adapterInstalled')
+              : t('programs.adapterNotInstalled')
+          }}
+        </p>
+        <p v-if="!installed.adapter && listed && !current">
+          {{ t('programs.adapterNeedsUpdate') }}
+        </p>
+        <div
+          v-if="
+            listed && !state.confirmingRemove && (installed.adapter || current)
+          "
+          class="actions"
+        >
+          <button
+            v-if="installed.adapter"
+            type="button"
+            @click="flow.removeAdapter()"
+          >
+            {{ t('programs.removeAdapter') }}
+          </button>
+          <button v-else type="button" @click="flow.addAdapter()">
+            {{ t('programs.addAdapter') }}
+          </button>
+        </div>
+      </template>
     </article>
   </section>
 </template>

@@ -38,6 +38,10 @@ h3 {
   padding: 1rem;
 }
 
+.program + .program {
+  margin-block-start: 1rem;
+}
+
 .choice {
   display: block;
   margin-block: 0.5rem;

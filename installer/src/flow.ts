@@ -20,7 +20,7 @@ export type FlowState = {
   problem: Problem | null;
   confirmingRemove: boolean;
   details: string | null;
-  choices: { adapter: boolean; loginStart: boolean; updateAdapter: boolean };
+  choices: { loginStart: boolean };
 };
 
 export type Flow = ReturnType<typeof createFlow>;
@@ -49,8 +49,11 @@ export function createFlow(bridge: Bridge) {
     problem: null,
     confirmingRemove: false,
     details: null,
-    choices: { adapter: false, loginStart: true, updateAdapter: false },
+    choices: { loginStart: true },
   });
+
+  // An update keeps the adapter when it is installed; the adapter is added or removed in its own panel.
+  const adapterInstalled = () => state.overview?.installed?.adapter ?? false;
 
   async function load(): Promise<void> {
     state.screen = 'loading';
@@ -60,7 +63,6 @@ export function createFlow(bridge: Bridge) {
     try {
       const overview = await bridge.overview();
       state.overview = overview;
-      state.choices.updateAdapter = overview.installed?.adapter ?? false;
       state.screen = 'programs';
     } catch (error) {
       state.problem = asProblem(error);
@@ -113,13 +115,13 @@ export function createFlow(bridge: Bridge) {
     install: () =>
       start({
         kind: 'install',
-        adapter: state.choices.adapter,
+        adapter: false,
         login_start: state.choices.loginStart,
       }),
     update: () =>
       start({
         kind: 'update',
-        adapter: state.choices.updateAdapter,
+        adapter: adapterInstalled(),
         wait: false,
       }),
     addAdapter: () => start({ kind: 'adapter_add' }),
@@ -135,7 +137,7 @@ export function createFlow(bridge: Bridge) {
     waitForRefresh: () =>
       start({
         kind: 'update',
-        adapter: state.choices.updateAdapter,
+        adapter: adapterInstalled(),
         wait: true,
       }),
     stopRefreshAndRemove: () => start({ kind: 'remove', force: true }),

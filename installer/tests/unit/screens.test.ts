@@ -22,12 +22,13 @@ function buttons(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
 }
 
 describe('the screens', () => {
-  it('offer the install with its two choices when no engine is installed', async () => {
+  it('offer the install, and the adapter only after it, when no engine is installed', async () => {
     const { wrapper } = await render(new FakeBridge());
 
     expect(wrapper.text()).toContain(en.programs.notInstalled);
     expect(wrapper.text()).toContain(en.programs.loginStart);
-    expect(wrapper.findAll('input[type=checkbox]')).toHaveLength(2);
+    expect(wrapper.text()).toContain(en.programs.adapterNeedsEngine);
+    expect(wrapper.findAll('input[type=checkbox]')).toHaveLength(1);
     expect(buttons(wrapper)).toEqual([en.programs.install]);
   });
 
@@ -40,6 +41,7 @@ describe('the screens', () => {
     const { wrapper } = await render(bridge);
 
     expect(wrapper.text()).toContain('Installed: 0.2.0a13');
+    expect(wrapper.text()).toContain(en.programs.adapterNeedsUpdate);
     expect(buttons(wrapper)).toEqual([en.programs.update, en.programs.remove]);
   });
 
@@ -53,9 +55,13 @@ describe('the screens', () => {
 
     expect(wrapper.text()).toContain(en.programs.upToDate);
     expect(buttons(wrapper)).toEqual([
-      en.programs.addAdapter,
       en.programs.remove,
+      en.programs.addAdapter,
     ]);
+    const panels = wrapper.findAll('article');
+    expect(panels).toHaveLength(2);
+    expect(panels[1]!.text()).toContain(en.programs.adapterName);
+    expect(panels[1]!.find('button').text()).toBe(en.programs.addAdapter);
   });
 
   it('offer nothing but a new try when the list is not available', async () => {
