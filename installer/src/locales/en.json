@@ -20,8 +20,8 @@
     "install": "Install",
     "update": "Update",
     "remove": "Remove",
-    "addAdapter": "Add the MCP adapter",
-    "removeAdapter": "Remove the MCP adapter",
+    "addAdapter": "Add adapter",
+    "removeAdapter": "Remove adapter",
     "noList": "The list of programs is not available. The Engine cannot be installed, updated or removed until it is.",
     "tryAgain": "Try again",
     "folder": "Engine folder: {folder}"
@@ -29,7 +29,7 @@
   "confirmRemove": {
     "question": "Remove the Engine program?",
     "kept": "Your databases, backups, settings and logs stay on this computer. When the removal is complete, this window shows where they are.",
-    "remove": "Remove the Engine",
+    "remove": "Remove",
     "keep": "Cancel"
   },
   "working": {
@@ -61,11 +61,10 @@
     "update": "The Engine can update when the refresh ends.",
     "remove": "The Engine can be removed when the refresh ends, or now if you stop the refresh.",
     "wait": "Wait",
-    "stopAndRemove": "Stop the refresh and remove",
+    "stopAndRemove": "Stop and remove",
     "later": "Later"
   },
   "done": {
-    "heading": "Done",
     "install": "The Engine {version} is installed.",
     "update": "The Engine is updated to {version}.",
     "adapter-add": "The MCP adapter is added.",
@@ -74,7 +73,7 @@
     "kept": "Your data stays: settings in {settings}, databases and backups in {data}, and the log in {logs}.",
     "adapterSetup": "To connect an AI application, run {command} in a terminal window.",
     "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window.",
-    "back": "Back to the programs"
+    "back": "Back"
   },
   "problem": {
     "heading": "There is a problem",
@@ -90,7 +89,7 @@
     "local_files": "The suite installer could not write its files on this computer.",
     "unexpected": "Something unexpected happened.",
     "scriptFailed": "The Engine reports: {message}",
-    "showDetails": "Show details",
+    "showDetails": "Details",
     "logFile": "Log file: {path}",
     "tryAgain": "Try again"
   }

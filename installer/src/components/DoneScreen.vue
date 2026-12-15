@@ -33,8 +33,7 @@ const adapterReady = computed(
 
 <template>
   <section aria-labelledby="done-heading">
-    <h2 id="done-heading">{{ t('done.heading') }}</h2>
-    <p>{{ summary }}</p>
+    <h2 id="done-heading">{{ summary }}</h2>
     <p v-if="kept">{{ kept }}</p>
     <p v-if="adapterReady">
       {{ t('done.adapterSetup', { command: 'ian-mcp setup' }) }}
