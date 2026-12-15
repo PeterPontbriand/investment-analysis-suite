@@ -30,7 +30,7 @@
   },
   "confirmRemove": {
     "question": "Remove the Engine program?",
-    "kept": "Your databases, backups, settings and logs stay on this computer. When the removal is complete, this window shows where they are.",
+    "kept": "Your databases, backups, settings and logs stay on this computer.",
     "remove": "Remove",
     "keep": "Cancel"
   },
