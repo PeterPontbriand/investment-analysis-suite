@@ -44,7 +44,7 @@ const listed = computed(() => overview.value.newest !== null);
           {{ t('programs.loginStart') }}
         </label>
         <div class="actions">
-          <button type="button" class="primary" @click="flow.install()">
+          <button type="button" @click="flow.install()">
             {{ t('programs.install') }}
           </button>
         </div>
@@ -76,7 +76,6 @@ const listed = computed(() => overview.value.newest !== null);
           <button
             v-if="overview.installed_is === 'older'"
             type="button"
-            class="primary"
             @click="flow.update()"
           >
             {{ t('programs.update') }}
@@ -116,7 +115,7 @@ const listed = computed(() => overview.value.newest !== null);
           </p>
           <p>{{ t('confirmRemove.kept') }}</p>
           <div class="actions">
-            <button type="button" class="danger" @click="flow.remove()">
+            <button type="button" @click="flow.remove()">
               {{ t('confirmRemove.remove') }}
             </button>
             <button type="button" @click="flow.keepEngine()">

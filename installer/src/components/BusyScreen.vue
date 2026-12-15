@@ -16,17 +16,11 @@ const removing = flow.state.action?.kind === 'remove';
       <button
         v-if="removing"
         type="button"
-        class="danger"
         @click="flow.stopRefreshAndRemove()"
       >
         {{ t('busy.stopAndRemove') }}
       </button>
-      <button
-        v-else
-        type="button"
-        class="primary"
-        @click="flow.waitForRefresh()"
-      >
+      <button v-else type="button" @click="flow.waitForRefresh()">
         {{ t('busy.wait') }}
       </button>
       <button type="button" @click="flow.load()">

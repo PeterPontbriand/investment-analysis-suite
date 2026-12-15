@@ -27,7 +27,7 @@ const message = computed(() => {
       {{ t('problem.logFile', { path: state.finished.log }) }}
     </p>
     <div class="actions">
-      <button type="button" class="primary" @click="flow.load()">
+      <button type="button" @click="flow.load()">
         {{ t('problem.tryAgain') }}
       </button>
       <button

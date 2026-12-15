@@ -43,7 +43,7 @@ const adapterReady = computed(
       {{ t('done.newTerminal', { command: 'ian' }) }}
     </p>
     <div class="actions">
-      <button type="button" class="primary" @click="flow.load()">
+      <button type="button" @click="flow.load()">
         {{ t('done.back') }}
       </button>
     </div>
