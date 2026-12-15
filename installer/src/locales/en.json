@@ -7,6 +7,7 @@
     "heading": "Programs",
     "engineName": "Investment Analysis Engine",
     "engineAbout": "The Engine does the analysis for the Suite's programs. It runs in the background on this computer.",
+    "engineAboutNew": "The Engine does the analysis for the Suite's programs. Once installed, it runs in the background on this computer.",
     "installed": "Installed: {version}",
     "notInstalled": "Not installed",
     "newest": "Newest: {version}",

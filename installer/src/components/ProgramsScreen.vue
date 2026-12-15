@@ -28,7 +28,9 @@ const current = computed(
 
     <article class="program" aria-labelledby="engine-name">
       <h3 id="engine-name">{{ t('programs.engineName') }}</h3>
-      <p>{{ t('programs.engineAbout') }}</p>
+      <p>
+        {{ t(installed ? 'programs.engineAbout' : 'programs.engineAboutNew') }}
+      </p>
       <p>
         <span v-if="installed">{{
           t('programs.installed', { version: installed.version })

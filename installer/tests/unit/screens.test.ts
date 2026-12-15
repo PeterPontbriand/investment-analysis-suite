@@ -25,6 +25,7 @@ describe('the screens', () => {
   it('offer the install, and the adapter only after it, when no engine is installed', async () => {
     const { wrapper } = await render(new FakeBridge());
 
+    expect(wrapper.text()).toContain(en.programs.engineAboutNew);
     expect(wrapper.text()).toContain(en.programs.notInstalled);
     expect(wrapper.text()).toContain(en.programs.loginStart);
     expect(wrapper.text()).toContain(en.programs.adapterNeedsEngine);
@@ -53,6 +54,7 @@ describe('the screens', () => {
     });
     const { wrapper } = await render(bridge);
 
+    expect(wrapper.text()).toContain(en.programs.engineAbout);
     expect(wrapper.text()).toContain(en.programs.upToDate);
     expect(buttons(wrapper)).toEqual([
       en.programs.remove,
