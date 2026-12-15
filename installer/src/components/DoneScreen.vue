@@ -40,7 +40,7 @@ const adapterReady = computed(
       {{ t('done.adapterSetup', { command: 'ian-mcp setup' }) }}
     </p>
     <p v-if="finished.path_changed">
-      {{ t('done.newTerminal', { command: 'ian' }) }}
+      {{ t('done.newTerminal') }}
     </p>
     <div class="actions">
       <button type="button" @click="flow.load()">

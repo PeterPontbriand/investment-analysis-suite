@@ -73,7 +73,7 @@
     "remove": "The engine program is removed.",
     "kept": "Your data stays: settings in {settings}, databases and backups in {data}, and the log in {logs}.",
     "adapterSetup": "To connect an AI application, run {command} in a terminal window.",
-    "newTerminal": "To use {command} in a terminal, open a new terminal window.",
+    "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window.",
     "back": "Back to the programs"
   },
   "problem": {

@@ -102,7 +102,9 @@ describe('the screens', () => {
     await wrapper.vm.$nextTick();
     expect(wrapper.text()).toContain('The engine 0.2.0a14 is installed.');
     expect(wrapper.text()).toContain('run ian-mcp setup in a terminal window');
-    expect(wrapper.text()).toContain('open a new terminal window');
+    expect(wrapper.text()).toContain(
+      "To use the Engine's commands in a terminal, open a new terminal window.",
+    );
   });
 
   it('show the engine line when the script fails', async () => {
