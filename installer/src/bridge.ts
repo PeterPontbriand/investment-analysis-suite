@@ -1,0 +1,24 @@
+// The one place that talks to the Rust side. Tests give the flow a fake bridge.
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import type { Action, Finished, Overview, Progress } from './types.ts';
+
+export type Bridge = {
+  overview(): Promise<Overview>;
+  start(action: Action): Promise<void>;
+  cancelWait(): Promise<boolean>;
+  logText(): Promise<string>;
+  onProgress(handler: (progress: Progress) => void): Promise<() => void>;
+  onFinished(handler: (finished: Finished) => void): Promise<() => void>;
+};
+
+export const tauriBridge: Bridge = {
+  overview: () => invoke<Overview>('overview'),
+  start: (action) => invoke<void>('start_action', { action }),
+  cancelWait: () => invoke<boolean>('cancel_wait'),
+  logText: () => invoke<string>('log_text'),
+  onProgress: (handler) =>
+    listen<Progress>('progress', (event) => handler(event.payload)),
+  onFinished: (handler) =>
+    listen<Finished>('finished', (event) => handler(event.payload)),
+};

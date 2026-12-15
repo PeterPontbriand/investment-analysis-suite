@@ -1,0 +1,142 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import App from '../../src/App.vue';
+import { createFlow, flowKey } from '../../src/flow.ts';
+import { createAppI18n } from '../../src/i18n.ts';
+import en from '../../src/locales/en.json';
+import { FakeBridge, finished, overview } from './fake-bridge.ts';
+
+async function render(bridge: FakeBridge) {
+  const flow = createFlow(bridge);
+  const wrapper = mount(App, {
+    global: { plugins: [createAppI18n()], provide: { [flowKey]: flow } },
+  });
+  await flow.ready;
+  await flow.load();
+  await wrapper.vm.$nextTick();
+  return { wrapper, flow };
+}
+
+function buttons(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
+  return wrapper.findAll('button').map((button) => button.text());
+}
+
+describe('the screens', () => {
+  it('offer the install with its two choices when no engine is installed', async () => {
+    const { wrapper } = await render(new FakeBridge());
+
+    expect(wrapper.text()).toContain(en.programs.notInstalled);
+    expect(wrapper.text()).toContain(en.programs.loginStart);
+    expect(wrapper.findAll('input[type=checkbox]')).toHaveLength(2);
+    expect(buttons(wrapper)).toEqual([en.programs.install]);
+  });
+
+  it('offer the update and the removal when a newer engine is listed', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a13', adapter: false },
+      installed_is: 'older',
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain('Installed: 0.2.0a13');
+    expect(buttons(wrapper)).toEqual([en.programs.update, en.programs.remove]);
+  });
+
+  it('offer to add the adapter when the engine is up to date', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(en.programs.upToDate);
+    expect(buttons(wrapper)).toEqual([
+      en.programs.addAdapter,
+      en.programs.remove,
+    ]);
+  });
+
+  it('offer nothing but a new try when the list is not available', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: true },
+      newest: null,
+      problem: { reason: 'catalogue_unreachable', detail: '' },
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(en.programs.noList);
+    expect(buttons(wrapper)).toEqual([en.programs.tryAgain]);
+  });
+
+  it('say where the data stays after a removal, and how to set up the adapter', async () => {
+    const bridge = new FakeBridge();
+    const { wrapper, flow } = await render(bridge);
+    await flow.remove();
+    bridge.finish(
+      finished({
+        action: 'remove',
+        result: {
+          kept: {
+            settings_folder: '/c',
+            data_folder: '/d',
+            log_folder: '/l',
+          },
+        },
+      }),
+    );
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain(
+      'Your data stays: settings in /c, databases and backups in /d, and the log in /l.',
+    );
+
+    await flow.install();
+    bridge.finish(
+      finished({
+        result: { engine_version: '0.2.0a14', adapter: true },
+        path_changed: true,
+      }),
+    );
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('The engine 0.2.0a14 is installed.');
+    expect(wrapper.text()).toContain('run ian-mcp setup in a terminal window');
+    expect(wrapper.text()).toContain('open a new terminal window');
+  });
+
+  it('show the engine line when the script fails', async () => {
+    const bridge = new FakeBridge();
+    const { wrapper, flow } = await render(bridge);
+    await flow.install();
+    bridge.finish(
+      finished({
+        ok: false,
+        problem: { reason: 'script_failed', detail: 'No engine is installed.' },
+      }),
+    );
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(
+      'The engine reports: No engine is installed.',
+    );
+    expect(wrapper.text()).toContain('/logs/1-install.log');
+  });
+
+  it('name every step the Rust side reports', async () => {
+    const steps = [
+      'files-checked',
+      'engine-built',
+      'adapter-built',
+      'stop-service',
+      'waiting',
+      'switched',
+      'service-running',
+      'adapter-added',
+      'adapter-removed',
+      'uninstalled',
+      'remove-leftovers',
+    ];
+    expect(Object.keys(en.steps)).toEqual([...steps, 'other']);
+  });
+});

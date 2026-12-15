@@ -1,0 +1,96 @@
+{
+  "app": {
+    "title": "Investment Analysis Suite"
+  },
+  "loading": "Reading the list of programs.",
+  "programs": {
+    "heading": "Programs",
+    "engineName": "Investment Analysis Engine",
+    "engineAbout": "The engine does the analysis for the suite's programs. It runs in the background on this computer.",
+    "installed": "Installed: {version}",
+    "notInstalled": "Not installed",
+    "newest": "Newest: {version}",
+    "upToDate": "Up to date.",
+    "installedIsNewer": "The installed version is newer than the version in the list. This happens with a test version. Nothing can be updated.",
+    "adapter": "MCP adapter",
+    "adapterAbout": "Lets an AI application on this computer use the engine. You can add or remove it later.",
+    "adapterInstalled": "The MCP adapter is installed.",
+    "adapterNotInstalled": "The MCP adapter is not installed.",
+    "loginStart": "Start the engine when I sign in to this computer",
+    "install": "Install",
+    "update": "Update",
+    "remove": "Remove",
+    "addAdapter": "Add the MCP adapter",
+    "removeAdapter": "Remove the MCP adapter",
+    "noList": "The list of programs is not available. The engine cannot be installed, updated or removed until it is.",
+    "tryAgain": "Try again",
+    "folder": "Engine folder: {folder}"
+  },
+  "confirmRemove": {
+    "question": "Remove the engine program?",
+    "kept": "Your databases, backups, settings and logs stay on this computer. When the removal is complete, this window shows where they are.",
+    "remove": "Remove the engine",
+    "keep": "Cancel"
+  },
+  "working": {
+    "install": "Installing the engine",
+    "update": "Updating the engine",
+    "adapter_add": "Adding the MCP adapter",
+    "adapter_remove": "Removing the MCP adapter",
+    "remove": "Removing the engine",
+    "patience": "This can take a few minutes. Keep this window open.",
+    "cancelWait": "Cancel"
+  },
+  "steps": {
+    "files-checked": "Downloaded and checked the engine files.",
+    "engine-built": "Built the engine.",
+    "adapter-built": "Built the MCP adapter.",
+    "stop-service": "Stopped the engine service.",
+    "waiting": "Waiting for the refresh to end.",
+    "switched": "Switched to the new version.",
+    "service-running": "The engine service runs.",
+    "adapter-added": "Added the MCP adapter.",
+    "adapter-removed": "Removed the MCP adapter.",
+    "uninstalled": "Removed the engine program.",
+    "remove-leftovers": "Deleted the remaining engine files.",
+    "other": "Completed a step."
+  },
+  "busy": {
+    "heading": "The engine is refreshing data",
+    "update": "The engine can update when the refresh ends.",
+    "remove": "The engine can be removed when the refresh ends, or now if you stop the refresh.",
+    "wait": "Wait",
+    "stopAndRemove": "Stop the refresh and remove",
+    "later": "Later"
+  },
+  "done": {
+    "heading": "Done",
+    "install": "The engine {version} is installed.",
+    "update": "The engine is updated to {version}.",
+    "adapter-add": "The MCP adapter is added.",
+    "adapter-remove": "The MCP adapter is removed.",
+    "remove": "The engine program is removed.",
+    "kept": "Your data stays: settings in {settings}, databases and backups in {data}, and the log in {logs}.",
+    "adapterSetup": "To connect an AI application, run {command} in a terminal window.",
+    "newTerminal": "To use {command} in a terminal, open a new terminal window.",
+    "back": "Back to the programs"
+  },
+  "problem": {
+    "heading": "There is a problem",
+    "catalogue_unreachable": "The list of programs could not be downloaded. Check the internet connection and try again.",
+    "catalogue_signature": "The list of programs does not have a valid signature, so it was not used.",
+    "catalogue_invalid": "The list of programs is not in a form this version can read. A newer suite installer may be necessary.",
+    "catalogue_older": "The list of programs is older than one this computer already used, so it was not used.",
+    "no_catalogue_key": "This version of the suite installer has no key to check the list of programs. Use a released version.",
+    "download_failed": "A program file could not be downloaded. Check the internet connection and try again.",
+    "checksum_mismatch": "A downloaded file is not the file that the list names, so it was not used. Nothing was changed.",
+    "uv_missing": "A part of the suite installer is missing. Install the suite installer again.",
+    "already_running": "Another action is still running. Wait until it ends.",
+    "local_files": "The suite installer could not write its files on this computer.",
+    "unexpected": "Something unexpected happened.",
+    "scriptFailed": "The engine reports: {message}",
+    "showDetails": "Show details",
+    "logFile": "Log file: {path}",
+    "tryAgain": "Try again"
+  }
+}

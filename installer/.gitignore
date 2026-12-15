@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+dist/
+.vite/
+coverage/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/binaries/
+*.log
+.DS_Store
+Thumbs.db
+gate-output.txt

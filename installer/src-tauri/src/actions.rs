@@ -1,0 +1,875 @@
+//! The actions: install, update or remove the engine, and add or remove the MCP adapter.
+//!
+//! Each action downloads the engine files that the catalogue lists into a new temporary folder and checks each one
+//! against the catalogue's SHA-256. Then it runs the downloaded `install_engine.py` with the bundled `uv`, in the
+//! same `uv` folders as the engine's own `install.sh`, and reads the one JSON object that the script prints for each
+//! step. The script checks the files once more against the release's `SHA256SUMS`. The temporary folder is deleted
+//! at the end, also after a failure.
+
+use std::ffi::OsString;
+use std::fs;
+use std::io::{BufRead, BufReader, Read};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::catalogue::{self, Catalogue, Program};
+use crate::download::{Fetcher, fetch_checked};
+use crate::logs::Log;
+use crate::places::Environment;
+use crate::problem::{self, Problem};
+
+/// The engine's install script, as the engine release names it.
+pub const SCRIPT: &str = "install_engine.py";
+/// The Python that runs the script, the one the engine is built with.
+pub const PYTHON_VERSION: &str = "3.12";
+/// The exit code with which the script says that a refresh runs or waits.
+const EXIT_BUSY: i32 = 3;
+/// How long the suite installer tries to delete a runtime folder that a program still held.
+const LEFTOVER_ATTEMPTS: u32 = 10;
+const LEFTOVER_PAUSE: Duration = Duration::from_millis(500);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Action {
+    Install { adapter: bool, login_start: bool },
+    Update { adapter: bool, wait: bool },
+    AdapterAdd,
+    AdapterRemove,
+    Remove { force: bool },
+}
+
+impl Action {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Install { .. } => "install",
+            Self::Update { .. } => "update",
+            Self::AdapterAdd => "adapter-add",
+            Self::AdapterRemove => "adapter-remove",
+            Self::Remove { .. } => "remove",
+        }
+    }
+
+    /// True when the action needs every file of the release, not only the script.
+    fn needs_release(self) -> bool {
+        matches!(
+            self,
+            Self::Install { .. } | Self::Update { .. } | Self::AdapterAdd
+        )
+    }
+}
+
+/// The script's arguments after `install_engine.py` for one action. `adapter_installed` says whether the live install
+/// has the adapter: an update without the adapter then also removes it.
+pub fn script_runs(
+    action: Action,
+    release: &Path,
+    uv: &Path,
+    adapter_installed: bool,
+) -> Vec<Vec<OsString>> {
+    let common = |command: &[&str]| -> Vec<OsString> {
+        let mut args: Vec<OsString> =
+            vec!["--json".into(), "--uv".into(), uv.as_os_str().to_owned()];
+        args.extend(command.iter().map(OsString::from));
+        args
+    };
+    let with_release = |mut args: Vec<OsString>| {
+        args.push("--release-dir".into());
+        args.push(release.as_os_str().to_owned());
+        args
+    };
+    match action {
+        Action::Install {
+            adapter,
+            login_start,
+        } => {
+            let mut args = with_release(common(&["install"]));
+            if adapter {
+                args.push("--adapter".into());
+            }
+            if !login_start {
+                args.push("--no-login-start".into());
+            }
+            vec![args]
+        }
+        Action::Update { adapter, wait } => {
+            let mut args = with_release(common(&["update"]));
+            if adapter {
+                args.push("--adapter".into());
+            }
+            if wait {
+                args.push("--wait".into());
+            }
+            let mut runs = vec![args];
+            if adapter_installed && !adapter {
+                runs.push(common(&["adapter", "remove"]));
+            }
+            runs
+        }
+        Action::AdapterAdd => vec![with_release(common(&["adapter", "add"]))],
+        Action::AdapterRemove => vec![common(&["adapter", "remove"])],
+        Action::Remove { force } => {
+            let mut args = common(&["remove"]);
+            if force {
+                args.push("--force".into());
+            }
+            vec![args]
+        }
+    }
+}
+
+/// The environment `uv` runs the script in: the same folders as the engine's `install.sh`, inside the runtime folder.
+pub fn uv_environment(environment: &Environment, runtime: &Path) -> Vec<(String, OsString)> {
+    let mut variables: Vec<(String, OsString)> = environment
+        .iter()
+        .filter(|(name, _)| name.as_str() != "PYTHONPATH" && name.as_str() != "PYTHONHOME")
+        .map(|(name, value)| (name.clone(), OsString::from(value)))
+        .collect();
+    variables.retain(|(name, _)| !name.starts_with("UV_"));
+    variables.extend([
+        (
+            "UV_CACHE_DIR".to_string(),
+            runtime.join("cache").into_os_string(),
+        ),
+        (
+            "UV_PYTHON_INSTALL_DIR".to_string(),
+            runtime.join("python").into_os_string(),
+        ),
+        ("UV_PYTHON_INSTALL_BIN".to_string(), OsString::from("0")),
+        (
+            "UV_PYTHON_PREFERENCE".to_string(),
+            OsString::from("only-managed"),
+        ),
+    ]);
+    variables
+}
+
+/// What the screen hears while an action runs.
+pub trait Reporter: Send {
+    /// A finished step: its name and fields, as the script reported it or as the suite installer names its own.
+    fn step(&mut self, name: &str, fields: &Value);
+}
+
+/// Stops a running action while it waits for a refresh.
+#[derive(Clone, Default)]
+pub struct Canceller {
+    inner: Arc<Mutex<CancelState>>,
+}
+
+#[derive(Default)]
+struct CancelState {
+    process: Option<u32>,
+    waiting: bool,
+    cancelled: bool,
+}
+
+impl Canceller {
+    fn running(&self, process: Option<u32>) {
+        if let Ok(mut state) = self.inner.lock() {
+            state.process = process;
+            state.waiting = false;
+        }
+    }
+
+    fn set_waiting(&self) {
+        if let Ok(mut state) = self.inner.lock() {
+            state.waiting = true;
+        }
+    }
+
+    fn is_cancelled(&self) -> bool {
+        self.inner
+            .lock()
+            .map(|state| state.cancelled)
+            .unwrap_or(false)
+    }
+
+    /// Stops the action when it waits for a refresh; returns whether it did. Outside the wait nothing stops, because
+    /// stopping the script half way through a switch could leave the engine without a live version.
+    pub fn cancel(&self) -> bool {
+        let Ok(mut state) = self.inner.lock() else {
+            return false;
+        };
+        if !state.waiting {
+            return false;
+        }
+        state.cancelled = true;
+        if let Some(process) = state.process {
+            stop_process_tree(process);
+        }
+        true
+    }
+}
+
+/// Ends a process and every process it started: `uv`, the script's Python and the commands the script runs.
+fn stop_process_tree(process: u32) {
+    let mut command = if cfg!(windows) {
+        let mut command = Command::new("taskkill");
+        command.args(["/T", "/F", "/PID", &process.to_string()]);
+        command
+    } else {
+        let mut command = Command::new("kill");
+        command.args(["-TERM", "--", &format!("-{process}")]);
+        command
+    };
+    hide_window(&mut command);
+    let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
+}
+
+#[cfg(windows)]
+fn hide_window(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+}
+
+#[cfg(not(windows))]
+fn hide_window(_command: &mut Command) {}
+
+/// Starts the process in a group of its own, so that the whole group can be stopped.
+#[cfg(unix)]
+fn own_group(command: &mut Command) {
+    use std::os::unix::process::CommandExt;
+    command.process_group(0);
+}
+
+#[cfg(not(unix))]
+fn own_group(_command: &mut Command) {}
+
+/// Everything an action needs from this computer.
+pub struct Setup {
+    pub runtime: PathBuf,
+    pub logs: PathBuf,
+    pub uv: Option<PathBuf>,
+    pub environment: Environment,
+    pub platform: &'static str,
+    pub fetcher: Arc<dyn Fetcher>,
+}
+
+/// The end of an action.
+#[derive(Debug, Clone, Serialize)]
+pub struct Finished {
+    pub action: &'static str,
+    pub ok: bool,
+    pub problem: Option<Problem>,
+    /// The script's result object of the last run, when it reached one.
+    pub result: Value,
+    /// True when a step changed the `PATH`, so that a new terminal window is needed.
+    pub path_changed: bool,
+    pub log: String,
+}
+
+struct ScratchFolder(PathBuf);
+
+impl ScratchFolder {
+    fn new() -> Result<Self, Problem> {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default();
+        let path = std::env::temp_dir().join(format!("ias-release-{}-{stamp}", std::process::id()));
+        fs::create_dir_all(&path).map_err(|error| {
+            Problem::new(problem::LOCAL_FILES, format!("{}: {error}", path.display()))
+        })?;
+        Ok(Self(path))
+    }
+}
+
+impl Drop for ScratchFolder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Downloads the files the action needs and checks each one; returns the folder that holds them.
+fn fetch_files(
+    setup: &Setup,
+    engine: &Program,
+    action: Action,
+    folder: &Path,
+    log: &mut Log,
+) -> Result<(), Problem> {
+    let files = engine.files_for(setup.platform);
+    if !files.iter().any(|file| file.name == SCRIPT) {
+        return Err(Problem::new(
+            problem::CATALOGUE_INVALID,
+            format!("the engine in the catalogue has no {SCRIPT}"),
+        ));
+    }
+    for file in files {
+        if !action.needs_release() && file.name != SCRIPT {
+            continue;
+        }
+        log.line(&format!("download {} ({})", file.url, file.sha256));
+        fetch_checked(
+            setup.fetcher.as_ref(),
+            &file.url,
+            &folder.join(&file.name),
+            &file.sha256,
+        )?;
+    }
+    Ok(())
+}
+
+/// What one script run ended with.
+struct Run {
+    code: Option<i32>,
+    error: Option<(String, String)>,
+    result: Value,
+    path_changed: bool,
+}
+
+fn run_script(
+    setup: &Setup,
+    uv: &Path,
+    script: &Path,
+    args: &[OsString],
+    reporter: &mut dyn Reporter,
+    canceller: &Canceller,
+    log: &Arc<Mutex<Log>>,
+) -> Result<Run, Problem> {
+    let mut command = Command::new(uv);
+    command
+        .args(["run", "--python", PYTHON_VERSION, "--no-project"])
+        .arg(script)
+        .args(args)
+        .env_clear()
+        .envs(uv_environment(&setup.environment, &setup.runtime))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    hide_window(&mut command);
+    own_group(&mut command);
+    if let Ok(mut log) = log.lock() {
+        log.line(&format!(
+            "run {} {}",
+            uv.display(),
+            display_args(script, args)
+        ));
+    }
+    let mut child: Child = command
+        .spawn()
+        .map_err(|error| Problem::new(problem::UV_MISSING, format!("{}: {error}", uv.display())))?;
+    canceller.running(Some(child.id()));
+    let stderr = child.stderr.take();
+    let stderr_log = Arc::clone(log);
+    let stderr_thread = thread::spawn(move || {
+        if let Some(mut stderr) = stderr {
+            let mut text = String::new();
+            let _ = stderr.read_to_string(&mut text);
+            if let Ok(mut log) = stderr_log.lock() {
+                for line in text.lines() {
+                    log.line(&format!("stderr: {line}"));
+                }
+            }
+        }
+    });
+    let mut run = Run {
+        code: None,
+        error: None,
+        result: Value::Null,
+        path_changed: false,
+    };
+    if let Some(stdout) = child.stdout.take() {
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if let Ok(mut log) = log.lock() {
+                log.line(&line);
+            }
+            let Ok(event) = serde_json::from_str::<Value>(&line) else {
+                continue;
+            };
+            match event.get("event").and_then(Value::as_str) {
+                Some("step") => {
+                    let name = event
+                        .get("step")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    if name == "waiting" {
+                        canceller.set_waiting();
+                    }
+                    if name == "switched"
+                        && event
+                            .get("path_changed")
+                            .and_then(Value::as_u64)
+                            .unwrap_or(0)
+                            > 0
+                    {
+                        run.path_changed = true;
+                    }
+                    reporter.step(name, &event);
+                }
+                Some("error") => {
+                    let reason = event
+                        .get("reason")
+                        .and_then(Value::as_str)
+                        .unwrap_or("failed");
+                    let message = event
+                        .get("message")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    run.error = Some((reason.to_string(), message.to_string()));
+                }
+                Some("result") => run.result = event,
+                _ => {}
+            }
+        }
+    }
+    let status = child.wait();
+    let _ = stderr_thread.join();
+    canceller.running(None);
+    run.code = status.ok().and_then(|status| status.code());
+    Ok(run)
+}
+
+fn display_args(script: &Path, args: &[OsString]) -> String {
+    std::iter::once(script.as_os_str())
+        .chain(args.iter().map(OsString::as_os_str))
+        .map(|part| part.to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Deletes a runtime folder that `ian service uninstall` could not delete because a program of it still ran.
+fn remove_leftover_runtime(runtime: &Path, log: &Arc<Mutex<Log>>) -> bool {
+    for _ in 0..LEFTOVER_ATTEMPTS {
+        if !runtime.exists() {
+            return true;
+        }
+        let _ = fs::remove_dir_all(runtime);
+        if !runtime.exists() {
+            return true;
+        }
+        thread::sleep(LEFTOVER_PAUSE);
+    }
+    if let Ok(mut log) = log.lock() {
+        log.line(&format!(
+            "the runtime folder {} could not be deleted completely",
+            runtime.display()
+        ));
+    }
+    !runtime.exists()
+}
+
+/// Runs one action to its end. It never panics on a failure: every failure is in the returned [`Finished`].
+pub fn run_action(
+    setup: &Setup,
+    catalogue: &Catalogue,
+    action: Action,
+    adapter_installed: bool,
+    reporter: &mut dyn Reporter,
+    canceller: &Canceller,
+) -> Finished {
+    let log = Arc::new(Mutex::new(Log::start(&setup.logs, action.name())));
+    let log_path = log
+        .lock()
+        .map(|log| log.path().display().to_string())
+        .unwrap_or_default();
+    let mut finished = Finished {
+        action: action.name(),
+        ok: false,
+        problem: None,
+        result: Value::Null,
+        path_changed: false,
+        log: log_path,
+    };
+    match run_steps(
+        setup,
+        catalogue,
+        action,
+        adapter_installed,
+        reporter,
+        canceller,
+        &log,
+        &mut finished,
+    ) {
+        Ok(()) => finished.ok = true,
+        Err(problem) => {
+            if let Ok(mut log) = log.lock() {
+                log.line(&format!("problem {problem}"));
+            }
+            finished.problem = Some(problem);
+        }
+    }
+    finished
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_steps(
+    setup: &Setup,
+    catalogue: &Catalogue,
+    action: Action,
+    adapter_installed: bool,
+    reporter: &mut dyn Reporter,
+    canceller: &Canceller,
+    log: &Arc<Mutex<Log>>,
+    finished: &mut Finished,
+) -> Result<(), Problem> {
+    let uv = setup.uv.clone().ok_or_else(|| {
+        Problem::new(
+            problem::UV_MISSING,
+            "the bundled uv is not beside the application",
+        )
+    })?;
+    let engine = catalogue
+        .program(catalogue::ENGINE)
+        .ok_or_else(|| Problem::new(problem::CATALOGUE_INVALID, "the catalogue lists no engine"))?;
+    let scratch = ScratchFolder::new()?;
+    {
+        let mut log = log
+            .lock()
+            .map_err(|_| Problem::new(problem::LOCAL_FILES, "the log is not available"))?;
+        log.line(&format!(
+            "action {} engine {} catalogue sequence {}",
+            action.name(),
+            engine.version,
+            catalogue.sequence
+        ));
+        fetch_files(setup, engine, action, &scratch.0, &mut log)?;
+    }
+    reporter.step("files-checked", &Value::Null);
+    let script = scratch.0.join(SCRIPT);
+    for args in script_runs(action, &scratch.0, &uv, adapter_installed) {
+        let run = run_script(setup, &uv, &script, &args, reporter, canceller, log)?;
+        finished.result = run.result;
+        finished.path_changed |= run.path_changed;
+        if canceller.is_cancelled() {
+            return Err(Problem::new(
+                problem::CANCELLED,
+                "the person stopped the wait",
+            ));
+        }
+        match run.code {
+            Some(0) => {}
+            Some(EXIT_BUSY) => {
+                let message = run.error.map(|(_, message)| message).unwrap_or_default();
+                return Err(Problem::new(problem::BUSY, message));
+            }
+            code => {
+                let message = run
+                    .error
+                    .map(|(_, message)| message)
+                    .unwrap_or_else(|| format!("the script ended with code {code:?}"));
+                return Err(Problem::new(problem::SCRIPT_FAILED, message));
+            }
+        }
+    }
+    if matches!(action, Action::Remove { .. }) && setup.runtime.exists() {
+        reporter.step("remove-leftovers", &Value::Null);
+        remove_leftover_runtime(&setup.runtime, log);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalogue::tests::test_folder;
+    use crate::download::sha256_of;
+
+    fn strings(runs: Vec<Vec<OsString>>) -> Vec<String> {
+        runs.into_iter()
+            .map(|args| {
+                args.iter()
+                    .map(|part| part.to_string_lossy().into_owned())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect()
+    }
+
+    #[test]
+    fn each_action_runs_the_script_with_its_options() {
+        let (release, uv) = (Path::new("R"), Path::new("U"));
+        let runs = |action, adapter| strings(script_runs(action, release, uv, adapter));
+
+        assert_eq!(
+            runs(
+                Action::Install {
+                    adapter: true,
+                    login_start: false
+                },
+                false
+            ),
+            ["--json --uv U install --release-dir R --adapter --no-login-start"]
+        );
+        assert_eq!(
+            runs(
+                Action::Install {
+                    adapter: false,
+                    login_start: true
+                },
+                false
+            ),
+            ["--json --uv U install --release-dir R"]
+        );
+        assert_eq!(
+            runs(
+                Action::Update {
+                    adapter: true,
+                    wait: true
+                },
+                true
+            ),
+            ["--json --uv U update --release-dir R --adapter --wait"]
+        );
+        assert_eq!(
+            runs(
+                Action::Update {
+                    adapter: false,
+                    wait: false
+                },
+                true
+            ),
+            [
+                "--json --uv U update --release-dir R",
+                "--json --uv U adapter remove"
+            ]
+        );
+        assert_eq!(
+            runs(Action::AdapterAdd, false),
+            ["--json --uv U adapter add --release-dir R"]
+        );
+        assert_eq!(
+            runs(Action::AdapterRemove, true),
+            ["--json --uv U adapter remove"]
+        );
+        assert_eq!(
+            runs(Action::Remove { force: true }, false),
+            ["--json --uv U remove --force"]
+        );
+    }
+
+    #[test]
+    fn uv_keeps_its_files_in_the_runtime_folder() {
+        let environment: Environment = [
+            ("PYTHONPATH".to_string(), "x".to_string()),
+            ("UV_INDEX_URL".to_string(), "https://elsewhere".to_string()),
+            ("HOME".to_string(), "/home/a".to_string()),
+        ]
+        .into();
+        let variables = uv_environment(&environment, Path::new("/r"));
+        let get = |name: &str| {
+            variables
+                .iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.clone())
+        };
+
+        assert_eq!(get("PYTHONPATH"), None);
+        assert_eq!(get("UV_INDEX_URL"), None);
+        assert_eq!(get("HOME"), Some("/home/a".into()));
+        assert_eq!(
+            get("UV_CACHE_DIR"),
+            Some(Path::new("/r").join("cache").into_os_string())
+        );
+        assert_eq!(
+            get("UV_PYTHON_INSTALL_DIR"),
+            Some(Path::new("/r").join("python").into_os_string())
+        );
+        assert_eq!(get("UV_PYTHON_PREFERENCE"), Some("only-managed".into()));
+    }
+
+    struct Files(Vec<(&'static str, &'static [u8])>);
+
+    impl Fetcher for Files {
+        fn fetch(&self, url: &str, destination: &Path, _max: u64) -> Result<(), Problem> {
+            let name = url.rsplit('/').next().unwrap_or_default();
+            let body = self
+                .0
+                .iter()
+                .find(|(file, _)| *file == name)
+                .map(|(_, body)| *body)
+                .ok_or_else(|| Problem::new(problem::DOWNLOAD_FAILED, url.to_string()))?;
+            fs::write(destination, body)
+                .map_err(|error| Problem::new(problem::LOCAL_FILES, error.to_string()))
+        }
+    }
+
+    struct Steps(Vec<String>);
+
+    impl Reporter for Steps {
+        fn step(&mut self, name: &str, _fields: &Value) {
+            self.0.push(name.to_string());
+        }
+    }
+
+    fn catalogue_for(files: &[(&str, &[u8])], folder: &Path) -> Catalogue {
+        let entries = files
+            .iter()
+            .map(|(name, body)| {
+                let path = folder.join(format!("hash-{name}"));
+                fs::write(&path, body).unwrap();
+                format!(
+                    r#"{{"name": "{name}", "url": "https://example.test/{name}", "sha256": "{}"}}"#,
+                    sha256_of(&path).unwrap()
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        let text = format!(
+            r#"{{"format": 1, "sequence": 1, "published": "x", "programs": [{{"id": "engine", "name": "E", "version": "0.2.0a14", "files": [{entries}]}}]}}"#
+        );
+        catalogue::parse(text.as_bytes()).unwrap()
+    }
+
+    fn setup(
+        folder: &Path,
+        files: Vec<(&'static str, &'static [u8])>,
+        uv: Option<PathBuf>,
+    ) -> Setup {
+        Setup {
+            runtime: folder.join("runtime"),
+            logs: folder.join("logs"),
+            uv,
+            environment: Environment::new(),
+            platform: "linux-x86_64",
+            fetcher: Arc::new(Files(files)),
+        }
+    }
+
+    #[test]
+    fn a_file_that_differs_from_the_catalogue_stops_the_action_before_any_run() {
+        let folder = test_folder("mismatch");
+        let catalogue = catalogue_for(
+            &[("install_engine.py", b"print(1)"), ("SHA256SUMS", b"x")],
+            &folder,
+        );
+        let setup = setup(
+            &folder,
+            vec![
+                ("install_engine.py", b"print(1)"),
+                ("SHA256SUMS", b"changed"),
+            ],
+            Some(PathBuf::from("/no/uv")),
+        );
+        let mut steps = Steps(Vec::new());
+
+        let finished = run_action(
+            &setup,
+            &catalogue,
+            Action::Install {
+                adapter: false,
+                login_start: true,
+            },
+            false,
+            &mut steps,
+            &Canceller::default(),
+        );
+
+        assert!(!finished.ok);
+        assert_eq!(finished.problem.unwrap().reason, problem::CHECKSUM_MISMATCH);
+        assert!(steps.0.is_empty());
+        assert!(
+            fs::read_to_string(&finished.log)
+                .unwrap()
+                .contains("problem checksum_mismatch")
+        );
+    }
+
+    #[test]
+    fn without_the_bundled_uv_nothing_runs() {
+        let folder = test_folder("no-uv");
+        let catalogue = catalogue_for(&[("install_engine.py", b"print(1)")], &folder);
+        let setup = setup(&folder, vec![("install_engine.py", b"print(1)")], None);
+
+        let finished = run_action(
+            &setup,
+            &catalogue,
+            Action::Remove { force: false },
+            false,
+            &mut Steps(Vec::new()),
+            &Canceller::default(),
+        );
+
+        assert_eq!(finished.problem.unwrap().reason, problem::UV_MISSING);
+    }
+
+    #[test]
+    fn a_cancel_outside_the_wait_does_nothing() {
+        let canceller = Canceller::default();
+        assert!(!canceller.cancel());
+        canceller.set_waiting();
+        assert!(canceller.cancel());
+        assert!(canceller.is_cancelled());
+    }
+
+    /// A stand-in for `uv`: a shell script that prints what the real script would, and exits with a given code.
+    #[cfg(unix)]
+    fn fake_uv(folder: &Path, lines: &str, code: i32) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = folder.join("fake-uv");
+        fs::write(
+            &path,
+            format!("#!/bin/sh\ncat <<'END'\n{lines}\nEND\necho 'progress' >&2\nexit {code}\n"),
+        )
+        .unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_script_steps_reach_the_screen_and_the_result_is_kept() {
+        let folder = test_folder("fake-run");
+        let catalogue = catalogue_for(&[("install_engine.py", b"print(1)")], &folder);
+        let lines = r#"{"event": "step", "step": "engine-built", "install": "0.2.0a14-1"}
+{"event": "step", "step": "switched", "install": "0.2.0a14-1", "path_changed": 1}
+{"event": "result", "ok": true, "engine_version": "0.2.0a14", "bin_folder": "/r/bin"}"#;
+        let uv = fake_uv(&folder, lines, 0);
+        let setup = setup(&folder, vec![("install_engine.py", b"print(1)")], Some(uv));
+        let mut steps = Steps(Vec::new());
+
+        let finished = run_action(
+            &setup,
+            &catalogue,
+            Action::AdapterRemove,
+            true,
+            &mut steps,
+            &Canceller::default(),
+        );
+
+        assert!(finished.ok, "{finished:?}");
+        assert_eq!(steps.0, ["files-checked", "engine-built", "switched"]);
+        assert!(finished.path_changed);
+        assert_eq!(finished.result["bin_folder"], "/r/bin");
+        assert!(
+            fs::read_to_string(&finished.log)
+                .unwrap()
+                .contains("stderr: progress")
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exit_code_3_means_a_refresh_runs_and_another_code_shows_the_scripts_line() {
+        let folder = test_folder("fake-busy");
+        let catalogue = catalogue_for(&[("install_engine.py", b"print(1)")], &folder);
+        let busy =
+            r#"{"event": "error", "reason": "refresh_in_progress", "message": "A refresh runs."}"#;
+        let failed =
+            r#"{"event": "error", "reason": "failed", "message": "No engine is installed."}"#;
+
+        for (lines, code, reason, message) in [
+            (busy, 3, problem::BUSY, "A refresh runs."),
+            (failed, 1, problem::SCRIPT_FAILED, "No engine is installed."),
+        ] {
+            let uv = fake_uv(&folder, lines, code);
+            let setup = setup(&folder, vec![("install_engine.py", b"print(1)")], Some(uv));
+            let finished = run_action(
+                &setup,
+                &catalogue,
+                Action::AdapterRemove,
+                true,
+                &mut Steps(Vec::new()),
+                &Canceller::default(),
+            );
+            let problem = finished.problem.unwrap();
+            assert_eq!((problem.reason, problem.detail.as_str()), (reason, message));
+        }
+    }
+}

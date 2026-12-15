@@ -1,0 +1,99 @@
+name: Package
+
+# Builds the suite installer's setup programs for a check on a PC, and keeps them as workflow artifacts. It runs on
+# every push to a branch other than main that changes the installer, and when started by hand (Actions > Package >
+# Run workflow). These are check builds: they are unsigned, they trust only
+# the test catalogue key, and they read the test catalogue of the commit they were built from. Releases come with
+# the release workflow.
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'installer/**'
+      - '.github/workflows/package.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+            bundle_folder: nsis
+            pattern: '*.exe'
+          - name: macOS (Apple silicon)
+            runner: macos-latest
+            target: aarch64-apple-darwin
+            bundles: dmg
+            bundle_folder: dmg
+            pattern: '*.dmg'
+          - name: macOS (Intel)
+            runner: macos-latest
+            target: x86_64-apple-darwin
+            bundles: dmg
+            bundle_folder: dmg
+            pattern: '*.dmg'
+          - name: Linux
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bundles: appimage
+            bundle_folder: appimage
+            pattern: '*.AppImage'
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+      IAS_TEST_CATALOGUE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/installer/test-catalogue/catalogue.json
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: installer/src-tauri
+          key: ${{ matrix.target }}
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: installer/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+          cache: pnpm
+          cache-dependency-path: installer/pnpm-lock.yaml
+      - name: Add the macOS target
+        if: runner.os == 'macOS'
+        run: rustup target add ${{ matrix.target }}
+      - name: Install the Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential curl file libayatana-appindicator3-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf xdg-utils
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch the pinned uv for this target
+        run: pnpm uv:fetch --target ${{ matrix.target }}
+      - name: Build the check build
+        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --features test-catalogue -- --locked
+      - name: Record checksums
+        shell: bash
+        run: |
+          cd src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle_folder }}
+          ls -l
+          sha256sum ${{ matrix.pattern }} > SHA256SUMS.txt 2>/dev/null || shasum -a 256 ${{ matrix.pattern }} > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: check-build-${{ matrix.target }}
+          path: |
+            installer/src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle_folder }}/${{ matrix.pattern }}
+            installer/src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle_folder }}/SHA256SUMS.txt
+          if-no-files-found: error

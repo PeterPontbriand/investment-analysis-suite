@@ -1,0 +1,112 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  --accent: #1f5fa8;
+  --danger: #a3271f;
+  --line: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  padding: 1.25rem 1.5rem 2rem;
+}
+
+h1 {
+  font-size: 1.35rem;
+  margin-block: 0 1rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin-block: 0 0.25rem;
+}
+
+.program {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.choice {
+  display: block;
+  margin-block: 0.5rem;
+}
+
+.choice small {
+  display: block;
+  margin-inline-start: 1.6rem;
+  opacity: 0.75;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: white;
+}
+
+.notice {
+  border-inline-start: 4px solid var(--danger);
+  padding-inline-start: 0.75rem;
+}
+
+.confirm {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: 1rem;
+}
+
+.folder {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.steps li {
+  margin-block: 0.2rem;
+}
+
+.details {
+  max-block-size: 16rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  padding: 0.5rem;
+  white-space: pre-wrap;
+}
+
+.newest {
+  margin-inline-start: 1rem;
+}

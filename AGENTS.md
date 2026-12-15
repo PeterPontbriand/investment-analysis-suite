@@ -30,5 +30,5 @@ These rules apply to everything under `installer/` and `.github/workflows/`.
 - A test key signs the test catalogue. Its private key is in `installer/test-catalogue/` and is for tests only. Never use it for a real catalogue.
 - Never add a dependency, or change a pinned version in `installer/package.json`, `installer/pnpm-lock.yaml`, `installer/src-tauri/Cargo.toml`, `installer/src-tauri/Cargo.lock` or `installer/src-tauri/uv-pin.json`, without the project owner's approval.
 - Every text that a person reads is in `installer/src/locales/en.json`. Templates hold no bare strings.
-- Before a push, run `pnpm gate` in `installer/`. It runs ESLint, Prettier, `vue-tsc`, Vitest, `cargo fmt`, `cargo clippy` and `cargo test`. Code that differs by system also needs `cargo clippy --target x86_64-pc-windows-msvc` or a CI run on that system.
-- CI runs the full checks and a real install of the Engine on Ubuntu, Windows and macOS for every pull request.
+- Before a push, run `pnpm uv:fetch` once and then `pnpm gate` in `installer/`. The gate runs ESLint, Prettier, `vue-tsc`, Vitest, the screen build, `cargo fmt`, `cargo clippy` (also with the `test-catalogue` feature) and `cargo test`. Code that differs by system is checked only by CI on that system, so read the Windows and macOS results before you report a change as complete.
+- CI runs the gate and a real install of the Engine on Ubuntu, Windows and macOS for every pull request that changes `installer/` or a workflow. The real install also runs by hand: `cargo test -- --ignored a_real` in `installer/src-tauri`.

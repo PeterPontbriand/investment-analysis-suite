@@ -1,0 +1,70 @@
+name: Installer
+
+# The suite installer's checks. A pull request that changes only documentation runs the link check alone
+# (links.yaml). Every other change runs the gate and a real install of the Engine on Ubuntu, Windows and macOS.
+
+on:
+  pull_request:
+    paths:
+      - 'installer/**'
+      - '.github/workflows/**'
+  push:
+    branches: [main]
+    paths:
+      - 'installer/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu
+            runner: ubuntu-latest
+          - name: Windows
+            runner: windows-latest
+          - name: macOS
+            runner: macos-latest
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: installer/src-tauri
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: installer/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+          cache: pnpm
+          cache-dependency-path: installer/pnpm-lock.yaml
+      - name: Install the Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential curl file libayatana-appindicator3-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch the pinned uv
+        run: pnpm uv:fetch
+      - name: Gate
+        run: pnpm gate
+      - name: Install, update and remove the real Engine with the test catalogue
+        working-directory: installer/src-tauri
+        run: cargo test --locked -- --ignored a_real --nocapture
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gate-output-${{ runner.os }}
+          path: installer/gate-output.txt
+          if-no-files-found: warn

@@ -1,0 +1,61 @@
+import type { Bridge } from '../../src/bridge.ts';
+import type { Action, Finished, Overview, Progress } from '../../src/types.ts';
+
+export function overview(change: Partial<Overview> = {}): Overview {
+  return {
+    platform: 'linux-x86_64',
+    runtime_folder: '/home/a/.local/share/investment-analysis-engine-runtime',
+    installed: null,
+    newest: '0.2.0a14',
+    adapter_available: true,
+    installed_is: null,
+    problem: null,
+    ...change,
+  };
+}
+
+export function finished(change: Partial<Finished> = {}): Finished {
+  return {
+    action: 'install',
+    ok: true,
+    problem: null,
+    result: { engine_version: '0.2.0a14', adapter: false },
+    path_changed: false,
+    log: '/logs/1-install.log',
+    ...change,
+  };
+}
+
+export class FakeBridge implements Bridge {
+  started: Action[] = [];
+  cancelled = 0;
+  next: Overview = overview();
+  private progress: ((progress: Progress) => void) | null = null;
+  private done: ((finished: Finished) => void) | null = null;
+
+  overview = async () => this.next;
+  start = async (action: Action) => {
+    this.started.push(action);
+  };
+  cancelWait = async () => {
+    this.cancelled += 1;
+    return true;
+  };
+  logText = async () => 'the log';
+  onProgress = async (handler: (progress: Progress) => void) => {
+    this.progress = handler;
+    return () => {};
+  };
+  onFinished = async (handler: (finished: Finished) => void) => {
+    this.done = handler;
+    return () => {};
+  };
+
+  step(step: string): void {
+    this.progress?.({ step, fields: null });
+  }
+
+  finish(result: Finished): void {
+    this.done?.(result);
+  }
+}
