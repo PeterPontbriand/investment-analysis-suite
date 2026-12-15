@@ -23,6 +23,7 @@ const stepText = (step: string) =>
       </li>
     </ol>
     <p v-if="!state.waiting" class="activity" role="status">
+      <span class="spinner" aria-hidden="true"></span>
       {{ t('working.activity') }}
     </p>
     <div v-else class="actions">
