@@ -95,7 +95,11 @@ const problemText = computed(() => {
       aria-labelledby="close-question"
     >
       <p id="close-question">
-        <strong>{{ t('confirmClose.question') }}</strong>
+        <strong>{{
+          t(
+            `confirmClose.${props.part === 'suite' ? 'installer' : props.part}` as MessageKey,
+          )
+        }}</strong>
       </p>
       <div class="actions">
         <button type="button" @click="flow.keepOpen()">

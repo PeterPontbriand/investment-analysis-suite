@@ -75,12 +75,16 @@ export function createFlow(bridge: Bridge) {
   const running = computed(
     () => state.phase === 'working' || state.phase === 'busy',
   );
-  // A newer suite installer comes first: the other actions wait until it is updated or the person chose Later.
-  const suiteFirst = computed(
+  // The installer update screen shows first when a newer installer is listed, until the person chooses Later or the
+  // installer is updated (it restarts then).
+  const installerUpdateShown = computed(
     () =>
       (state.overview?.suite.update_available ?? false) && !state.suiteLater,
   );
-  const blocked = computed(() => running.value || suiteFirst.value);
+  // The person chose Later: the apps screen offers a link back to the update screen.
+  const installerWaiting = computed(
+    () => (state.overview?.suite.update_available ?? false) && state.suiteLater,
+  );
   const desktopInstalled = () => state.overview?.desktop.installed != null;
 
   // An update keeps the adapter when it is installed; the adapter is added or removed in its own part.
@@ -150,7 +154,8 @@ export function createFlow(bridge: Bridge) {
     state,
     ready,
     running,
-    blocked,
+    installerUpdateShown,
+    installerWaiting,
     load,
     install: () =>
       start({
@@ -206,6 +211,11 @@ export function createFlow(bridge: Bridge) {
     },
     removeDesktop: () => start({ kind: 'app_remove', app: 'desktop' }),
     updateSuite: () => start({ kind: 'self_update' }),
+    // The link on the apps screen: shows the installer update screen again.
+    showInstallerUpdate: () => {
+      state.suiteLater = false;
+      state.phase = 'idle';
+    },
     suiteLaterChosen: () => {
       state.suiteLater = true;
     },

@@ -1,10 +1,10 @@
 {
   "app": {
-    "title": "Investment Analysis Suite"
+    "title": "Investment Analysis Suite Installer"
   },
   "loading": "Reading the list of apps.",
   "programs": {
-    "suiteAbout": "The Investment Analysis Suite is a set of apps that help you analyze investments. The apps work together on this computer. Use this window to install, update and remove them. Start with the Engine, because the other apps need it.",
+    "suiteAbout": "The Investment Analysis Suite is a set of apps that help you analyze investments. The apps work together on this computer. This installer installs the apps, updates them and removes them. Start with the Engine, because the other apps need it.",
     "moreApps": "More apps will appear here when they are available.",
     "heading": "Apps",
     "engineName": "Investment Analysis Engine",
@@ -34,24 +34,19 @@
     "noList": "The list of apps is not available. The Engine cannot be installed, updated or removed until it is.",
     "tryAgain": "Try again",
     "folder": "Engine folder: {folder}",
-    "suiteFirst": "A new version of this window is available. Update it first, or choose Later. The other buttons wait until then.",
     "desktopName": "Investment Analysis Desktop",
-    "desktopAbout": "The desktop app shows your investments, runs analyses and keeps your watchlists. It uses the Engine.",
-    "desktopNeedsEngine": "Install or update the Engine first. The desktop app needs the Engine {version} or newer.",
-    "desktopNeedsEngineAny": "Install the Engine first. The desktop app needs it.",
-    "desktopNotAvailable": "The desktop app is not available for this computer yet.",
+    "desktopAbout": "The Desktop app shows your investments, runs analyses and keeps your watchlists. It uses the Engine.",
+    "desktopNeedsEngine": "Install or update the Engine first. The Desktop app needs the Engine {version} or newer.",
+    "desktopNeedsEngineAny": "Install the Engine first. The Desktop app needs it.",
+    "desktopNotAvailable": "The Desktop app is not available for this computer yet.",
     "desktopIsNewer": "The installed version is newer than the version in the list. This happens with a test version. Nothing can be updated.",
-    "desktopFolderKept": "Removing the desktop app keeps your databases, backups, settings and log.",
-    "desktopOpen": "If the desktop app is open, close it before you install, update or remove it.",
+    "desktopFolderKept": "Removing the Desktop app keeps your databases, backups, settings and log.",
+    "desktopOpen": "If the Desktop app is open, close it before you install, update or remove it.",
     "installDesktop": "Install",
     "updateDesktop": "Update",
     "removeDesktop": "Remove",
-    "suiteName": "Investment Analysis Suite (this window)",
-    "suiteState": "Installed: {version}, update available: {newest}",
-    "suiteAboutUpdate": "A new version of this window is available. After the update, this window closes and the new version opens.",
-    "suiteCannotUpdate": "This copy cannot update itself where it runs. Use the installed copy. On a Mac, copy it to your Applications folder first.",
-    "suiteUpdate": "Update now",
-    "suiteLater": "Later"
+    "installerWaiting": "A newer version of the installer is available.",
+    "installerLink": "Update the installer"
   },
   "confirmRemove": {
     "question": "Remove the Engine?",
@@ -65,14 +60,14 @@
     "adapter_add": "Adding the MCP adapter",
     "adapter_remove": "Removing the MCP adapter",
     "remove": "Removing the Engine",
-    "patience": "This can take a few minutes. Keep this window open.",
+    "patience": "This can take a few minutes. Keep the installer open.",
     "activity": "In progress",
     "cancelWait": "Cancel",
-    "remove_all": "Removing the desktop app and the Engine",
-    "app_install": "Installing the desktop app",
-    "app_update": "Updating the desktop app",
-    "app_remove": "Removing the desktop app",
-    "self_update": "Updating this window"
+    "remove_all": "Removing the Desktop app and the Engine",
+    "app_install": "Installing the Desktop app",
+    "app_update": "Updating the Desktop app",
+    "app_remove": "Removing the Desktop app",
+    "self_update": "Updating the installer"
   },
   "steps": {
     "files-checked": "Downloaded and checked the files.",
@@ -86,9 +81,9 @@
     "adapter-removed": "Removed the MCP adapter.",
     "uninstalled": "Removed the Engine.",
     "remove-leftovers": "Deleted the remaining Engine files.",
-    "app-installed": "Installed the desktop app.",
-    "app-removed": "Removed the desktop app.",
-    "suite-replaced": "Replaced this window with the new version.",
+    "app-installed": "Installed the Desktop app.",
+    "app-removed": "Removed the Desktop app.",
+    "suite-replaced": "Replaced the installer with the new version.",
     "other": "Completed a step."
   },
   "busy": {
@@ -114,54 +109,64 @@
     "keptReuse": "If you install the Engine again, it uses this information.",
     "adapterSetup": "To connect an AI application, run {command} in a terminal window.",
     "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window.",
-    "canClose": "You can close this window now.",
-    "remove-all": "The desktop app and the Engine are removed.",
-    "app-install": "The desktop app is ready (version {version}).",
-    "app-remove": "The desktop app is removed. Your databases, backups, settings and log are not deleted.",
-    "self-update": "This window is updated to {version}. It closes now and the new version opens."
+    "canClose": "You can close the installer now.",
+    "remove-all": "The Desktop app and the Engine are removed.",
+    "app-install": "The Desktop app is ready (version {version}).",
+    "app-remove": "The Desktop app is removed. Your databases, backups, settings and log are not deleted.",
+    "self-update": "The installer is updated to {version}. It closes now, and the new version opens."
   },
   "problem": {
     "heading": "There is a problem",
     "catalogue_unreachable": "The list of apps could not be downloaded. Check the internet connection and try again.",
     "catalogue_signature": "The list of apps does not have a valid signature, so it was not used.",
-    "catalogue_invalid": "The list of apps is not in a form this version can read. A newer version of Investment Analysis Suite may be necessary.",
+    "catalogue_invalid": "The list of apps is not in a form this version of the installer can read. A newer version of the installer may be necessary.",
     "catalogue_older": "The list of apps is older than one this computer already used, so it was not used.",
-    "no_catalogue_key": "This version of Investment Analysis Suite has no key to check the list of apps. Use a released version.",
+    "no_catalogue_key": "This version of the installer has no key to check the list of apps. Use a released version.",
     "download_failed": "A file could not be downloaded. Check the internet connection and try again.",
     "checksum_mismatch": "A downloaded file is not the file that the list names, so it was not used. Nothing was changed.",
-    "uv_missing": "A part of Investment Analysis Suite is missing. Install Investment Analysis Suite again.",
+    "uv_missing": "A part of the installer is missing. Install the Investment Analysis Suite Installer again.",
     "already_running": "Another action is still running. Wait until it ends.",
-    "local_files": "Investment Analysis Suite could not write its files on this computer.",
+    "local_files": "The installer could not write its files on this computer.",
     "unexpected": "Something unexpected happened.",
     "scriptFailed": "The Engine reports: {message}",
     "showDetails": "Details",
     "logFile": "Log file: {path}",
     "tryAgain": "Try again",
-    "app_running": "The desktop app is open. Close it, then try again. Nothing was changed.",
-    "app_not_available": "The list has no desktop app for this computer.",
-    "engine_too_old": "The Engine is not installed, or it is older than the desktop app needs. Install or update the Engine first.",
+    "app_running": "The Desktop app is open. Close it, then try again. Nothing was changed.",
+    "app_not_available": "The list has no Desktop app for this computer.",
+    "engine_too_old": "The Engine is not installed, or it is older than the Desktop app needs. Install or update the Engine first.",
     "app_not_newer": "The version in the list is not newer than the installed version. Nothing was changed.",
     "app_setup_failed": "The app could not be installed. Show the details for the reason.",
     "app_remove_failed": "The app could not be removed. Show the details for the reason.",
-    "self_update_unavailable": "This copy cannot update itself where it runs. Use the installed copy. On a Mac, copy it to your Applications folder first."
+    "self_update_unavailable": "This copy of the installer cannot update itself where it runs. Use the installed Investment Analysis Suite Installer. On a Mac, copy it to your Applications folder first."
   },
   "confirmClose": {
-    "question": "The Engine is still being changed. Closing now can leave it unusable. Close anyway?",
+    "engine": "The Engine is still being changed. Closing now can leave it unusable. Close anyway?",
+    "adapter": "The MCP adapter is still being changed. Closing now can leave it unusable. Close anyway?",
+    "desktop": "The Desktop app is still being changed. Closing now can leave it unusable. Close anyway?",
+    "installer": "The installer is still being changed. Closing now can leave it unusable. Close anyway?",
     "keepOpen": "Keep open",
     "close": "Close"
   },
   "confirmRemoveAll": {
-    "question": "Remove the Engine and the desktop app?",
-    "reason": "The desktop app needs the Engine. Removing the Engine also removes the desktop app.",
+    "question": "Remove the Engine and the Desktop app?",
+    "reason": "The Desktop app needs the Engine. Removing the Engine also removes the Desktop app.",
     "kept": "Your databases, backups, settings and log are not deleted. They stay on this computer.",
     "remove": "Remove everything",
     "keep": "Cancel"
   },
   "confirmRemoveDesktop": {
-    "question": "Remove the desktop app?",
+    "question": "Remove the Desktop app?",
     "kept": "Your databases, backups, settings and log are not deleted. The Engine stays installed.",
-    "windows": "On Windows, removing the desktop app also stops the Engine service. Opening the desktop app starts it again.",
+    "windows": "On Windows, removing the Desktop app also stops the Engine service. Opening the Desktop app starts it again.",
     "remove": "Remove",
     "keep": "Cancel"
+  },
+  "installerUpdate": {
+    "heading": "A new version of the installer is available",
+    "text": "You use version {current} of the installer. The newest version is {newest}. Update the installer first. Then it installs and updates the Suite's apps correctly. After the update, the installer closes and the new version opens.",
+    "cannot": "This copy of the installer cannot update itself where it runs. Use the installed Investment Analysis Suite Installer. On a Mac, copy it to your Applications folder first.",
+    "update": "Update now",
+    "later": "Later"
   }
 }

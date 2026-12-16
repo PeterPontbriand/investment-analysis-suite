@@ -13,7 +13,7 @@ const engineInstalled = computed(() => state.overview!.installed !== null);
 const listed = computed(() => desktop.value.newest !== null);
 const installed = computed(() => desktop.value.installed);
 const windows = computed(() => state.overview!.platform.startsWith('windows'));
-const blocked = flow.blocked;
+const blocked = flow.running;
 
 // What stops an install or an update, in words; empty when nothing does.
 const reason = computed(() => {

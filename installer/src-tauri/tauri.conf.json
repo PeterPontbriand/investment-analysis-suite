@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Investment Analysis Suite",
+  "productName": "Investment Analysis Suite Installer",
   "version": "0.1.0",
   "identifier": "io.github.peterpontbriand.investment-analysis-suite",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Investment Analysis Suite",
+        "title": "Investment Analysis Suite Installer",
         "width": 720,
         "height": 560,
         "minWidth": 560,

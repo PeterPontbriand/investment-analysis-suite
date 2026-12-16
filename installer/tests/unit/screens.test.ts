@@ -19,7 +19,21 @@ async function render(bridge: FakeBridge) {
 
 type Wrapper = Awaited<ReturnType<typeof render>>['wrapper'];
 
-// The buttons of one panel: 0 is the Engine panel, 1 the desktop app panel (no suite installer panel is shown).
+function buttonTexts(wrapper: Wrapper) {
+  return wrapper
+    .findAll('button')
+    .filter((button) => button.attributes('disabled') === undefined)
+    .map((button) => button.text());
+}
+
+function disabledTexts(wrapper: Wrapper) {
+  return wrapper
+    .findAll('button')
+    .filter((button) => button.attributes('disabled') !== undefined)
+    .map((button) => button.text());
+}
+
+// The buttons of one panel: 0 is the Engine panel, 1 the Desktop app panel.
 function buttonsOf(wrapper: Wrapper, panel: number) {
   return wrapper.findAll('details.program')[panel]!.findAll('button');
 }
@@ -201,7 +215,7 @@ describe('the screens', () => {
 
     bridge.askToClose();
     await wrapper.vm.$nextTick();
-    expect(panel.text()).toContain(en.confirmClose.question);
+    expect(panel.text()).toContain(en.confirmClose.engine);
     expect(buttons(wrapper)).toEqual([
       en.confirmClose.keepOpen,
       en.confirmClose.close,
@@ -341,68 +355,76 @@ describe('the screens', () => {
     expect(bridge.started).toEqual([{ kind: 'remove_all', force: false }]);
   });
 
-  it('put a newer suite installer first and release the other buttons on Later', async () => {
+  const newer = {
+    version: '0.1.0',
+    newest: '0.2.0',
+    update_available: true,
+    can_update_here: true,
+  };
+
+  it('show the installer update screen first, with no app panels', async () => {
     const bridge = new FakeBridge();
-    bridge.next = overview({
-      suite: {
-        version: '0.1.0',
-        newest: '0.2.0',
-        update_available: true,
-        can_update_here: true,
-      },
-    });
+    bridge.next = overview({ suite: newer });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(en.installerUpdate.heading);
+    expect(wrapper.text()).toContain('You use version 0.1.0 of the installer.');
+    expect(wrapper.findAll('details.program')).toHaveLength(0);
+    expect(buttonTexts(wrapper)).toEqual([
+      en.installerUpdate.update,
+      en.installerUpdate.later,
+    ]);
+  });
+
+  it('show the apps with a link back after Later, and show the update screen again from the link', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({ suite: newer });
     const { wrapper, flow } = await render(bridge);
 
-    const panels = wrapper.findAll('details.program');
-    expect(panels).toHaveLength(3);
-    expect(panels[0]!.text()).toContain(en.programs.suiteUpdate);
-    expect(buttonsOf(wrapper, 0).map((b) => b.text())).toEqual([
-      en.programs.suiteUpdate,
-      en.programs.suiteLater,
-    ]);
-    // The Engine buttons wait.
-    expect(disabled(wrapper, 1)).toEqual([en.programs.install]);
-
-    await buttonsOf(wrapper, 0)[1]!.trigger('click');
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en.installerUpdate.later)!
+      .trigger('click');
     await wrapper.vm.$nextTick();
-    expect(buttons(wrapper, 1)).toEqual([en.programs.install]);
-    expect(flow.state.suiteLater).toBe(true);
+
+    expect(wrapper.findAll('details.program')).toHaveLength(2);
+    expect(wrapper.text()).toContain(en.programs.installerWaiting);
+    await wrapper.find('button.link').trigger('click');
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(en.installerUpdate.heading);
+    expect(flow.state.suiteLater).toBe(false);
   });
 
-  it('update the suite installer from its own panel', async () => {
+  it('show no installer line when no update is listed', async () => {
+    const { wrapper } = await render(new FakeBridge());
+
+    expect(wrapper.text()).not.toContain(en.programs.installerWaiting);
+    expect(wrapper.find('button.link').exists()).toBe(false);
+  });
+
+  it('update the installer from its screen', async () => {
     const bridge = new FakeBridge();
-    bridge.next = overview({
-      suite: {
-        version: '0.1.0',
-        newest: '0.2.0',
-        update_available: true,
-        can_update_here: true,
-      },
-    });
+    bridge.next = overview({ suite: newer });
     const { wrapper } = await render(bridge);
 
-    await buttonsOf(wrapper, 0)[0]!.trigger('click');
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en.installerUpdate.update)!
+      .trigger('click');
 
     expect(bridge.started).toEqual([{ kind: 'self_update' }]);
-    expect(wrapper.findAll('details.program')[0]!.text()).toContain(
-      en.working.self_update,
-    );
+    expect(wrapper.text()).toContain(en.working.self_update);
   });
 
-  it('keep the suite installer update disabled where it cannot replace itself', async () => {
+  it('keep Update now disabled where the installer cannot replace itself, and Later enabled', async () => {
     const bridge = new FakeBridge();
-    bridge.next = overview({
-      suite: {
-        version: '0.1.0',
-        newest: '0.2.0',
-        update_available: true,
-        can_update_here: false,
-      },
-    });
+    bridge.next = overview({ suite: { ...newer, can_update_here: false } });
     const { wrapper } = await render(bridge);
 
-    expect(wrapper.text()).toContain(en.programs.suiteCannotUpdate);
-    expect(disabled(wrapper, 0)).toContain(en.programs.suiteUpdate);
+    expect(wrapper.text()).toContain(en.installerUpdate.cannot);
+    expect(disabledTexts(wrapper)).toEqual([en.installerUpdate.update]);
+    expect(buttonTexts(wrapper)).toEqual([en.installerUpdate.later]);
   });
 
   it('keep the Engine panel closed while the desktop app changes', async () => {

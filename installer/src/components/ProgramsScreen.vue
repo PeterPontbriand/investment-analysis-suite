@@ -4,7 +4,6 @@ import { flowKey } from '../flow.ts';
 import { useMessages } from '../i18n.ts';
 import ActionStatus from './ActionStatus.vue';
 import DesktopPanel from './DesktopPanel.vue';
-import SuitePanel from './SuitePanel.vue';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -17,8 +16,8 @@ const current = computed(
     overview.value.installed_is === 'same' ||
     overview.value.installed_is === 'newer',
 );
-// While an action runs, waits for an answer, or a newer suite installer comes first, no other action can start.
-const running = flow.blocked;
+// While an action runs or waits for an answer, no other action can start.
+const running = flow.running;
 const desktopInstalled = computed(
   () => overview.value.desktop.installed !== null,
 );
@@ -62,7 +61,17 @@ const onToggle = () => {
   <section aria-labelledby="programs-heading">
     <p>{{ t('programs.suiteAbout') }}</p>
     <h2 id="programs-heading">{{ t('programs.heading') }}</h2>
-    <SuitePanel />
+    <p v-if="flow.installerWaiting.value" class="installer-waiting">
+      {{ t('programs.installerWaiting') }}
+      <button
+        type="button"
+        class="link"
+        :disabled="running"
+        @click="flow.showInstallerUpdate()"
+      >
+        {{ t('programs.installerLink') }}
+      </button>
+    </p>
     <p v-if="!listed" class="notice" role="alert">
       {{ t('programs.noList') }}
       <button type="button" :disabled="running" @click="flow.load()">
