@@ -77,7 +77,7 @@ const onToggle = () => {
         <span class="state">{{ engineState }}</span>
       </summary>
 
-      <ActionStatus />
+      <ActionStatus part="engine" />
 
       <p>
         {{ t(installed ? 'programs.engineAbout' : 'programs.engineAboutNew') }}
@@ -157,6 +157,7 @@ const onToggle = () => {
         aria-labelledby="adapter-name"
       >
         <h4 id="adapter-name">{{ t('programs.adapterName') }}</h4>
+        <ActionStatus part="adapter" />
         <p>{{ t('programs.adapterAbout') }}</p>
         <p>{{ t('programs.adapterUsers') }}</p>
         <p>

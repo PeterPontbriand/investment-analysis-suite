@@ -68,7 +68,7 @@ describe('the screens', () => {
       installed: { version: '0.2.0a14', adapter: false },
       installed_is: 'same',
     });
-    const { wrapper } = await render(bridge);
+    const { wrapper, flow } = await render(bridge);
 
     expect(wrapper.text()).toContain(en.programs.engineAbout);
     expect(wrapper.text()).toContain(en.programs.upToDate);
@@ -81,6 +81,14 @@ describe('the screens', () => {
     const part = panels[0]!.find('.part');
     expect(part.text()).toContain(en.programs.adapterName);
     expect(part.find('button').text()).toBe(en.programs.addAdapter);
+
+    await flow.addAdapter();
+    bridge.finish(
+      finished({ action: 'adapter-add', result: { adapter: true } }),
+    );
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.part').text()).toContain(en.done['adapter-add']);
+    expect(wrapper.findAll('.status')).toHaveLength(1);
   });
 
   it('offer nothing but a new try when the list is not available', async () => {
