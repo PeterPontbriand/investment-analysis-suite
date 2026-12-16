@@ -1,10 +1,10 @@
 # Product boundaries
 
-> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The text is unchanged except that the table of applications became four subsections on 2026-12-08, and except that "The engine is this repository" now reads "The engine is built in its own repository". Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
+> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
 
 The rows and sections below that say "future" describe applications that do not exist yet. Section "Future MCP adapter" and the "Open question" are the project owner's open items as of the date above; later rulings are in the [direction record](DIRECTION.md).
 
-Separate applications divide the work. Each does one job and talks to the others only through a stated route. The next four subsections give the job, the limits and the route of each application. The engine is built in its own repository; the Investment Analysis Desktop is built in its own repository, and the others are only planned.
+Separate applications divide the work. Each does one job and talks to the others only through a stated route. The next six subsections give the job, the limits and the route of each application. The engine is built in its own repository; the Investment Analysis Desktop is built in its own repository, and the others are only planned.
 
 ### Investment Analysis Engine (IAN)
 
@@ -31,13 +31,19 @@ Separate applications divide the work. Each does one job and talks to the others
 - **Must not:** Create, upgrade or erase a database. Register as an engine client. Install an older engine than the installed one.
 - **Route to the others:** It runs the engine's own install script and installs each application's release package. It checks every download against a signed catalogue. It reads the engine only through the engine's command line and `GET /v1/info`.
 
+### Investment Analysis Assistant (IAA)
+
+- **Job:** Answer plain-English questions from Engine evidence. Later, do multi-step work.
+- **Must not:** Calculate a number. State a number that does not come from Engine evidence. Read another application's database.
+- **Route to the others:** It reads Engine evidence through the Engine's versioned local HTTP API. When the Portfolio API is built, it may request named portfolio analyses through that API. The Portfolio app sends the required holdings to the Engine and returns the Engine's result.
+
 ### Future predictive evaluator
 
 - **Job:** Test whether a stated predictive claim about the engine's evidence held up over time. This includes the composite scores, rankings and screens that the project would design or validate itself.
 - **Must not:** Change the calculation of a strategy. Feed its results back into the engine's investor views. Let the engine see the outcomes that it scores.
 - **Route to the others:** The evaluator requests results from the engine's local HTTP API only, as of past dates.
 
-### Future portfolio application
+### Investment Analysis Portfolio
 
 - **Job:**
   - Keep an investor's holdings and transactions.
@@ -45,7 +51,7 @@ Separate applications divide the work. Each does one job and talks to the others
   - Organize the holdings, for example with classifications and targets.
   - Rebalance toward targets that the investor states.
 - **Must not:** Compute the evidence of an instrument itself, because it asks the engine. Recommend trades or place orders. Read the engine's database or import its code.
-- **Route to the others:** It requests evidence from the engine's local HTTP API. When an analysis needs holdings, it passes them as request input. See [Future portfolio application](#future-portfolio-application).
+- **Route to the others:** It requests evidence from the engine's local HTTP API. When an analysis needs holdings, it passes them as request input. When the Portfolio API is built, it will accept named portfolio-analysis requests from the Assistant. It will read only the required holdings from its own store. It will send them to the Engine and return the Engine's result. See [Investment Analysis Portfolio](#investment-analysis-portfolio).
 
 The Investment Analysis Desktop is the GUI application recorded in [API plan A.1](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md#a1-a-separate-gui-application-over-a-local-api-2026-10-30). The engine may also serve current descriptive details of a company, such as its description and website, labelled as not evidence; no analysis, run, strategy or filter reads them ([API plan A.28](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md#a28-company-details-of-a-ticker-2026-11-29)).
 
@@ -76,17 +82,19 @@ These move to the evaluator's own repository when it gets one.
 - Historical results depend on point-in-time data quality, including delisted companies; survivorship-biased universes are reported as a limitation.
 - A model-generated hypothesis is tested only on data after that model's training cutoff.
 
-## Future portfolio application
+## Investment Analysis Portfolio
 
-The portfolio application is a planned future application. It is unscheduled, has no repository and has no name yet. Two rules bind it:
+Investment Analysis Portfolio is a planned application. It is unscheduled. Its repository, `investment-analysis-portfolio`, does not yet exist. Three rules bind it:
 
 1. Its only route into IAN is the versioned local HTTP API: no database reads and no Python imports.
 2. Holdings stay with it. IAN keeps no record of an investor's holdings or transactions. It receives holdings only as input to a request, for evidence that depends on them, such as look-through aggregation or concentration.
+3. When the Portfolio API is built, it will accept named portfolio-analysis requests from the Assistant. It will send the required holdings to IAN and return IAN's result. The Assistant does not read the Portfolio app's database or calculate numbers.
 
 Open questions, each decided when the work that needs it starts:
 
 - **Its user interface.** The Investment Analysis Desktop extended to cover it, or a separate GUI application. Both remain options until that decision is taken.
 - **Holdings in saved runs.** Whether a saved Analysis Run of evidence computed from holdings keeps those holdings as its input. Decided when the first such analysis is specified.
+- **Assistant requests.** The API operations and documents for named portfolio-analysis requests. Decided in the Portfolio plan before this interface is built.
 
 ## Future MCP adapter
 
@@ -116,7 +124,7 @@ Approved by the project owner on 2026-11-01.
 
 Approved by the project owner on 2026-11-24.
 
-- Portfolios belong in a separate [future portfolio application](#future-portfolio-application), not in IAN. Keeping holdings and transactions, valuing them and tracking performance are bookkeeping, not point-in-time evidence, and IAN does not simulate portfolios. The application has no name yet.
+- Portfolios belong in a separate [future portfolio application](#investment-analysis-portfolio), not in IAN. Keeping holdings and transactions, valuing them and tracking performance are bookkeeping, not point-in-time evidence, and IAN does not simulate portfolios. The application has no name yet.
 - IAN computes portfolio-level evidence only from holdings supplied with a request: look-through aggregation, issuer concentration and drift against targets the request supplies, and sector-level measures only from a classification the request supplies. IAN chooses no classification scheme ([API plan A.13](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md#a13-instrument-profiles-2026-11-20), I9).
 - Wash-sale and superficial-loss windows, and suitability checks, are portfolio-application candidates, not engine scope. The first is bookkeeping on the investor's own trades; the second would apply judgements the project designs itself ([design principle 16](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md#3-core-design-principles)).
 - Discovery across a universe of instruments (a market scan) is a candidate for a future loop outside IAN, applying the filters an investor states to IAN's evidence for each instrument. Screens and rankings the project would design or validate itself stay with the future predictive evaluator ([decision record of 2026-11-01](#decision-record-product-boundaries-2026-11-01)).
