@@ -404,4 +404,29 @@ describe('the screens', () => {
     expect(wrapper.text()).toContain(en.programs.suiteCannotUpdate);
     expect(disabled(wrapper, 0)).toContain(en.programs.suiteUpdate);
   });
+
+  it('keep the Engine panel closed while the desktop app changes', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+      desktop: {
+        ...overview().desktop,
+        installed: { version: '0.1.0' },
+        installed_is: 'same',
+        engine_ok: true,
+      },
+    });
+    const { wrapper, flow } = await render(bridge);
+    const engine = wrapper.findAll('details.program')[0]!;
+    (engine.element as HTMLDetailsElement).open = false;
+    await engine.trigger('toggle');
+
+    await flow.removeDesktop();
+    await wrapper.vm.$nextTick();
+    bridge.finish(finished({ action: 'app-remove', result: {} }));
+    await wrapper.vm.$nextTick();
+
+    expect((engine.element as HTMLDetailsElement).open).toBe(false);
+  });
 });

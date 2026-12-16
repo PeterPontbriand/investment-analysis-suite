@@ -45,7 +45,10 @@ const engineOpen = ref(needsAttention.value);
 watch(
   () => state.phase,
   (phase) => {
-    if (phase !== 'idle') engineOpen.value = true;
+    // Only an action of the Engine or its adapter opens this panel; the desktop app has its own panel.
+    const kind = state.action?.kind ?? '';
+    const other = kind.startsWith('app_') || kind === 'self_update';
+    if (phase !== 'idle' && !other) engineOpen.value = true;
   },
 );
 // The panel element; its open attribute changes when the person opens or closes it.
