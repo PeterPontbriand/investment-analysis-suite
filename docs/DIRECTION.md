@@ -21,7 +21,7 @@ Consequences ruled on the same day:
 | Investment Analysis Desktop (IAD) | [investment-analysis-desktop](https://github.com/PeterPontbriand/investment-analysis-desktop) | Built |
 | Investment Analysis Assistant (IAA) | [investment-analysis-assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) | Planning only |
 | Investment Analysis Evaluator (IAE) | None yet | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
-| Portfolio application | None yet; no name yet | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
+| Portfolio application | None yet; named by the [2026-12-15 record](#investment-analysis-portfolio-named-2026-12-15) | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
 
 This repository holds the suite's documentation only. The project owner decides separately on a rename of the existing applications or on a suite brand, when a public launch is near. Repository names can change later, because GitHub redirects the old address.
 
@@ -90,8 +90,21 @@ The project owner approved these rules on 2026-12-13. They replace the "Who inst
 - **Home.** The suite installer lives in this repository, which therefore holds code from the suite installer's first unit on.
 - **Release.** The Engine's freeze does not wait for the suite installer. The Desktop application's 1.0.0 and the suite installer's 1.0.0 release together, after the Engine's 1.0.0. Windows code signing covers the suite installer and the Desktop application. macOS builds stay unsigned.
 
+## Investment Analysis Portfolio named (2026-12-15)
+
+On 2026-12-15, the project owner approved the name Investment Analysis Portfolio and the repository name `investment-analysis-portfolio`. This record amends the no-name and no-repository statements in [Applications and names (2026-12-06)](DIRECTION.md#applications-and-names-2026-12-06) and [Decision record: portfolio application (2026-11-24)](PRODUCT_BOUNDARIES.md#decision-record-portfolio-application-2026-11-24). The application remains planned and unscheduled. The repository does not yet exist.
+
+## Assistant requests portfolio analysis (2026-12-15)
+
+When the Portfolio API is built, the Assistant may request a named portfolio analysis from Investment Analysis Portfolio. The Portfolio app reads only the holdings needed for that request from its own store. It sends them to the Engine through the Engine's versioned local HTTP API. The Engine calculates and stores the evidence. The Portfolio app returns the Engine's result to the Assistant. The Assistant does not read the Portfolio database or calculate numbers.
+
+This amends the rule that names the Engine API as the only route between applications. The Portfolio API's shape belongs in the Portfolio plan when that plan is needed.
+
 ## Rules that bind every application
 
-- Applications reach each other only through a stated route: the Engine's versioned local HTTP API. No application reads another's database or imports its code.
+- Applications reach each other only through a stated API route.
+- The Engine's versioned local HTTP API provides evidence.
+- When the Portfolio API is built, the Assistant may request a named portfolio analysis through it. The Portfolio app sends the needed holdings to the Engine and returns the Engine's result.
+- No application reads another's database or imports its code.
 - A document in one application's repository may describe another application only as an external client of the API, with a link here. It does not plan that application's behaviour.
 - Anything needed later lives in a repository, never only in a chat, a project file or a note.
