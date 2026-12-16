@@ -103,7 +103,6 @@ const current = computed(
         <h4 id="adapter-name">{{ t('programs.adapterName') }}</h4>
         <p>{{ t('programs.adapterAbout') }}</p>
         <p>{{ t('programs.adapterUsers') }}</p>
-        <p>{{ t('programs.adapterWhen') }}</p>
         <p>
           {{
             installed.adapter
