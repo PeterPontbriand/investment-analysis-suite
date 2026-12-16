@@ -213,6 +213,11 @@ fn log_text(state: State<'_, Arc<Shared>>) -> String {
 /// first, so that no process of the suite installer outlives the window.
 #[tauri::command]
 fn close_anyway(app: AppHandle, state: State<'_, Arc<Shared>>) {
+    let marker = actions::interruption_marker(&setup_for_this_computer().logs);
+    if let Some(folder) = marker.parent() {
+        let _ = std::fs::create_dir_all(folder);
+    }
+    let _ = std::fs::write(&marker, "");
     state.canceller.stop_now();
     app.exit(0);
 }

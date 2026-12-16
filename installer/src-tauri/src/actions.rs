@@ -468,6 +468,40 @@ fn remove_leftover_runtime(runtime: &Path, log: &Arc<Mutex<Log>>) -> bool {
     !runtime.exists()
 }
 
+/// The file that says a script was stopped part way, so `uv`'s cache may hold a half-written package. It sits in the
+/// suite folder, beside `logs`.
+pub fn interruption_marker(logs: &Path) -> PathBuf {
+    logs.with_file_name("uv-cache-interrupted")
+}
+
+/// Empties `uv`'s cache when a script was stopped part way: a package that `uv` was writing could otherwise break the
+/// next install ("The wheel is invalid"). `uv` downloads what it needs again.
+fn clean_cache_after_interruption(setup: &Setup, uv: &Path, log: &Arc<Mutex<Log>>) {
+    let marker = interruption_marker(&setup.logs);
+    if !marker.exists() {
+        return;
+    }
+    let mut command = Command::new(uv);
+    command
+        .args(["cache", "clean"])
+        .env_clear()
+        .envs(uv_environment(&setup.environment, &setup.runtime))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    hide_window(&mut command);
+    let cleaned = command.status().is_ok_and(|status| status.success());
+    if let Ok(mut log) = log.lock() {
+        log.line(&format!(
+            "a script was stopped part way before: uv cache clean {}",
+            if cleaned { "done" } else { "failed" }
+        ));
+    }
+    if cleaned {
+        let _ = fs::remove_file(&marker);
+    }
+}
+
 /// Runs one action to its end. It never panics on a failure: every failure is in the returned [`Finished`].
 pub fn run_action(
     setup: &Setup,
@@ -545,6 +579,7 @@ fn run_steps(
         fetch_files(setup, engine, action, &scratch.0, &mut log)?;
     }
     reporter.step("files-checked", &Value::Null);
+    clean_cache_after_interruption(setup, &uv, log);
     let script = scratch.0.join(SCRIPT);
     for args in script_runs(action, &scratch.0, &uv, adapter_installed) {
         let run = run_script(setup, &uv, &script, &args, reporter, canceller, log)?;
@@ -872,6 +907,45 @@ mod tests {
                 .unwrap()
                 .contains("stderr: progress")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn after_a_stopped_script_the_next_action_empties_the_uv_cache_once() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = test_folder("cache-clean");
+        let catalogue = catalogue_for(&[("install_engine.py", b"print(1)")], &folder);
+        let calls = folder.join("calls");
+        let uv = folder.join("recording-uv");
+        fs::write(
+            &uv,
+            format!(
+                "#!/bin/sh\necho \"$1 $2\" >> '{}'\necho '{{\"event\": \"result\", \"ok\": true}}'\n",
+                calls.display()
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&uv, fs::Permissions::from_mode(0o755)).unwrap();
+        let setup = setup(&folder, vec![("install_engine.py", b"print(1)")], Some(uv));
+        let marker = interruption_marker(&setup.logs);
+        fs::write(&marker, "").unwrap();
+
+        for _ in 0..2 {
+            let finished = run_action(
+                &setup,
+                &catalogue,
+                Action::AdapterRemove,
+                true,
+                &mut Steps(Vec::new()),
+                &Canceller::default(),
+            );
+            assert!(finished.ok, "{finished:?}");
+        }
+
+        assert!(!marker.exists());
+        let calls = fs::read_to_string(&calls).unwrap();
+        assert_eq!(calls.matches("cache clean").count(), 1, "{calls}");
+        assert_eq!(calls.matches("run --python").count(), 2, "{calls}");
     }
 
     #[cfg(unix)]
