@@ -22,11 +22,19 @@ describe('the flow', () => {
     expect(bridge.started).toEqual([
       { kind: 'install', adapter: false, login_start: false },
     ]);
-    expect(flow.state.screen).toBe('working');
+    expect(flow.state.phase).toBe('working');
     expect(flow.state.steps).toEqual(['files-checked', 'engine-built']);
 
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+    });
     bridge.finish(finished());
-    expect(flow.state.screen).toBe('done');
+    expect(flow.state.phase).toBe('done');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(flow.state.screen).toBe('programs');
+    expect(flow.state.overview?.installed?.version).toBe('0.2.0a14');
   });
 
   it('keeps the installed adapter when it updates', async () => {
@@ -59,7 +67,7 @@ describe('the flow', () => {
         problem: { reason: 'busy', detail: 'A refresh runs.' },
       }),
     );
-    expect(flow.state.screen).toBe('busy');
+    expect(flow.state.phase).toBe('busy');
 
     await flow.waitForRefresh();
     bridge.step('engine-built');
@@ -80,9 +88,22 @@ describe('the flow', () => {
         problem: { reason: 'cancelled', detail: '' },
       }),
     );
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(flow.state.screen).toBe('programs');
+    expect(flow.state.phase).toBe('idle');
+  });
+
+  it('leaves the update for later', async () => {
+    const { flow, bridge } = await loaded();
+    await flow.update();
+    bridge.finish(
+      finished({
+        action: 'update',
+        ok: false,
+        problem: { reason: 'busy', detail: '' },
+      }),
+    );
+    flow.later();
+    expect(flow.state.phase).toBe('idle');
+    expect(bridge.started).toHaveLength(1);
   });
 
   it('stops the refresh only when the person chooses to', async () => {
@@ -112,11 +133,16 @@ describe('the flow', () => {
         problem: { reason: 'checksum_mismatch', detail: 'x' },
       }),
     );
-    expect(flow.state.screen).toBe('problem');
+    expect(flow.state.phase).toBe('problem');
     expect(flow.state.problem?.reason).toBe('checksum_mismatch');
 
     await flow.showDetails();
     expect(flow.state.details).toBe('the log');
+
+    await flow.tryAgain();
+    expect(bridge.started).toHaveLength(2);
+    expect(bridge.started[1]).toEqual(bridge.started[0]);
+    expect(flow.state.phase).toBe('working');
   });
 
   it('shows a problem when the overview cannot be read', async () => {
@@ -127,6 +153,9 @@ describe('the flow', () => {
     const { flow } = await loaded(bridge);
 
     expect(flow.state.screen).toBe('problem');
-    expect(flow.state.problem).toEqual({ reason: 'local_files', detail: 'no' });
+    expect(flow.state.listProblem).toEqual({
+      reason: 'local_files',
+      detail: 'no',
+    });
   });
 });

@@ -2,11 +2,8 @@
 import { inject, onMounted } from 'vue';
 import { flowKey } from './flow.ts';
 import { useMessages } from './i18n.ts';
-import BusyScreen from './components/BusyScreen.vue';
-import DoneScreen from './components/DoneScreen.vue';
-import ProblemScreen from './components/ProblemScreen.vue';
+import ListProblem from './components/ListProblem.vue';
 import ProgramsScreen from './components/ProgramsScreen.vue';
-import WorkingScreen from './components/WorkingScreen.vue';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -24,9 +21,6 @@ onMounted(async () => {
       {{ t('loading') }}
     </p>
     <ProgramsScreen v-else-if="flow.state.screen === 'programs'" />
-    <WorkingScreen v-else-if="flow.state.screen === 'working'" />
-    <BusyScreen v-else-if="flow.state.screen === 'busy'" />
-    <DoneScreen v-else-if="flow.state.screen === 'done'" />
-    <ProblemScreen v-else />
+    <ListProblem v-else />
   </main>
 </template>

@@ -1,14 +1,20 @@
-// What the screens show and do: one action at a time, its steps, and how it ended.
+// What the window shows and does: one action at a time, its steps, and how it ended.
 import { reactive, type InjectionKey } from 'vue';
 import type { Bridge } from './bridge.ts';
 import type { Action, Finished, Overview, Problem } from './types.ts';
 
-export type Screen =
-  'loading' | 'programs' | 'working' | 'busy' | 'done' | 'problem';
+// The page: the list is read, shown, or could not be read.
+export type Screen = 'loading' | 'programs' | 'problem';
+
+// The action inside the Engine panel: none, running, stopped by a refresh, or ended.
+export type Phase = 'idle' | 'working' | 'busy' | 'done' | 'problem';
 
 export type FlowState = {
   screen: Screen;
   overview: Overview | null;
+  // Why the list of apps could not be read (screen 'problem').
+  listProblem: Problem | null;
+  phase: Phase;
   // The action that runs or ran last.
   action: Action | null;
   // The names of the steps the action finished, in order.
@@ -16,7 +22,7 @@ export type FlowState = {
   // True while the update waits for a refresh to end; only then can it be cancelled.
   waiting: boolean;
   finished: Finished | null;
-  // A failure to start an action or to read the overview.
+  // Why the action failed to start or ended without success (phase 'problem').
   problem: Problem | null;
   confirmingRemove: boolean;
   details: string | null;
@@ -42,6 +48,8 @@ export function createFlow(bridge: Bridge) {
   const state = reactive<FlowState>({
     screen: 'loading',
     overview: null,
+    listProblem: null,
+    phase: 'idle',
     action: null,
     steps: [],
     waiting: false,
@@ -52,20 +60,19 @@ export function createFlow(bridge: Bridge) {
     choices: { loginStart: true },
   });
 
-  // An update keeps the adapter when it is installed; the adapter is added or removed in its own panel.
+  // An update keeps the adapter when it is installed; the adapter is added or removed in its own part.
   const adapterInstalled = () => state.overview?.installed?.adapter ?? false;
 
+  // Reads the list again. The panels stay on the page while it runs, except on the first read.
   async function load(): Promise<void> {
-    state.screen = 'loading';
-    state.problem = null;
-    state.details = null;
+    if (state.overview === null) state.screen = 'loading';
+    state.listProblem = null;
     state.confirmingRemove = false;
     try {
-      const overview = await bridge.overview();
-      state.overview = overview;
+      state.overview = await bridge.overview();
       state.screen = 'programs';
     } catch (error) {
-      state.problem = asProblem(error);
+      state.listProblem = asProblem(error);
       state.screen = 'problem';
     }
   }
@@ -78,12 +85,12 @@ export function createFlow(bridge: Bridge) {
     state.problem = null;
     state.details = null;
     state.confirmingRemove = false;
-    state.screen = 'working';
+    state.phase = 'working';
     try {
       await bridge.start(action);
     } catch (error) {
       state.problem = asProblem(error);
-      state.screen = 'problem';
+      state.phase = 'problem';
     }
   }
 
@@ -91,13 +98,15 @@ export function createFlow(bridge: Bridge) {
     state.finished = finished;
     state.waiting = false;
     const reason = finished.problem?.reason;
-    if (finished.ok) state.screen = 'done';
-    else if (reason === 'busy') state.screen = 'busy';
-    else if (reason === 'cancelled') void load();
+    if (finished.ok) state.phase = 'done';
+    else if (reason === 'busy') state.phase = 'busy';
+    else if (reason === 'cancelled') state.phase = 'idle';
     else {
       state.problem = finished.problem;
-      state.screen = 'problem';
+      state.phase = 'problem';
     }
+    // The action may have changed what is installed, also when it failed.
+    void load();
   }
 
   const ready = Promise.all([
@@ -141,6 +150,14 @@ export function createFlow(bridge: Bridge) {
         wait: true,
       }),
     stopRefreshAndRemove: () => start({ kind: 'remove', force: true }),
+    // Leaves the action for later; the panel shows its buttons again.
+    later: () => {
+      state.phase = 'idle';
+    },
+    // Runs the failed action again.
+    tryAgain: async () => {
+      if (state.action) await start(state.action);
+    },
     cancelWait: async () => {
       await bridge.cancelWait();
     },

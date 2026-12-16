@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import { flowKey } from '../flow.ts';
 import { useMessages } from '../i18n.ts';
+import ActionStatus from './ActionStatus.vue';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -14,20 +15,70 @@ const current = computed(
     overview.value.installed_is === 'same' ||
     overview.value.installed_is === 'newer',
 );
+// While an action runs or waits for an answer, no other action can start.
+const running = computed(
+  () => state.phase === 'working' || state.phase === 'busy',
+);
+
+// The short state in the panel's title row.
+const engineState = computed(() => {
+  const engine = installed.value;
+  if (!engine) return t('programs.stateNotInstalled');
+  if (overview.value.installed_is === 'older')
+    return t('programs.stateUpdate', { version: engine.version });
+  if (overview.value.installed_is === 'same')
+    return t('programs.stateUpToDate', { version: engine.version });
+  return t('programs.stateInstalled', { version: engine.version });
+});
+
+// The number of app panels; the Engine is the only app until more apps can be installed here.
+const panelCount = 1;
+// A panel starts open when it is the only one or when it needs attention.
+const needsAttention = computed(
+  () =>
+    !installed.value ||
+    overview.value.installed_is === 'older' ||
+    state.phase !== 'idle',
+);
+const engineOpen = ref(panelCount === 1 || needsAttention.value);
+watch(
+  () => state.phase,
+  (phase) => {
+    if (phase !== 'idle') engineOpen.value = true;
+  },
+);
+// The panel element; its open attribute changes when the person opens or closes it.
+const enginePanel = ref<{ open: boolean } | null>(null);
+const onToggle = () => {
+  engineOpen.value = enginePanel.value?.open ?? engineOpen.value;
+};
 </script>
 
 <template>
   <section aria-labelledby="programs-heading">
+    <p>{{ t('programs.suiteAbout') }}</p>
+    <p>{{ t('programs.moreApps') }}</p>
     <h2 id="programs-heading">{{ t('programs.heading') }}</h2>
     <p v-if="!listed" class="notice" role="alert">
       {{ t('programs.noList') }}
-      <button type="button" @click="flow.load()">
+      <button type="button" :disabled="running" @click="flow.load()">
         {{ t('programs.tryAgain') }}
       </button>
     </p>
 
-    <article class="program" aria-labelledby="engine-name">
-      <h3 id="engine-name">{{ t('programs.engineName') }}</h3>
+    <details
+      ref="enginePanel"
+      class="program"
+      :open="engineOpen"
+      @toggle="onToggle"
+    >
+      <summary>
+        <h3 id="engine-name">{{ t('programs.engineName') }}</h3>
+        <span class="state">{{ engineState }}</span>
+      </summary>
+
+      <ActionStatus />
+
       <p>
         {{ t(installed ? 'programs.engineAbout' : 'programs.engineAboutNew') }}
       </p>
@@ -41,7 +92,7 @@ const current = computed(
         }}</span>
       </p>
 
-      <template v-if="!installed && listed">
+      <template v-if="!installed && listed && !running">
         <label class="choice">
           <input v-model="state.choices.loginStart" type="checkbox" />
           {{ t('programs.loginStart') }}
@@ -60,37 +111,39 @@ const current = computed(
         <p v-else-if="overview.installed_is === 'newer'">
           {{ t('programs.installedIsNewer') }}
         </p>
-        <div v-if="!state.confirmingRemove" class="actions">
-          <button
-            v-if="overview.installed_is === 'older'"
-            type="button"
-            @click="flow.update()"
-          >
-            {{ t('programs.update') }}
-          </button>
-          <button type="button" @click="flow.askRemove()">
-            {{ t('programs.remove') }}
-          </button>
-        </div>
-        <div
-          v-else
-          class="confirm"
-          role="alertdialog"
-          aria-labelledby="confirm-question"
-        >
-          <p id="confirm-question">
-            <strong>{{ t('confirmRemove.question') }}</strong>
-          </p>
-          <p>{{ t('confirmRemove.kept') }}</p>
-          <div class="actions">
-            <button type="button" @click="flow.remove()">
-              {{ t('confirmRemove.remove') }}
+        <template v-if="!running">
+          <div v-if="!state.confirmingRemove" class="actions">
+            <button
+              v-if="overview.installed_is === 'older'"
+              type="button"
+              @click="flow.update()"
+            >
+              {{ t('programs.update') }}
             </button>
-            <button type="button" @click="flow.keepEngine()">
-              {{ t('confirmRemove.keep') }}
+            <button type="button" @click="flow.askRemove()">
+              {{ t('programs.remove') }}
             </button>
           </div>
-        </div>
+          <div
+            v-else
+            class="confirm"
+            role="alertdialog"
+            aria-labelledby="confirm-question"
+          >
+            <p id="confirm-question">
+              <strong>{{ t('confirmRemove.question') }}</strong>
+            </p>
+            <p>{{ t('confirmRemove.kept') }}</p>
+            <div class="actions">
+              <button type="button" @click="flow.remove()">
+                {{ t('confirmRemove.remove') }}
+              </button>
+              <button type="button" @click="flow.keepEngine()">
+                {{ t('confirmRemove.keep') }}
+              </button>
+            </div>
+          </div>
+        </template>
       </template>
       <p class="folder">
         {{ t('programs.folder', { folder: overview.runtime_folder }) }}
@@ -115,7 +168,10 @@ const current = computed(
         </p>
         <div
           v-if="
-            listed && !state.confirmingRemove && (installed.adapter || current)
+            listed &&
+            !running &&
+            !state.confirmingRemove &&
+            (installed.adapter || current)
           "
           class="actions"
         >
@@ -131,6 +187,6 @@ const current = computed(
           </button>
         </div>
       </section>
-    </article>
+    </details>
   </section>
 </template>

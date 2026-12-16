@@ -25,6 +25,11 @@ describe('the screens', () => {
   it('offer the install, and no adapter, when no engine is installed', async () => {
     const { wrapper } = await render(new FakeBridge());
 
+    expect(wrapper.text()).toContain(en.programs.suiteAbout);
+    expect(wrapper.find('details.program').attributes('open')).toBeDefined();
+    expect(wrapper.find('summary').text()).toContain(
+      en.programs.stateNotInstalled,
+    );
     expect(wrapper.text()).toContain(en.programs.engineAboutNew);
     expect(wrapper.text()).toContain(en.programs.notInstalled);
     expect(wrapper.text()).toContain(en.programs.loginStart);
@@ -60,7 +65,7 @@ describe('the screens', () => {
       en.programs.remove,
       en.programs.addAdapter,
     ]);
-    const panels = wrapper.findAll('article');
+    const panels = wrapper.findAll('details.program');
     expect(panels).toHaveLength(1);
     const part = panels[0]!.find('.part');
     expect(part.text()).toContain(en.programs.adapterName);
@@ -139,6 +144,44 @@ describe('the screens', () => {
       'The Engine reports: No engine is installed.',
     );
     expect(wrapper.text()).toContain('/logs/1-install.log');
+  });
+
+  it('show the steps inside the panel and hide every action while they run', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a13', adapter: false },
+      installed_is: 'older',
+    });
+    const { wrapper, flow } = await render(bridge);
+    expect(wrapper.find('summary').text()).toContain(
+      'Installed: 0.2.0a13, update available',
+    );
+
+    await flow.update();
+    bridge.step('files-checked');
+    await wrapper.vm.$nextTick();
+    const panel = wrapper.find('details.program');
+    expect(panel.text()).toContain(en.working.update);
+    expect(panel.text()).toContain(en.steps['files-checked']);
+    expect(buttons(wrapper)).toEqual([]);
+
+    bridge.step('waiting');
+    await wrapper.vm.$nextTick();
+    expect(buttons(wrapper)).toEqual([en.working.cancelWait]);
+
+    bridge.finish(
+      finished({
+        action: 'update',
+        ok: false,
+        problem: { reason: 'busy', detail: '' },
+      }),
+    );
+    await wrapper.vm.$nextTick();
+    expect(buttons(wrapper)).toEqual([en.busy.wait, en.busy.later]);
+
+    await flow.later();
+    await wrapper.vm.$nextTick();
+    expect(buttons(wrapper)).toEqual([en.programs.update, en.programs.remove]);
   });
 
   it('name every step the Rust side reports', async () => {
