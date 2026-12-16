@@ -149,3 +149,27 @@ button:focus-visible {
     animation-duration: 3s;
   }
 }
+
+.folders {
+  border-collapse: collapse;
+  margin-block: 0.5rem 1rem;
+  width: 100%;
+}
+
+.folders th,
+.folders td {
+  border-block-end: 1px solid var(--line);
+  padding: 0.4rem 0.75rem 0.4rem 0;
+  text-align: start;
+  vertical-align: top;
+}
+
+.folders tbody th {
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.folders code {
+  font-family: ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}

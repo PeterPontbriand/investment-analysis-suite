@@ -32,7 +32,7 @@
   },
   "confirmRemove": {
     "question": "Remove the Engine program?",
-    "kept": "Your databases, backups, settings and logs stay on this computer.",
+    "kept": "Your databases, backups, settings and log are not deleted. They stay on this computer.",
     "remove": "Remove",
     "keep": "Cancel"
   },
@@ -73,8 +73,14 @@
     "update": "The Engine is updated to {version}.",
     "adapter-add": "The MCP adapter is added.",
     "adapter-remove": "The MCP adapter is removed.",
-    "remove": "The Engine program is removed.",
-    "kept": "Your data stays: settings in {settings}, databases and backups in {data}, and the log in {logs}.",
+    "remove": "The Engine is removed.",
+    "kept": "Your information was not deleted. It is still in these folders:",
+    "keptWhat": "What",
+    "keptWhere": "Where",
+    "keptData": "Databases and backups",
+    "keptSettings": "Settings",
+    "keptLog": "Log",
+    "keptReuse": "If you install the Engine again, it uses this information.",
     "adapterSetup": "To connect an AI application, run {command} in a terminal window.",
     "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window.",
     "back": "Back"

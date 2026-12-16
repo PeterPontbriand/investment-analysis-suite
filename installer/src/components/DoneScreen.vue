@@ -18,11 +18,11 @@ const kept = computed(() => {
   const folders = result.value.kept;
   if (typeof folders !== 'object' || folders === null) return null;
   const record = folders as Record<string, unknown>;
-  return t('done.kept', {
-    settings: text(record.settings_folder),
-    data: text(record.data_folder),
-    logs: text(record.log_folder),
-  });
+  return [
+    { what: t('done.keptData'), where: text(record.data_folder) },
+    { what: t('done.keptSettings'), where: text(record.settings_folder) },
+    { what: t('done.keptLog'), where: text(record.log_folder) },
+  ];
 });
 const adapterReady = computed(
   () =>
@@ -34,7 +34,26 @@ const adapterReady = computed(
 <template>
   <section aria-labelledby="done-heading">
     <h2 id="done-heading">{{ summary }}</h2>
-    <p v-if="kept">{{ kept }}</p>
+    <template v-if="kept">
+      <p>{{ t('done.kept') }}</p>
+      <table class="folders">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('done.keptWhat') }}</th>
+            <th scope="col">{{ t('done.keptWhere') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in kept" :key="row.what">
+            <th scope="row">{{ row.what }}</th>
+            <td>
+              <code>{{ row.where }}</code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>{{ t('done.keptReuse') }}</p>
+    </template>
     <p v-if="adapterReady">
       {{ t('done.adapterSetup', { command: 'ian-mcp setup' }) }}
     </p>

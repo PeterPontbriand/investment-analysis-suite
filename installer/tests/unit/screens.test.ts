@@ -97,9 +97,16 @@ describe('the screens', () => {
       }),
     );
     await wrapper.vm.$nextTick();
-    expect(wrapper.text()).toContain(
-      'Your data stays: settings in /c, databases and backups in /d, and the log in /l.',
-    );
+    expect(wrapper.text()).toContain(en.done.kept);
+    const rows = wrapper
+      .findAll('.folders tbody tr')
+      .map((row) => row.findAll('th, td').map((cell) => cell.text()));
+    expect(rows).toEqual([
+      [en.done.keptData, '/d'],
+      [en.done.keptSettings, '/c'],
+      [en.done.keptLog, '/l'],
+    ]);
+    expect(wrapper.text()).toContain(en.done.keptReuse);
 
     await flow.install();
     bridge.finish(
