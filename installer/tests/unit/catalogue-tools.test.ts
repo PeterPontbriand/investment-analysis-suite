@@ -175,11 +175,11 @@ describe('the catalogue tools', () => {
       ['app.tar.gz', ['macos-aarch64']],
     ]);
     expect(desktop.files[0]!.url).toMatch(
-      /^file:\/\/\/([A-Za-z]:)?\/tmp\/setup\.exe$/,
+      /^file:\/\/(\/[A-Za-z]:)?\/tmp\/setup\.exe$/,
     );
     expect(desktop.files[1]!.url).toBe('https://example.test/app.tar.gz');
     expect(desktop.files[0]!.sha256).toBe(sha256(text('/tmp/setup.exe')));
-    expect(fileUrl('/a/b')).toMatch(/^file:\/\/\/([A-Za-z]:)?\/a\/b$/);
+    expect(fileUrl('/a/b')).toMatch(/^file:\/\/(\/[A-Za-z]:)?\/a\/b$/);
   });
 
   it('refuse an app that is neither the desktop nor the suite installer, and two versions', () => {
