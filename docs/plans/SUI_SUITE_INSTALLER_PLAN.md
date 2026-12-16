@@ -14,6 +14,7 @@
 | SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Planned | |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | Planned | |
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Planned | |
+| SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
 
 ## SUI.1 Engine and adapter install
 
@@ -44,6 +45,14 @@
 - **Problem:** after the suite installer adds the MCP adapter, the person must run `ian-mcp setup` in a terminal and copy its lines into the AI application's configuration (EI9, MA6). The suite installer is for people who do not use a terminal.
 - **Decision:** the project owner asked on 2026-12-15 for the adapter setup to be part of the suite installer's screens. A decision list settles how: for example, the suite installer runs the setup itself, shows the lines for the AI application with a **Copy** button, and later writes them into known AI applications. It amends EI9 for the step after the install.
 - **Scope:** the adapter setup screen and its texts. A machine-readable setup result from the adapter (for example `ian-mcp setup --json`) is an Engine change, if the adapter does not offer one; the decision list names it.
+- **Branch:** to be set.
+- **Detail:** ⚠ no slice plan yet.
+
+## SUI.5 Custom folders for advanced users
+
+- **Problem:** the suite installer always uses the default folders. The Engine's program files go to the runtime folder, and its databases, settings and logs go to their own default folders. A person can change them only by setting environment variables such as `IAN_RUNTIME_DIR` and `IAN_DATA_DIR` before the install.
+- **Decision:** the project owner asked on 2026-12-15 that advanced users can choose every folder in the suite installer. It is not a priority. A decision list settles how: for example, a folder choice hidden behind an **Advanced** link on the install screen, and how a change of folder is handled after the install.
+- **Scope:** the folder choices on the suite installer's screens. The Engine finds its runtime folder only through `IAN_RUNTIME_DIR`, so a chosen folder must be stored where the Engine's own commands (for example `ian service uninstall`) find it. That is an Engine change; the decision list names it. The same applies to the data, settings and log folders.
 - **Branch:** to be set.
 - **Detail:** ⚠ no slice plan yet.
 
