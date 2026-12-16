@@ -2,12 +2,12 @@
   "app": {
     "title": "Investment Analysis Suite"
   },
-  "loading": "Reading the list of programs.",
+  "loading": "Reading the list of apps.",
   "programs": {
-    "heading": "Programs",
+    "heading": "Apps",
     "engineName": "Investment Analysis Engine",
-    "engineAbout": "The Engine does the analysis for the Suite's programs. It runs in the background on this computer.",
-    "engineAboutNew": "The Engine does the analysis for the Suite's programs. Once installed, it runs in the background on this computer.",
+    "engineAbout": "The Engine does the analysis for the Suite's apps. It runs in the background on this computer.",
+    "engineAboutNew": "The Engine does the analysis for the Suite's apps. Once installed, it runs in the background on this computer.",
     "installed": "Installed: {version}",
     "notInstalled": "Not installed",
     "newest": "Newest: {version}",
@@ -26,12 +26,12 @@
     "remove": "Remove",
     "addAdapter": "Add adapter",
     "removeAdapter": "Remove adapter",
-    "noList": "The list of programs is not available. The Engine cannot be installed, updated or removed until it is.",
+    "noList": "The list of apps is not available. The Engine cannot be installed, updated or removed until it is.",
     "tryAgain": "Try again",
     "folder": "Engine folder: {folder}"
   },
   "confirmRemove": {
-    "question": "Remove the Engine program?",
+    "question": "Remove the Engine?",
     "kept": "Your databases, backups, settings and log are not deleted. They stay on this computer.",
     "remove": "Remove",
     "keep": "Cancel"
@@ -56,7 +56,7 @@
     "service-running": "The Engine service runs.",
     "adapter-added": "Added the MCP adapter.",
     "adapter-removed": "Removed the MCP adapter.",
-    "uninstalled": "Removed the Engine program.",
+    "uninstalled": "Removed the Engine.",
     "remove-leftovers": "Deleted the remaining Engine files.",
     "other": "Completed a step."
   },
@@ -87,12 +87,12 @@
   },
   "problem": {
     "heading": "There is a problem",
-    "catalogue_unreachable": "The list of programs could not be downloaded. Check the internet connection and try again.",
-    "catalogue_signature": "The list of programs does not have a valid signature, so it was not used.",
-    "catalogue_invalid": "The list of programs is not in a form this version can read. A newer version of Investment Analysis Suite may be necessary.",
-    "catalogue_older": "The list of programs is older than one this computer already used, so it was not used.",
-    "no_catalogue_key": "This version of Investment Analysis Suite has no key to check the list of programs. Use a released version.",
-    "download_failed": "A program file could not be downloaded. Check the internet connection and try again.",
+    "catalogue_unreachable": "The list of apps could not be downloaded. Check the internet connection and try again.",
+    "catalogue_signature": "The list of apps does not have a valid signature, so it was not used.",
+    "catalogue_invalid": "The list of apps is not in a form this version can read. A newer version of Investment Analysis Suite may be necessary.",
+    "catalogue_older": "The list of apps is older than one this computer already used, so it was not used.",
+    "no_catalogue_key": "This version of Investment Analysis Suite has no key to check the list of apps. Use a released version.",
+    "download_failed": "A file could not be downloaded. Check the internet connection and try again.",
     "checksum_mismatch": "A downloaded file is not the file that the list names, so it was not used. Nothing was changed.",
     "uv_missing": "A part of Investment Analysis Suite is missing. Install Investment Analysis Suite again.",
     "already_running": "Another action is still running. Wait until it ends.",
