@@ -868,8 +868,10 @@ pub(crate) mod tests {
         }
     }
 
+    #[cfg(unix)]
     pub(crate) struct Silent;
 
+    #[cfg(unix)]
     impl Reporter for Silent {
         fn step(&mut self, _name: &str, _fields: &Value) {}
     }
@@ -915,6 +917,7 @@ pub(crate) mod tests {
         }
     }
 
+    #[cfg(unix)]
     pub(crate) fn scratch_log(folder: &Path) -> Arc<Mutex<Log>> {
         Arc::new(Mutex::new(Log::start(&folder.join("test-logs"), "test")))
     }
