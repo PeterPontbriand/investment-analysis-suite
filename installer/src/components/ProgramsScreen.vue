@@ -60,7 +60,6 @@ const onToggle = () => {
 <template>
   <section aria-labelledby="programs-heading">
     <p>{{ t('programs.suiteAbout') }}</p>
-    <h2 id="programs-heading">{{ t('programs.heading') }}</h2>
     <p v-if="flow.installerWaiting.value" class="installer-waiting">
       {{ t('programs.installerWaiting') }}
       <button
@@ -72,6 +71,7 @@ const onToggle = () => {
         {{ t('programs.installerLink') }}
       </button>
     </p>
+    <h2 id="programs-heading">{{ t('programs.heading') }}</h2>
     <p v-if="!listed" class="notice" role="alert">
       {{ t('programs.noList') }}
       <button type="button" :disabled="running" @click="flow.load()">

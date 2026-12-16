@@ -451,4 +451,14 @@ describe('the screens', () => {
 
     expect((engine.element as HTMLDetailsElement).open).toBe(false);
   });
+
+  it('open only the Engine panel while the Engine is not installed', async () => {
+    const { wrapper } = await render(new FakeBridge());
+    const panels = wrapper.findAll('details.program');
+
+    expect(panels[0]!.attributes('open')).toBeDefined();
+    expect(panels[1]!.attributes('open')).toBeUndefined();
+    expect(wrapper.text()).toContain(en.programs.engineAboutNew);
+    expect(wrapper.text()).not.toContain('Start with the Engine');
+  });
 });

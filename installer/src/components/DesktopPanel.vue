@@ -38,10 +38,12 @@ const stateText = computed(() => {
   return t('programs.stateInstalled', { version: app.version });
 });
 
+// The panel starts open when it needs attention. While the Engine is missing, only the Engine panel is open.
 const open = ref(
-  installed.value === null ||
-    desktop.value.installed_is === 'older' ||
-    state.phase !== 'idle',
+  engineInstalled.value &&
+    (installed.value === null ||
+      desktop.value.installed_is === 'older' ||
+      state.phase !== 'idle'),
 );
 watch(
   () => state.phase,
