@@ -296,5 +296,6 @@ The build departs from the approved list in two places. Both keep the aim of the
 
 - **SU11 fixtures:** the tests make their own fake packages (a `.app.tar.gz` and an executable file) in a temporary home folder, and run the macOS and Linux install code on Ubuntu, macOS and Windows runners (the Windows runner skips the parts that need Unix permissions). No separate `tools/fixture` exists. The Windows setup and uninstall code runs against a fake machine in the tests, and the Windows PC check covers the real setup. This is the fallback that SU11 names.
 - **SU14 second package:** the Package workflow does not build a second suite installer with a higher version. The PC check lists the same check build in a local catalogue under a higher version number. That tests the replacement of the running program in the same way.
+- **SU3 "installed by hand":** Windows and macOS read the app from the system whoever installed it, so the row shows no difference and offers **Update** and **Remove** the same way. Linux sees only an AppImage that the suite installer put in place.
 - **Packages in the catalogue:** the Windows file is the NSIS setup program, the macOS file is a `.app.tar.gz` of the app, and the Linux file is the AppImage. `pnpm catalogue:build --app` lists local packages with `file://` addresses for a check catalogue. Only a check build reads such an address.
 

@@ -80,11 +80,10 @@ fn os(parts: &[&str]) -> Vec<OsString> {
     parts.iter().map(OsString::from).collect()
 }
 
-/// An installed app: its version, and whether the suite installer did not install it.
+/// An installed app: its version. It is read from the system, whoever installed it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct InstalledApp {
     pub version: String,
-    pub by_hand: bool,
 }
 
 fn files_problem(path: &Path, error: impl std::fmt::Display) -> Problem {
@@ -184,12 +183,8 @@ pub fn installed_desktop(setup: &Setup) -> Option<InstalledApp> {
     match setup.system {
         System::Windows => windows_entry(setup).map(|entry| InstalledApp {
             version: entry.version,
-            by_hand: false,
         }),
-        System::MacOs => mac_version(&mac_app(setup)).map(|version| InstalledApp {
-            version,
-            by_hand: false,
-        }),
+        System::MacOs => mac_version(&mac_app(setup)).map(|version| InstalledApp { version }),
         System::Linux => {
             let desktop = read_linux_record(setup)?.get("desktop")?.clone();
             let file = PathBuf::from(desktop.get("file")?.as_str()?);
@@ -199,7 +194,6 @@ pub fn installed_desktop(setup: &Setup) -> Option<InstalledApp> {
                     .and_then(Value::as_str)
                     .unwrap_or_default()
                     .to_string(),
-                by_hand: false,
             })
         }
     }

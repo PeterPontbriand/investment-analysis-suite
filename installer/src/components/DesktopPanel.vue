@@ -75,7 +75,6 @@ const onToggle = () => {
         t('programs.newest', { version: desktop.newest })
       }}</span>
     </p>
-    <p v-if="installed?.by_hand">{{ t('programs.desktopInstalledByHand') }}</p>
     <p v-if="reason" class="notice">{{ reason }}</p>
     <p v-if="desktop.installed_is === 'newer'">
       {{ t('programs.desktopIsNewer') }}

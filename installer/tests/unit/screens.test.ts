@@ -292,7 +292,7 @@ describe('the screens', () => {
       installed_is: 'same',
       desktop: {
         ...overview().desktop,
-        installed: { version: '0.0.9', by_hand: false },
+        installed: { version: '0.0.9' },
         installed_is: 'older',
         engine_ok: true,
       },
@@ -321,7 +321,7 @@ describe('the screens', () => {
       installed_is: 'same',
       desktop: {
         ...overview().desktop,
-        installed: { version: '0.1.0', by_hand: true },
+        installed: { version: '0.1.0' },
         installed_is: 'same',
         engine_ok: true,
       },

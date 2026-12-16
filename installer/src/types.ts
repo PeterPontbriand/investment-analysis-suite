@@ -4,7 +4,7 @@ export type Problem = { reason: string; detail: string };
 
 export type InstalledEngine = { version: string; adapter: boolean };
 
-export type InstalledApp = { version: string; by_hand: boolean };
+export type InstalledApp = { version: string };
 
 export type DesktopOverview = {
   installed: InstalledApp | null;

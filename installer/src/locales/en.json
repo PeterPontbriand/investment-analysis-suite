@@ -40,7 +40,6 @@
     "desktopNeedsEngine": "Install or update the Engine first. The desktop app needs the Engine {version} or newer.",
     "desktopNeedsEngineAny": "Install the Engine first. The desktop app needs it.",
     "desktopNotAvailable": "The desktop app is not available for this computer yet.",
-    "desktopInstalledByHand": "This copy was not installed with this window. It can still be updated or removed here.",
     "desktopIsNewer": "The installed version is newer than the version in the list. This happens with a test version. Nothing can be updated.",
     "desktopFolderKept": "Removing the desktop app keeps your databases, backups, settings and log.",
     "desktopOpen": "If the desktop app is open, close it before you install, update or remove it.",
