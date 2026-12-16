@@ -17,16 +17,21 @@ async function render(bridge: FakeBridge) {
   return { wrapper, flow };
 }
 
-function buttons(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
-  return wrapper
-    .findAll('button')
+type Wrapper = Awaited<ReturnType<typeof render>>['wrapper'];
+
+// The buttons of one panel: 0 is the Engine panel, 1 the desktop app panel (no suite installer panel is shown).
+function buttonsOf(wrapper: Wrapper, panel: number) {
+  return wrapper.findAll('details.program')[panel]!.findAll('button');
+}
+
+function buttons(wrapper: Wrapper, panel = 0) {
+  return buttonsOf(wrapper, panel)
     .filter((button) => button.attributes('disabled') === undefined)
     .map((button) => button.text());
 }
 
-function disabled(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
-  return wrapper
-    .findAll('button')
+function disabled(wrapper: Wrapper, panel = 0) {
+  return buttonsOf(wrapper, panel)
     .filter((button) => button.attributes('disabled') !== undefined)
     .map((button) => button.text());
 }
@@ -77,7 +82,7 @@ describe('the screens', () => {
       en.programs.addAdapter,
     ]);
     const panels = wrapper.findAll('details.program');
-    expect(panels).toHaveLength(1);
+    expect(panels).toHaveLength(2);
     const part = panels[0]!.find('.part');
     expect(part.text()).toContain(en.programs.adapterName);
     expect(part.find('button').text()).toBe(en.programs.addAdapter);
@@ -101,7 +106,11 @@ describe('the screens', () => {
     const { wrapper } = await render(bridge);
 
     expect(wrapper.text()).toContain(en.programs.noList);
-    expect(buttons(wrapper)).toEqual([en.programs.tryAgain]);
+    const enabled = wrapper
+      .findAll('button')
+      .filter((button) => button.attributes('disabled') === undefined)
+      .map((button) => button.text());
+    expect(enabled).toEqual([en.programs.tryAgain]);
   });
 
   it('say where the data stays after a removal, and how to set up the adapter', async () => {
@@ -231,7 +240,168 @@ describe('the screens', () => {
       'adapter-removed',
       'uninstalled',
       'remove-leftovers',
+      'app-installed',
+      'app-removed',
+      'suite-replaced',
     ];
     expect(Object.keys(en.steps)).toEqual([...steps, 'other']);
+  });
+
+  it('keep the desktop buttons visible and disabled until the Engine is ready', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview();
+    const { wrapper } = await render(bridge);
+
+    expect(disabled(wrapper, 1)).toEqual([en.programs.installDesktop]);
+    expect(buttons(wrapper, 1)).toEqual([]);
+    expect(wrapper.text()).toContain(en.programs.desktopNeedsEngineAny);
+  });
+
+  it('say which Engine version the desktop app needs', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a13', adapter: false },
+      installed_is: 'older',
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain('needs the Engine 0.2.0a14 or newer');
+    expect(disabled(wrapper, 1)).toEqual([en.programs.installDesktop]);
+  });
+
+  it('install the desktop app when the Engine is ready', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+      desktop: { ...overview().desktop, engine_ok: true },
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(buttons(wrapper, 1)).toEqual([en.programs.installDesktop]);
+    await buttonsOf(wrapper, 1)[0]!.trigger('click');
+
+    expect(bridge.started).toEqual([{ kind: 'app_install', app: 'desktop' }]);
+    expect(wrapper.text()).toContain(en.working.app_install);
+  });
+
+  it('update and remove the desktop app, and ask before the removal', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+      desktop: {
+        ...overview().desktop,
+        installed: { version: '0.0.9', by_hand: false },
+        installed_is: 'older',
+        engine_ok: true,
+      },
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(buttons(wrapper, 1)).toEqual([
+      en.programs.updateDesktop,
+      en.programs.removeDesktop,
+    ]);
+    await buttonsOf(wrapper, 1)[1]!.trigger('click');
+    expect(wrapper.text()).toContain(en.confirmRemoveDesktop.question);
+    expect(buttons(wrapper, 1)).toEqual([
+      en.confirmRemoveDesktop.remove,
+      en.confirmRemoveDesktop.keep,
+    ]);
+    await buttonsOf(wrapper, 1)[0]!.trigger('click');
+
+    expect(bridge.started).toEqual([{ kind: 'app_remove', app: 'desktop' }]);
+  });
+
+  it('warn that removing the Engine removes the desktop app too, and then remove both', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+      desktop: {
+        ...overview().desktop,
+        installed: { version: '0.1.0', by_hand: true },
+        installed_is: 'same',
+        engine_ok: true,
+      },
+    });
+    const { wrapper } = await render(bridge);
+
+    await buttonsOf(wrapper, 0)
+      .find((button) => button.text() === en.programs.remove)!
+      .trigger('click');
+    expect(wrapper.text()).toContain(en.confirmRemoveAll.question);
+    expect(wrapper.text()).toContain(en.confirmRemoveAll.reason);
+    expect(buttons(wrapper)).toContain(en.confirmRemoveAll.remove);
+    await buttonsOf(wrapper, 0)
+      .find((button) => button.text() === en.confirmRemoveAll.remove)!
+      .trigger('click');
+
+    expect(bridge.started).toEqual([{ kind: 'remove_all', force: false }]);
+  });
+
+  it('put a newer suite installer first and release the other buttons on Later', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      suite: {
+        version: '0.1.0',
+        newest: '0.2.0',
+        update_available: true,
+        can_update_here: true,
+      },
+    });
+    const { wrapper, flow } = await render(bridge);
+
+    const panels = wrapper.findAll('details.program');
+    expect(panels).toHaveLength(3);
+    expect(panels[0]!.text()).toContain(en.programs.suiteUpdate);
+    expect(buttonsOf(wrapper, 0).map((b) => b.text())).toEqual([
+      en.programs.suiteUpdate,
+      en.programs.suiteLater,
+    ]);
+    // The Engine buttons wait.
+    expect(disabled(wrapper, 1)).toEqual([en.programs.install]);
+
+    await buttonsOf(wrapper, 0)[1]!.trigger('click');
+    await wrapper.vm.$nextTick();
+    expect(buttons(wrapper, 1)).toEqual([en.programs.install]);
+    expect(flow.state.suiteLater).toBe(true);
+  });
+
+  it('update the suite installer from its own panel', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      suite: {
+        version: '0.1.0',
+        newest: '0.2.0',
+        update_available: true,
+        can_update_here: true,
+      },
+    });
+    const { wrapper } = await render(bridge);
+
+    await buttonsOf(wrapper, 0)[0]!.trigger('click');
+
+    expect(bridge.started).toEqual([{ kind: 'self_update' }]);
+    expect(wrapper.findAll('details.program')[0]!.text()).toContain(
+      en.working.self_update,
+    );
+  });
+
+  it('keep the suite installer update disabled where it cannot replace itself', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      suite: {
+        version: '0.1.0',
+        newest: '0.2.0',
+        update_available: true,
+        can_update_here: false,
+      },
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(en.programs.suiteCannotUpdate);
+    expect(disabled(wrapper, 0)).toContain(en.programs.suiteUpdate);
   });
 });

@@ -53,7 +53,8 @@ export function isSafeFileName(name: string): boolean {
 }
 
 // Reads a catalogue and stops at the first field that breaks the format.
-export function parseCatalogue(text: string): Catalogue {
+// `allowFileUrls` is for check catalogues that list local files; a release catalogue never does.
+export function parseCatalogue(text: string, allowFileUrls = false): Catalogue {
   const value = JSON.parse(text) as Catalogue;
   if (value.format !== FORMAT)
     throw new FormatStop(
@@ -83,7 +84,10 @@ export function parseCatalogue(text: string): Catalogue {
       if (!isSafeFileName(file.name) || names.has(file.name))
         throw new FormatStop(`${program.id} has the file name "${file.name}".`);
       names.add(file.name);
-      if (!file.url.startsWith('https://'))
+      if (
+        !file.url.startsWith('https://') &&
+        !(allowFileUrls && file.url.startsWith('file://'))
+      )
         throw new FormatStop(`${file.url} is not an HTTPS address.`);
       if (!SHA256.test(file.sha256))
         throw new FormatStop(`${file.name} has no lowercase SHA-256.`);

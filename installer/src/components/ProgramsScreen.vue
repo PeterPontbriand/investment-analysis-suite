@@ -3,6 +3,8 @@ import { computed, inject, ref, watch } from 'vue';
 import { flowKey } from '../flow.ts';
 import { useMessages } from '../i18n.ts';
 import ActionStatus from './ActionStatus.vue';
+import DesktopPanel from './DesktopPanel.vue';
+import SuitePanel from './SuitePanel.vue';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -15,9 +17,10 @@ const current = computed(
     overview.value.installed_is === 'same' ||
     overview.value.installed_is === 'newer',
 );
-// While an action runs or waits for an answer, no other action can start.
-const running = computed(
-  () => state.phase === 'working' || state.phase === 'busy',
+// While an action runs, waits for an answer, or a newer suite installer comes first, no other action can start.
+const running = flow.blocked;
+const desktopInstalled = computed(
+  () => overview.value.desktop.installed !== null,
 );
 
 // The short state in the panel's title row.
@@ -31,16 +34,14 @@ const engineState = computed(() => {
   return t('programs.stateInstalled', { version: engine.version });
 });
 
-// The number of app panels; the Engine is the only app until more apps can be installed here.
-const panelCount = 1;
-// A panel starts open when it is the only one or when it needs attention.
+// A panel starts open when it needs attention.
 const needsAttention = computed(
   () =>
     !installed.value ||
     overview.value.installed_is === 'older' ||
     state.phase !== 'idle',
 );
-const engineOpen = ref(panelCount === 1 || needsAttention.value);
+const engineOpen = ref(needsAttention.value);
 watch(
   () => state.phase,
   (phase) => {
@@ -57,8 +58,8 @@ const onToggle = () => {
 <template>
   <section aria-labelledby="programs-heading">
     <p>{{ t('programs.suiteAbout') }}</p>
-    <p>{{ t('programs.moreApps') }}</p>
     <h2 id="programs-heading">{{ t('programs.heading') }}</h2>
+    <SuitePanel />
     <p v-if="!listed" class="notice" role="alert">
       {{ t('programs.noList') }}
       <button type="button" :disabled="running" @click="flow.load()">
@@ -134,13 +135,26 @@ const onToggle = () => {
           role="alertdialog"
           aria-labelledby="confirm-question"
         >
-          <p id="confirm-question">
-            <strong>{{ t('confirmRemove.question') }}</strong>
-          </p>
-          <p>{{ t('confirmRemove.kept') }}</p>
+          <template v-if="desktopInstalled">
+            <p id="confirm-question">
+              <strong>{{ t('confirmRemoveAll.question') }}</strong>
+            </p>
+            <p>{{ t('confirmRemoveAll.reason') }}</p>
+            <p>{{ t('confirmRemoveAll.kept') }}</p>
+          </template>
+          <template v-else>
+            <p id="confirm-question">
+              <strong>{{ t('confirmRemove.question') }}</strong>
+            </p>
+            <p>{{ t('confirmRemove.kept') }}</p>
+          </template>
           <div class="actions">
             <button type="button" @click="flow.remove()">
-              {{ t('confirmRemove.remove') }}
+              {{
+                desktopInstalled
+                  ? t('confirmRemoveAll.remove')
+                  : t('confirmRemove.remove')
+              }}
             </button>
             <button type="button" @click="flow.keepEngine()">
               {{ t('confirmRemove.keep') }}
@@ -190,5 +204,7 @@ const onToggle = () => {
         </div>
       </section>
     </details>
+
+    <DesktopPanel />
   </section>
 </template>

@@ -1,5 +1,5 @@
 // What the window shows and does: one action at a time, its steps, and how it ended.
-import { reactive, type InjectionKey } from 'vue';
+import { computed, reactive, type InjectionKey } from 'vue';
 import type { Bridge } from './bridge.ts';
 import type { Action, Finished, Overview, Problem } from './types.ts';
 
@@ -25,6 +25,11 @@ export type FlowState = {
   // Why the action failed to start or ended without success (phase 'problem').
   problem: Problem | null;
   confirmingRemove: boolean;
+  confirmingRemoveDesktop: boolean;
+  // True when the person chose to keep the old suite installer for this session.
+  suiteLater: boolean;
+  // True when the desktop action that runs is an update, not an install.
+  updatingApp: boolean;
   // True while the window asks whether to close although an action runs.
   confirmingClose: boolean;
   details: string | null;
@@ -58,10 +63,25 @@ export function createFlow(bridge: Bridge) {
     finished: null,
     problem: null,
     confirmingRemove: false,
+    confirmingRemoveDesktop: false,
+    suiteLater: false,
+    updatingApp: false,
     confirmingClose: false,
     details: null,
     choices: { loginStart: true },
   });
+
+  // While an action runs or waits for an answer, no other action can start.
+  const running = computed(
+    () => state.phase === 'working' || state.phase === 'busy',
+  );
+  // A newer suite installer comes first: the other actions wait until it is updated or the person chose Later.
+  const suiteFirst = computed(
+    () =>
+      (state.overview?.suite.update_available ?? false) && !state.suiteLater,
+  );
+  const blocked = computed(() => running.value || suiteFirst.value);
+  const desktopInstalled = () => state.overview?.desktop.installed != null;
 
   // An update keeps the adapter when it is installed; the adapter is added or removed in its own part.
   const adapterInstalled = () => state.overview?.installed?.adapter ?? false;
@@ -71,6 +91,7 @@ export function createFlow(bridge: Bridge) {
     if (state.overview === null) state.screen = 'loading';
     state.listProblem = null;
     state.confirmingRemove = false;
+    state.confirmingRemoveDesktop = false;
     try {
       state.overview = await bridge.overview();
       state.screen = 'programs';
@@ -88,6 +109,7 @@ export function createFlow(bridge: Bridge) {
     state.problem = null;
     state.details = null;
     state.confirmingRemove = false;
+    state.confirmingRemoveDesktop = false;
     state.phase = 'working';
     try {
       await bridge.start(action);
@@ -109,8 +131,8 @@ export function createFlow(bridge: Bridge) {
       state.problem = finished.problem;
       state.phase = 'problem';
     }
-    // The action may have changed what is installed, also when it failed.
-    void load();
+    // The suite installer restarts after its update; the other actions may have changed what is installed.
+    if (!(finished.ok && finished.action === 'self-update')) void load();
   }
 
   const ready = Promise.all([
@@ -127,6 +149,8 @@ export function createFlow(bridge: Bridge) {
   return {
     state,
     ready,
+    running,
+    blocked,
     load,
     install: () =>
       start({
@@ -148,7 +172,12 @@ export function createFlow(bridge: Bridge) {
     keepEngine: () => {
       state.confirmingRemove = false;
     },
-    remove: () => start({ kind: 'remove', force: false }),
+    // The desktop app needs the Engine, so removing the Engine removes the desktop app first.
+    remove: () =>
+      start({
+        kind: desktopInstalled() ? 'remove_all' : 'remove',
+        force: false,
+      }),
     // After a refresh stopped the action: the update waits, the removal stops the refresh.
     waitForRefresh: () =>
       start({
@@ -156,7 +185,30 @@ export function createFlow(bridge: Bridge) {
         adapter: adapterInstalled(),
         wait: true,
       }),
-    stopRefreshAndRemove: () => start({ kind: 'remove', force: true }),
+    stopRefreshAndRemove: () =>
+      start({
+        kind: state.action?.kind === 'remove_all' ? 'remove_all' : 'remove',
+        force: true,
+      }),
+    installDesktop: () => {
+      state.updatingApp = false;
+      return start({ kind: 'app_install', app: 'desktop' });
+    },
+    updateDesktop: () => {
+      state.updatingApp = true;
+      return start({ kind: 'app_install', app: 'desktop' });
+    },
+    askRemoveDesktop: () => {
+      state.confirmingRemoveDesktop = true;
+    },
+    keepDesktop: () => {
+      state.confirmingRemoveDesktop = false;
+    },
+    removeDesktop: () => start({ kind: 'app_remove', app: 'desktop' }),
+    updateSuite: () => start({ kind: 'self_update' }),
+    suiteLaterChosen: () => {
+      state.suiteLater = true;
+    },
     // Leaves the action for later; the panel shows its buttons again.
     later: () => {
       state.phase = 'idle';

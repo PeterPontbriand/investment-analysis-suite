@@ -33,7 +33,26 @@
     "removeAdapter": "Remove adapter",
     "noList": "The list of apps is not available. The Engine cannot be installed, updated or removed until it is.",
     "tryAgain": "Try again",
-    "folder": "Engine folder: {folder}"
+    "folder": "Engine folder: {folder}",
+    "suiteFirst": "A new version of this window is available. Update it first, or choose Later. The other buttons wait until then.",
+    "desktopName": "Investment Analysis Desktop",
+    "desktopAbout": "The desktop app shows your investments, runs analyses and keeps your watchlists. It uses the Engine.",
+    "desktopNeedsEngine": "Install or update the Engine first. The desktop app needs the Engine {version} or newer.",
+    "desktopNeedsEngineAny": "Install the Engine first. The desktop app needs it.",
+    "desktopNotAvailable": "The desktop app is not available for this computer yet.",
+    "desktopInstalledByHand": "This copy was not installed with this window. It can still be updated or removed here.",
+    "desktopIsNewer": "The installed version is newer than the version in the list. This happens with a test version. Nothing can be updated.",
+    "desktopFolderKept": "Removing the desktop app keeps your databases, backups, settings and log.",
+    "desktopOpen": "If the desktop app is open, close it before you install, update or remove it.",
+    "installDesktop": "Install",
+    "updateDesktop": "Update",
+    "removeDesktop": "Remove",
+    "suiteName": "Investment Analysis Suite (this window)",
+    "suiteState": "Installed: {version}, update available: {newest}",
+    "suiteAboutUpdate": "A new version of this window is available. After the update, this window closes and the new version opens.",
+    "suiteCannotUpdate": "This copy cannot update itself where it runs. Use the installed copy. On a Mac, copy it to your Applications folder first.",
+    "suiteUpdate": "Update now",
+    "suiteLater": "Later"
   },
   "confirmRemove": {
     "question": "Remove the Engine?",
@@ -49,10 +68,15 @@
     "remove": "Removing the Engine",
     "patience": "This can take a few minutes. Keep this window open.",
     "activity": "In progress",
-    "cancelWait": "Cancel"
+    "cancelWait": "Cancel",
+    "remove_all": "Removing the desktop app and the Engine",
+    "app_install": "Installing the desktop app",
+    "app_update": "Updating the desktop app",
+    "app_remove": "Removing the desktop app",
+    "self_update": "Updating this window"
   },
   "steps": {
-    "files-checked": "Downloaded and checked the Engine files.",
+    "files-checked": "Downloaded and checked the files.",
     "engine-built": "Built the Engine.",
     "adapter-built": "Built the MCP adapter.",
     "stop-service": "Stopped the Engine service.",
@@ -63,6 +87,9 @@
     "adapter-removed": "Removed the MCP adapter.",
     "uninstalled": "Removed the Engine.",
     "remove-leftovers": "Deleted the remaining Engine files.",
+    "app-installed": "Installed the desktop app.",
+    "app-removed": "Removed the desktop app.",
+    "suite-replaced": "Replaced this window with the new version.",
     "other": "Completed a step."
   },
   "busy": {
@@ -88,7 +115,11 @@
     "keptReuse": "If you install the Engine again, it uses this information.",
     "adapterSetup": "To connect an AI application, run {command} in a terminal window.",
     "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window.",
-    "canClose": "You can close this window now."
+    "canClose": "You can close this window now.",
+    "remove-all": "The desktop app and the Engine are removed.",
+    "app-install": "The desktop app is ready (version {version}).",
+    "app-remove": "The desktop app is removed. Your databases, backups, settings and log are not deleted.",
+    "self-update": "This window is updated to {version}. It closes now and the new version opens."
   },
   "problem": {
     "heading": "There is a problem",
@@ -106,11 +137,32 @@
     "scriptFailed": "The Engine reports: {message}",
     "showDetails": "Details",
     "logFile": "Log file: {path}",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "app_running": "The desktop app is open. Close it, then try again. Nothing was changed.",
+    "app_not_available": "The list has no desktop app for this computer.",
+    "engine_too_old": "The Engine is not installed, or it is older than the desktop app needs. Install or update the Engine first.",
+    "app_not_newer": "The version in the list is not newer than the installed version. Nothing was changed.",
+    "app_setup_failed": "The app could not be installed. Show the details for the reason.",
+    "app_remove_failed": "The app could not be removed. Show the details for the reason.",
+    "self_update_unavailable": "This copy cannot update itself where it runs. Use the installed copy. On a Mac, copy it to your Applications folder first."
   },
   "confirmClose": {
     "question": "The Engine is still being changed. Closing now can leave it unusable. Close anyway?",
     "keepOpen": "Keep open",
     "close": "Close"
+  },
+  "confirmRemoveAll": {
+    "question": "Remove the Engine and the desktop app?",
+    "reason": "The desktop app needs the Engine. Removing the Engine also removes the desktop app.",
+    "kept": "Your databases, backups, settings and log are not deleted. They stay on this computer.",
+    "remove": "Remove everything",
+    "keep": "Cancel"
+  },
+  "confirmRemoveDesktop": {
+    "question": "Remove the desktop app?",
+    "kept": "Your databases, backups, settings and log are not deleted. The Engine stays installed.",
+    "windows": "On Windows, removing the desktop app also stops the Engine service. Opening the desktop app starts it again.",
+    "remove": "Remove",
+    "keep": "Cancel"
   }
 }

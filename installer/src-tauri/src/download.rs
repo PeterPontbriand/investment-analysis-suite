@@ -30,6 +30,17 @@ pub struct HttpFetcher;
 
 impl Fetcher for HttpFetcher {
     fn fetch(&self, url: &str, destination: &Path, max_bytes: u64) -> Result<(), Problem> {
+        // A check build also copies a local file named by a `file://` address.
+        if cfg!(feature = "test-catalogue")
+            && let Some(source) = crate::apps::file_url_path(url)
+        {
+            return fs::copy(&source, destination).map(|_| ()).map_err(|error| {
+                Problem::new(
+                    problem::DOWNLOAD_FAILED,
+                    format!("{}: {error}", source.display()),
+                )
+            });
+        }
         if !url.starts_with("https://") {
             return Err(Problem::new(
                 problem::DOWNLOAD_FAILED,

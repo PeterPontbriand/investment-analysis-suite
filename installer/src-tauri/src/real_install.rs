@@ -77,6 +77,9 @@ fn a_real_install_update_adapter_and_removal() {
         .version
         .clone();
     let setup = Setup {
+        system: places::System::this(),
+        machine: Arc::new(crate::apps::RealMachine),
+        executable: PathBuf::new(),
         runtime: runtime.clone(),
         logs: root.join("suite-logs"),
         uv: Some(bundled_uv_for_tests()),

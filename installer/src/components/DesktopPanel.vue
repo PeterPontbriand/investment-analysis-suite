@@ -1,0 +1,135 @@
+<script setup lang="ts">
+// The desktop app's row: install, update and remove it. Every button stays visible and is disabled when it cannot work.
+import { computed, inject, ref, watch } from 'vue';
+import { flowKey } from '../flow.ts';
+import { useMessages } from '../i18n.ts';
+import ActionStatus from './ActionStatus.vue';
+
+const flow = inject(flowKey)!;
+const { t } = useMessages();
+const state = flow.state;
+const desktop = computed(() => state.overview!.desktop);
+const engineInstalled = computed(() => state.overview!.installed !== null);
+const listed = computed(() => desktop.value.newest !== null);
+const installed = computed(() => desktop.value.installed);
+const windows = computed(() => state.overview!.platform.startsWith('windows'));
+const blocked = flow.blocked;
+
+// What stops an install or an update, in words; empty when nothing does.
+const reason = computed(() => {
+  if (!listed.value) return '';
+  if (!desktop.value.available) return t('programs.desktopNotAvailable');
+  if (!engineInstalled.value) return t('programs.desktopNeedsEngineAny');
+  if (!desktop.value.engine_ok)
+    return t('programs.desktopNeedsEngine', {
+      version: desktop.value.minimum_engine ?? '',
+    });
+  return '';
+});
+const canChange = computed(() => listed.value && reason.value === '');
+
+const stateText = computed(() => {
+  const app = installed.value;
+  if (!app) return t('programs.stateNotInstalled');
+  if (desktop.value.installed_is === 'older')
+    return t('programs.stateUpdate', { version: app.version });
+  if (desktop.value.installed_is === 'same')
+    return t('programs.stateUpToDate', { version: app.version });
+  return t('programs.stateInstalled', { version: app.version });
+});
+
+const open = ref(
+  installed.value === null ||
+    desktop.value.installed_is === 'older' ||
+    state.phase !== 'idle',
+);
+watch(
+  () => state.phase,
+  (phase) => {
+    if (phase !== 'idle' && state.action?.kind.startsWith('app_'))
+      open.value = true;
+  },
+);
+const panel = ref<{ open: boolean } | null>(null);
+const onToggle = () => {
+  open.value = panel.value?.open ?? open.value;
+};
+</script>
+
+<template>
+  <details ref="panel" class="program" :open="open" @toggle="onToggle">
+    <summary>
+      <h3 id="desktop-name">{{ t('programs.desktopName') }}</h3>
+      <span class="state">{{ stateText }}</span>
+    </summary>
+
+    <ActionStatus part="desktop" />
+
+    <p>{{ t('programs.desktopAbout') }}</p>
+    <p>
+      <span v-if="installed">{{
+        t('programs.installed', { version: installed.version })
+      }}</span>
+      <span v-else>{{ t('programs.notInstalled') }}</span>
+      <span v-if="desktop.newest" class="newest">{{
+        t('programs.newest', { version: desktop.newest })
+      }}</span>
+    </p>
+    <p v-if="installed?.by_hand">{{ t('programs.desktopInstalledByHand') }}</p>
+    <p v-if="reason" class="notice">{{ reason }}</p>
+    <p v-if="desktop.installed_is === 'newer'">
+      {{ t('programs.desktopIsNewer') }}
+    </p>
+    <p v-else-if="desktop.installed_is === 'same'">
+      {{ t('programs.upToDate') }}
+    </p>
+    <p>{{ t('programs.desktopOpen') }}</p>
+
+    <div v-if="!state.confirmingRemoveDesktop" class="actions">
+      <button
+        v-if="!installed"
+        type="button"
+        :disabled="blocked || !canChange"
+        @click="flow.installDesktop()"
+      >
+        {{ t('programs.installDesktop') }}
+      </button>
+      <template v-else>
+        <button
+          type="button"
+          :disabled="blocked || !canChange || desktop.installed_is !== 'older'"
+          @click="flow.updateDesktop()"
+        >
+          {{ t('programs.updateDesktop') }}
+        </button>
+        <button
+          type="button"
+          :disabled="blocked"
+          @click="flow.askRemoveDesktop()"
+        >
+          {{ t('programs.removeDesktop') }}
+        </button>
+      </template>
+    </div>
+    <div
+      v-else
+      class="confirm"
+      role="alertdialog"
+      aria-labelledby="confirm-desktop-question"
+    >
+      <p id="confirm-desktop-question">
+        <strong>{{ t('confirmRemoveDesktop.question') }}</strong>
+      </p>
+      <p>{{ t('confirmRemoveDesktop.kept') }}</p>
+      <p v-if="windows">{{ t('confirmRemoveDesktop.windows') }}</p>
+      <div class="actions">
+        <button type="button" @click="flow.removeDesktop()">
+          {{ t('confirmRemoveDesktop.remove') }}
+        </button>
+        <button type="button" @click="flow.keepDesktop()">
+          {{ t('confirmRemoveDesktop.keep') }}
+        </button>
+      </div>
+    </div>
+  </details>
+</template>

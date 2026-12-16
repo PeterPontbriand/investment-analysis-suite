@@ -222,7 +222,9 @@ pub fn parse(bytes: &[u8]) -> Result<Catalogue, Problem> {
                     program.id, file.name
                 )));
             }
-            if !file.url.starts_with("https://") {
+            // A check build also accepts `file://` addresses, because its catalogue is signed with the test key.
+            let local = cfg!(feature = "test-catalogue") && file.url.starts_with("file://");
+            if !file.url.starts_with("https://") && !local {
                 return Err(invalid(format!("{} is not an HTTPS address", file.url)));
             }
             if !is_sha256(&file.sha256) {

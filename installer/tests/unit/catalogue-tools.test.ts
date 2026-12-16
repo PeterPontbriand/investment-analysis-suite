@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appPrograms,
   buildCatalogue,
+  fileUrl,
+  parseApp,
   parseChecksums,
   parseOptions,
   sha256,
@@ -56,6 +59,7 @@ describe('the catalogue tools', () => {
         sequence: 4,
         out: 'x',
         published: '2026-12-15T00:00:00Z',
+        apps: [],
       },
       download,
     );
@@ -80,7 +84,13 @@ describe('the catalogue tools', () => {
 
     await expect(
       buildCatalogue(
-        { engine: '0.2.0a14', sequence: 1, out: 'x', published: 'p' },
+        {
+          engine: '0.2.0a14',
+          sequence: 1,
+          out: 'x',
+          published: 'p',
+          apps: [],
+        },
         download,
       ),
     ).rejects.toThrow(FormatStop);
@@ -97,6 +107,7 @@ describe('the catalogue tools', () => {
       sequence: 2,
       out: 'c.json',
       published: '1970-01-01T00:00:00Z',
+      apps: [],
     });
     expect(() => parseOptions(['--engine', '1.0.0'], new Date(0))).toThrow(
       FormatStop,
@@ -145,5 +156,60 @@ describe('the catalogue tools', () => {
       expect(() =>
         parseCatalogue(JSON.stringify({ ...good, ...change })),
       ).toThrow(FormatStop);
+  });
+
+  it('list app packages by platform, with a file address for a local file', () => {
+    const apps = [
+      parseApp('desktop|0.1.0|0.2.0a14|windows-x86_64|/tmp/setup.exe'),
+      parseApp(
+        'desktop|0.1.0|0.2.0a14|macos-aarch64|/tmp/app.tar.gz|https://example.test/app.tar.gz',
+      ),
+    ];
+    const programs = appPrograms(apps, (path) => text(path));
+
+    expect(programs).toHaveLength(1);
+    const desktop = programs[0]!;
+    expect(desktop.minimum_engine).toBe('0.2.0a14');
+    expect(desktop.files.map((file) => [file.name, file.platforms])).toEqual([
+      ['setup.exe', ['windows-x86_64']],
+      ['app.tar.gz', ['macos-aarch64']],
+    ]);
+    expect(desktop.files[0]!.url).toBe('file:///tmp/setup.exe');
+    expect(desktop.files[1]!.url).toBe('https://example.test/app.tar.gz');
+    expect(desktop.files[0]!.sha256).toBe(sha256(text('/tmp/setup.exe')));
+    expect(fileUrl('/a/b')).toBe('file:///a/b');
+  });
+
+  it('refuse an app that is neither the desktop nor the suite installer, and two versions', () => {
+    expect(() => parseApp('other|1|||/x')).toThrow(FormatStop);
+    expect(() => parseApp('desktop|1')).toThrow(FormatStop);
+    expect(() =>
+      appPrograms(
+        [
+          parseApp('desktop|0.1.0||linux-x86_64|/x/a'),
+          parseApp('desktop|0.2.0||macos-aarch64|/x/b'),
+        ],
+        () => text('x'),
+      ),
+    ).toThrow(FormatStop);
+  });
+
+  it('accept a file address only in a check catalogue', () => {
+    const catalogue = JSON.stringify({
+      format: 1,
+      sequence: 1,
+      published: 'p',
+      programs: [
+        {
+          id: 'desktop',
+          name: 'D',
+          version: '0.1.0',
+          files: [{ name: 'a', url: 'file:///x/a', sha256: 'a'.repeat(64) }],
+        },
+      ],
+    });
+
+    expect(() => parseCatalogue(catalogue)).toThrow(FormatStop);
+    expect(parseCatalogue(catalogue, true).programs).toHaveLength(1);
   });
 });
