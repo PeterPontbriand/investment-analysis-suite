@@ -299,3 +299,11 @@ The build departs from the approved list in two places. Both keep the aim of the
 - **SU3 "installed by hand":** Windows and macOS read the app from the system whoever installed it, so the row shows no difference and offers **Update** and **Remove** the same way. Linux sees only an AppImage that the suite installer put in place.
 - **Packages in the catalogue:** the Windows file is the NSIS setup program, the macOS file is a `.app.tar.gz` of the app, and the Linux file is the AppImage. `pnpm catalogue:build --app` lists local packages with `file://` addresses for a check catalogue. Only a check build reads such an address.
 
+### Changes after the PC check
+
+The project owner changed these on 2026-12-16 while checking the build. They amend SU8 and the texts of SU1.
+
+- **SU8 as a screen.** A newer installer shows an installer update screen first, with **Update now** and **Later** and no app panels. **Later** is always enabled. After **Later**, the apps screen has one line with a link back to the update screen. Without a newer installer, the apps screen has no such line.
+- **Names.** The installer is "Investment Analysis Suite Installer" or "the installer", and its product name changes to that. "Investment Analysis Suite" names the whole set of apps. Every Suite app name starts with a capital letter in the screen texts.
+- **Colour.** Panels have a very dark blue background in the dark scheme.
+
