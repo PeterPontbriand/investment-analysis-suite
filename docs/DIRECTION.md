@@ -21,7 +21,7 @@ Consequences ruled on the same day:
 | Investment Analysis Desktop (IAD) | [investment-analysis-desktop](https://github.com/PeterPontbriand/investment-analysis-desktop) | Built |
 | Investment Analysis Assistant (IAA) | [investment-analysis-assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) | Planning only |
 | Investment Analysis Evaluator (IAE) | None yet | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
-| Portfolio application | None yet; no name yet | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
+| Portfolio application | None yet; named by the [2026-12-15 record](#investment-analysis-portfolio-named-2026-12-15) | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
 
 This repository holds the suite's documentation only. The project owner decides separately on a rename of the existing applications or on a suite brand, when a public launch is near. Repository names can change later, because GitHub redirects the old address.
 
@@ -102,6 +102,9 @@ This amends the rule that names the Engine API as the only route between applica
 
 ## Rules that bind every application
 
-- Applications reach each other only through a stated API route. The Engine's versioned local HTTP API provides evidence. The Assistant may request a named portfolio analysis through the Portfolio app's API; the Portfolio app sends the needed holdings to the Engine and returns the Engine's result. No application reads another's database or imports its code.
+- Applications reach each other only through a stated API route.
+- The Engine's versioned local HTTP API provides evidence.
+- When the Portfolio API is built, the Assistant may request a named portfolio analysis through it. The Portfolio app sends the needed holdings to the Engine and returns the Engine's result.
+- No application reads another's database or imports its code.
 - A document in one application's repository may describe another application only as an external client of the API, with a link here. It does not plan that application's behaviour.
 - Anything needed later lives in a repository, never only in a chat, a project file or a note.

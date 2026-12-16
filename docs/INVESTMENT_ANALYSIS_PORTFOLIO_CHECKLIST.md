@@ -4,11 +4,8 @@ Use this checklist to track Suite updates and repository setup for Investment An
 
 ## Accepted working scope
 
-- **Application:** Investment Analysis Portfolio.
-- **Repository:** `investment-analysis-portfolio`.
-- **Job:** Keep holdings and transactions, value holdings, track performance, organize holdings with investor-supplied classifications and targets, and help the investor rebalance toward those targets.
-- **Limits:** It does not compute instrument evidence, read the Engine's database or import its code, recommend trades or place orders.
-- **Route:** It requests Engine evidence through the versioned local HTTP API. When built, it will accept named analysis requests from the Assistant through its API. It will send the required holdings to the Engine and return the Engine's result.
+- **Application:** Investment Analysis Portfolio. Repository: `investment-analysis-portfolio`.
+- **Job, limits and route:** See [Product boundaries](PRODUCT_BOUNDARIES.md#investment-analysis-portfolio) and [Direction](DIRECTION.md#assistant-requests-portfolio-analysis-2026-12-15).
 
 ### Data ownership (accepted)
 
@@ -20,18 +17,14 @@ Use this checklist to track Suite updates and repository setup for Investment An
 
 ### Suite separation (accepted)
 
-- **Engine:** Computes instrument evidence and portfolio-level evidence from holdings sent with a request. It does not keep portfolio holdings or transactions.
-- **Desktop:** Provides the current desktop interface and starts Engine actions. Its role as the Portfolio app's interface remains undecided.
-- **Assistant:** Answers plain-English questions from Engine evidence and may later do multi-step work. It does not own or read the portfolio ledger. When the Portfolio API is built, the Assistant may request a named portfolio analysis through it. The Portfolio app sends the required holdings to the Engine and returns the Engine's result.
-- **Evaluator:** Tests predictive claims about Engine evidence. It does not keep holdings or transactions.
-- **MCP adapter:** Exposes Engine API operations as a thin client. It does not own portfolio records or add portfolio analysis.
-- **Portfolio app:** Owns the portfolio ledger, valuation and performance tracking, organization, and rebalancing toward investor-supplied targets.
+- **Other applications:** [Product boundaries](PRODUCT_BOUNDARIES.md) gives the job, limits and route of each other application.
+- **Desktop:** Its role as the Portfolio app's interface remains undecided.
 - **Open candidates:** Suitability checks and wash-sale or superficial-loss windows are not part of the accepted core scope.
 
 ### Engine API requirements (accepted)
 
 - **Route:** Use the Engine's versioned local HTTP API. Do not read its database or import its code.
-- **Scopes:** Request `read` for GET operations and saved-run reads. Request `analyze` for instrument analyses, lookups and future portfolio analyses. Do not request `edit`, `admin` or `engine_admin` unless an approved feature needs them.
+- **Scopes:** The scope names come from [Users, clients and scopes](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/user/API.md#users-clients-and-scopes) in the Engine's user guide. Request `read` for GET operations and saved-run reads. Request `analyze` for instrument analyses, lookups and future portfolio analyses. Do not request `edit`, `admin` or `engine_admin` unless an approved feature needs them.
 - **API dependencies:** Name the required API operations and Engine feature names in the Portfolio plan. The current API does not document the portfolio-level look-through, concentration or drift operations named in the Suite boundary.
 - **Minimum Engine version:** Set the minimum in the Portfolio plan when the required API operations and features have a planned release. Check the required feature names from `GET /v1/info` at runtime.
 
@@ -59,11 +52,10 @@ Use this checklist to track Suite updates and repository setup for Investment An
 
 - [x] Write the proposed application name and repository name.
 - [x] State the application's job, what it must not do, and how it reaches the other applications.
-- [x] Compare its job with the Engine, Desktop, Assistant, Evaluator, portfolio application and MCP adapter.
+- [x] Compare its job with the Engine, Desktop, Assistant, Evaluator and MCP adapter.
 - [x] Resolve overlap with an existing or planned application.
 - [x] State which application owns each item of data and each stored result.
 - [x] State the route and initial Engine client scopes.
-- [ ] Set the minimum Engine version in its plan when the required API operations and features have a planned release.
 - [x] Defer the exact minimum version until the required API operations and features have a planned release.
 - [x] Set the initial scope to no model use. Apply provider terms before any later feature passes provider data to a model.
 - [x] Record the approved name and repository in a new dated section of [Direction](DIRECTION.md).
@@ -74,11 +66,11 @@ Use this checklist to track Suite updates and repository setup for Investment An
 
 ## Update the Suite
 
-- [ ] Update the application list in [Direction](DIRECTION.md) through a dated record.
-- [ ] Add the application to the [Suite README](../README.md) after its role is approved.
+- [x] Update the application list in [Direction](DIRECTION.md) through a dated record.
+- [x] Add the application to the [Suite README](../README.md) after its role is approved.
 - [x] Add this checklist to the [documentation index](README.md).
-- [ ] Use absolute GitHub links for the new repository.
-- [ ] Check that each relative link resolves inside this repository.
+- [x] Use absolute GitHub links for other repositories.
+- [x] Check that each relative link resolves inside this repository.
 
 ## Create and populate the repository
 
