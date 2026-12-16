@@ -22,7 +22,7 @@ use std::thread;
 
 use serde::Serialize;
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, State, WindowEvent};
 
 use actions::{Action, Canceller, Finished, Reporter, Setup};
 use catalogue::Catalogue;
@@ -209,15 +209,42 @@ fn log_text(state: State<'_, Arc<Shared>>) -> String {
         .unwrap_or_default()
 }
 
+/// Closes the window although an action runs, after the person confirmed it on the screen.
+#[tauri::command]
+fn close_anyway(app: AppHandle) {
+    app.exit(0);
+}
+
+/// True while an action runs.
+fn action_running(shared: &Shared) -> bool {
+    shared
+        .running
+        .lock()
+        .map(|running| *running)
+        .unwrap_or(false)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let shared = Arc::new(Shared::default());
+    let watched = Arc::clone(&shared);
     tauri::Builder::default()
-        .manage(Arc::new(Shared::default()))
+        .manage(shared)
+        // While an action runs, the window asks before it closes: the screen shows the question.
+        .on_window_event(move |window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && action_running(&watched)
+            {
+                api.prevent_close();
+                let _ = window.emit("close-requested", ());
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             overview,
             start_action,
             cancel_wait,
-            log_text
+            log_text,
+            close_anyway
         ])
         .run(tauri::generate_context!())
         .expect("error while running the suite installer");

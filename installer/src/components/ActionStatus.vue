@@ -1,12 +1,22 @@
 <script setup lang="ts">
 // The running or last action, shown inside the panel of the app it changes.
-import { computed, inject } from 'vue';
+import { computed, inject, nextTick, ref, watch } from 'vue';
 import { flowKey } from '../flow.ts';
 import { useMessages, type MessageKey } from '../i18n.ts';
 
 const flow = inject(flowKey)!;
 const { t, has, dynamic } = useMessages();
 const state = flow.state;
+// The close question may be below the visible part of the window.
+const closeQuestion = ref<{ scrollIntoView?: () => void } | null>(null);
+watch(
+  () => state.confirmingClose,
+  async (asking) => {
+    if (!asking) return;
+    await nextTick();
+    closeQuestion.value?.scrollIntoView?.();
+  },
+);
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
 const heading = computed(() =>
@@ -56,6 +66,26 @@ const problemText = computed(() => {
 </script>
 
 <template>
+  <div
+    v-if="state.confirmingClose"
+    ref="closeQuestion"
+    class="status trouble"
+    role="alertdialog"
+    aria-labelledby="close-question"
+  >
+    <p id="close-question">
+      <strong>{{ t('confirmClose.question') }}</strong>
+    </p>
+    <div class="actions">
+      <button type="button" @click="flow.keepOpen()">
+        {{ t('confirmClose.keepOpen') }}
+      </button>
+      <button type="button" @click="flow.closeAnyway()">
+        {{ t('confirmClose.close') }}
+      </button>
+    </div>
+  </div>
+
   <div v-if="state.phase === 'working'" class="status">
     <p>
       <strong>{{ heading }}</strong>
@@ -129,6 +159,7 @@ const problemText = computed(() => {
     <p v-if="finished?.path_changed">
       {{ t('done.newTerminal') }}
     </p>
+    <p>{{ t('done.canClose') }}</p>
   </div>
 
   <div v-else-if="state.phase === 'problem'" class="status trouble">

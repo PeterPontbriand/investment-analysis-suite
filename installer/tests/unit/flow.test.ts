@@ -145,6 +145,22 @@ describe('the flow', () => {
     expect(flow.state.phase).toBe('working');
   });
 
+  it('asks before the window closes while an action runs', async () => {
+    const { flow, bridge } = await loaded();
+    await flow.install();
+    bridge.askToClose();
+    expect(flow.state.confirmingClose).toBe(true);
+    flow.keepOpen();
+    expect(flow.state.confirmingClose).toBe(false);
+
+    bridge.askToClose();
+    await flow.closeAnyway();
+    expect(bridge.closed).toBe(1);
+
+    bridge.finish(finished());
+    expect(flow.state.confirmingClose).toBe(false);
+  });
+
   it('shows a problem when the overview cannot be read', async () => {
     const bridge = new FakeBridge();
     bridge.overview = async () => {

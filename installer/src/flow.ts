@@ -25,6 +25,8 @@ export type FlowState = {
   // Why the action failed to start or ended without success (phase 'problem').
   problem: Problem | null;
   confirmingRemove: boolean;
+  // True while the window asks whether to close although an action runs.
+  confirmingClose: boolean;
   details: string | null;
   choices: { loginStart: boolean };
 };
@@ -56,6 +58,7 @@ export function createFlow(bridge: Bridge) {
     finished: null,
     problem: null,
     confirmingRemove: false,
+    confirmingClose: false,
     details: null,
     choices: { loginStart: true },
   });
@@ -95,6 +98,7 @@ export function createFlow(bridge: Bridge) {
   }
 
   function onFinished(finished: Finished): void {
+    state.confirmingClose = false;
     state.finished = finished;
     state.waiting = false;
     const reason = finished.problem?.reason;
@@ -115,6 +119,9 @@ export function createFlow(bridge: Bridge) {
       state.waiting = progress.step === 'waiting';
     }),
     bridge.onFinished(onFinished),
+    bridge.onCloseRequested(() => {
+      state.confirmingClose = true;
+    }),
   ]);
 
   return {
@@ -157,6 +164,12 @@ export function createFlow(bridge: Bridge) {
     // Runs the failed action again.
     tryAgain: async () => {
       if (state.action) await start(state.action);
+    },
+    keepOpen: () => {
+      state.confirmingClose = false;
+    },
+    closeAnyway: async () => {
+      await bridge.closeAnyway();
     },
     cancelWait: async () => {
       await bridge.cancelWait();

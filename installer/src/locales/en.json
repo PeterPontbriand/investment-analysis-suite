@@ -87,7 +87,8 @@
     "keptLog": "Log",
     "keptReuse": "If you install the Engine again, it uses this information.",
     "adapterSetup": "To connect an AI application, run {command} in a terminal window.",
-    "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window."
+    "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window.",
+    "canClose": "You can close this window now."
   },
   "problem": {
     "heading": "There is a problem",
@@ -106,5 +107,10 @@
     "showDetails": "Details",
     "logFile": "Log file: {path}",
     "tryAgain": "Try again"
+  },
+  "confirmClose": {
+    "question": "The Engine is still being changed. Closing now can leave it unusable. Close anyway?",
+    "keepOpen": "Keep open",
+    "close": "Close"
   }
 }

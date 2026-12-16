@@ -29,9 +29,11 @@ export function finished(change: Partial<Finished> = {}): Finished {
 export class FakeBridge implements Bridge {
   started: Action[] = [];
   cancelled = 0;
+  closed = 0;
   next: Overview = overview();
   private progress: ((progress: Progress) => void) | null = null;
   private done: ((finished: Finished) => void) | null = null;
+  private closing: (() => void) | null = null;
 
   overview = async () => this.next;
   start = async (action: Action) => {
@@ -50,6 +52,18 @@ export class FakeBridge implements Bridge {
     this.done = handler;
     return () => {};
   };
+
+  onCloseRequested = async (handler: () => void) => {
+    this.closing = handler;
+    return () => {};
+  };
+  closeAnyway = async () => {
+    this.closed += 1;
+  };
+
+  askToClose(): void {
+    this.closing?.();
+  }
 
   step(step: string): void {
     this.progress?.({ step, fields: null });

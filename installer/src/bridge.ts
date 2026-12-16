@@ -10,6 +10,9 @@ export type Bridge = {
   logText(): Promise<string>;
   onProgress(handler: (progress: Progress) => void): Promise<() => void>;
   onFinished(handler: (finished: Finished) => void): Promise<() => void>;
+  // The person tried to close the window while an action runs.
+  onCloseRequested(handler: () => void): Promise<() => void>;
+  closeAnyway(): Promise<void>;
 };
 
 export const tauriBridge: Bridge = {
@@ -21,4 +24,6 @@ export const tauriBridge: Bridge = {
     listen<Progress>('progress', (event) => handler(event.payload)),
   onFinished: (handler) =>
     listen<Finished>('finished', (event) => handler(event.payload)),
+  onCloseRequested: (handler) => listen('close-requested', () => handler()),
+  closeAnyway: () => invoke<void>('close_anyway'),
 };

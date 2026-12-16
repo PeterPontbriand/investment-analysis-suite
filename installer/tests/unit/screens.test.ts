@@ -123,6 +123,7 @@ describe('the screens', () => {
       [en.done.keptLog, '/l'],
     ]);
     expect(wrapper.text()).toContain(en.done.keptReuse);
+    expect(wrapper.text()).toContain(en.done.canClose);
 
     await flow.install();
     bridge.finish(
@@ -180,6 +181,15 @@ describe('the screens', () => {
       en.programs.remove,
       en.programs.addAdapter,
     ]);
+
+    bridge.askToClose();
+    await wrapper.vm.$nextTick();
+    expect(panel.text()).toContain(en.confirmClose.question);
+    expect(buttons(wrapper)).toEqual([
+      en.confirmClose.keepOpen,
+      en.confirmClose.close,
+    ]);
+    flow.keepOpen();
 
     bridge.step('waiting');
     await wrapper.vm.$nextTick();
