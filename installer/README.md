@@ -55,5 +55,5 @@ A build without the feature trusts no key yet, so it reads no catalogue. The rea
 ## Catalogue tools
 
 - `pnpm catalogue:build --engine <version> --sequence <n> --out <file> [--app "<id>|<version>|<minimum engine>|<platform>|<file>[|<https address>]"]...`: makes a catalogue for an Engine release. It checks every file against the release's `SHA256SUMS`. Each `--app` lists one package of the `desktop` or `suite` app from a local file, by its HTTPS address when one is given, else by a `file://` address that only a check build reads.
-- `pnpm catalogue:sign <catalogue.json> <private key file>`: writes `<catalogue.json>.sig`.
+- `pnpm catalogue:sign <catalogue.json> <private key file> [--check-catalogue]`: writes `<catalogue.json>.sig`. Only with `--check-catalogue` does it accept `file://` addresses.
 - `pnpm catalogue:keygen <private key file>`: makes a new key pair and prints the public key.
