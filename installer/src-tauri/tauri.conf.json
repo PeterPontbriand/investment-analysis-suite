@@ -1,0 +1,61 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Investment Analysis Suite",
+  "version": "0.1.0",
+  "identifier": "io.github.peterpontbriand.investment-analysis-suite",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5174",
+    "beforeDevCommand": "pnpm dev --host 127.0.0.1 --port 5174 --strictPort",
+    "beforeBuildCommand": "pnpm build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Investment Analysis Suite",
+        "width": 720,
+        "height": 560,
+        "minWidth": 560,
+        "minHeight": 440,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost",
+      "capabilities": [
+        "default"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "dmg",
+      "app",
+      "appimage"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/uv"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "customLanguageFiles": {
+          "English": "./windows/English.nsh"
+        }
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.5"
+    }
+  }
+}

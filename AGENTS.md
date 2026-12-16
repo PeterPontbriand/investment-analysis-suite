@@ -1,6 +1,6 @@
 # Rules for contributors and agents
 
-This repository holds the suite's documentation and the suite installer. Until the suite installer's first unit adds code rules here, it holds documentation only.
+This repository holds the suite's documentation and the suite installer. The suite installer's code is in `installer/`; the code rules below apply to it.
 
 - Describe each application by its job, what it must not do, and the route by which it reaches others. Do not plan an application's internal behaviour here; that belongs in its own repository. The suite installer is the exception: its plan is in `docs/plans/`.
 - Keep dated rulings as records. A change to a ruling is a new dated record that names the one it replaces.
@@ -19,3 +19,16 @@ Write in STE-style: a plain style based on Simplified Technical English (ASD-STE
 - Use one term for one concept, and do not use synonyms for it. If a term is already defined, for example in the glossary, use that term.
 - Explain a technical term where it first appears, or link to its definition.
 - Keep every necessary condition, exception and statement of uncertainty. Do not delete them to make a text shorter.
+
+## Code rules (suite installer)
+
+These rules apply to everything under `installer/` and `.github/workflows/`.
+
+- The suite installer is a Tauri application. The Rust side does every download, check and install step. The screen only shows state and sends the person's choices; it gets no network or file permission.
+- The Engine's install procedure stays in the Engine repository. The suite installer downloads the Engine's `install_engine.py` from the release that the catalogue names and runs it. Never copy the script or its logic here.
+- Every downloaded file is checked against the SHA-256 in the signed catalogue before it is used. A catalogue whose signature fails, or whose `sequence` is lower than the highest one accepted, is refused.
+- A test key signs the test catalogue. Its private key is in `installer/test-catalogue/` and is for tests only. Never use it for a real catalogue.
+- Never add a dependency, or change a pinned version in `installer/package.json`, `installer/pnpm-lock.yaml`, `installer/src-tauri/Cargo.toml`, `installer/src-tauri/Cargo.lock` or `installer/src-tauri/uv-pin.json`, without the project owner's approval.
+- Every text that a person reads is in `installer/src/locales/en.json`. Templates hold no bare strings.
+- Before a push, run `pnpm uv:fetch` once and then `pnpm gate` in `installer/`. The gate runs ESLint, Prettier, `vue-tsc`, Vitest, the screen build, `cargo fmt`, `cargo clippy` (also with the `test-catalogue` feature) and `cargo test`. Code that differs by system is checked only by CI on that system, so read the Windows and macOS results before you report a change as complete.
+- CI runs the gate and a real install of the Engine on Ubuntu, Windows and macOS for every pull request that changes `installer/` or a workflow. The real install also runs by hand: `cargo test -- --ignored a_real` in `installer/src-tauri`.

@@ -1,0 +1,237 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  --accent: #1f5fa8;
+  --danger: #a3271f;
+  --line: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  padding: 1.25rem 1.5rem 2rem;
+}
+
+h1 {
+  font-size: 1.35rem;
+  margin-block: 0 1rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin-block: 0 0.25rem;
+}
+
+.program {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.program + .program {
+  margin-block-start: 1rem;
+}
+
+.part {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+}
+
+h4 {
+  font-size: 1rem;
+  margin-block: 0 0.25rem;
+}
+
+.choice {
+  display: block;
+  margin-block: 0.5rem;
+}
+
+.choice small {
+  display: block;
+  margin-inline-start: 1.6rem;
+  opacity: 0.75;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.1);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.notice {
+  border-inline-start: 4px solid var(--danger);
+  padding-inline-start: 0.75rem;
+}
+
+.confirm {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: 1rem;
+}
+
+.folder {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.steps li {
+  margin-block: 0.2rem;
+}
+
+.details {
+  max-block-size: 16rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  padding: 0.5rem;
+  white-space: pre-wrap;
+}
+
+.newest {
+  margin-inline-start: 1rem;
+}
+
+.activity {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.spinner {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border: 3px solid var(--line);
+  border-block-start-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+.folders {
+  border-collapse: collapse;
+  margin-block: 0.5rem 1rem;
+  width: 100%;
+}
+
+.folders th,
+.folders td {
+  border-block-end: 1px solid var(--line);
+  padding: 0.4rem 0.75rem 0.4rem 0;
+  text-align: start;
+  vertical-align: top;
+}
+
+.folders tbody th {
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.folders code {
+  font-family: ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+summary h3 {
+  display: inline;
+  margin: 0;
+}
+
+summary .state {
+  opacity: 0.8;
+}
+
+details[open] > summary {
+  margin-block-end: 0.75rem;
+}
+
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.status {
+  border-inline-start: 4px solid var(--accent);
+  padding-inline-start: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.status.trouble {
+  border-inline-start-color: var(--danger);
+}
+
+.status > p:first-child {
+  margin-block-start: 0;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: '▸';
+  inline-size: 1rem;
+}
+
+details[open] > summary::before {
+  content: '▾';
+}

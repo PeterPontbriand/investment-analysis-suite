@@ -1,0 +1,200 @@
+<script setup lang="ts">
+// The running or last action, shown inside the panel of the app it changes.
+import { computed, inject, nextTick, ref, watch } from 'vue';
+import { flowKey } from '../flow.ts';
+import { useMessages, type MessageKey } from '../i18n.ts';
+
+// Where this block stands: the Engine's own actions show under the Engine, the adapter's under the adapter.
+const props = defineProps<{ part: 'engine' | 'adapter' }>();
+
+const flow = inject(flowKey)!;
+const { t, has, dynamic } = useMessages();
+const state = flow.state;
+// The close question may be below the visible part of the window.
+const closeQuestion = ref<{ scrollIntoView?: () => void } | null>(null);
+watch(
+  () => state.confirmingClose,
+  async (asking) => {
+    if (!asking) return;
+    await nextTick();
+    closeQuestion.value?.scrollIntoView?.();
+  },
+);
+const here = computed(() => {
+  const kind = state.action?.kind;
+  if (!kind) return false;
+  const adapter = kind === 'adapter_add' || kind === 'adapter_remove';
+  return adapter === (props.part === 'adapter');
+});
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+
+const heading = computed(() =>
+  t(`working.${state.action?.kind ?? 'install'}` as MessageKey),
+);
+const stepText = (step: string) =>
+  has(`steps.${step}`) ? dynamic(`steps.${step}`) : t('steps.other');
+const removing = computed(() => state.action?.kind === 'remove');
+
+const finished = computed(() => state.finished);
+const result = computed(() => finished.value?.result ?? {});
+const summary = computed(() =>
+  finished.value
+    ? t(`done.${finished.value.action}` as MessageKey, {
+        version: text(result.value.engine_version),
+      })
+    : '',
+);
+const kept = computed(() => {
+  const folders = result.value.kept;
+  if (typeof folders !== 'object' || folders === null) return null;
+  const record = folders as Record<string, unknown>;
+  return [
+    { what: t('done.keptData'), where: text(record.data_folder) },
+    { what: t('done.keptSettings'), where: text(record.settings_folder) },
+    { what: t('done.keptLog'), where: text(record.log_folder) },
+  ];
+});
+const adapterReady = computed(
+  () =>
+    ['install', 'update', 'adapter-add'].includes(
+      finished.value?.action ?? '',
+    ) && result.value.adapter === true,
+);
+
+const problem = computed(
+  () => state.problem ?? { reason: 'unexpected', detail: '' },
+);
+const problemText = computed(() => {
+  const { reason, detail } = problem.value;
+  if (reason === 'script_failed')
+    return t('problem.scriptFailed', { message: detail });
+  return has(`problem.${reason}`)
+    ? dynamic(`problem.${reason}`)
+    : t('problem.unexpected');
+});
+</script>
+
+<template>
+  <div v-if="here">
+    <div
+      v-if="state.confirmingClose"
+      ref="closeQuestion"
+      class="status trouble"
+      role="alertdialog"
+      aria-labelledby="close-question"
+    >
+      <p id="close-question">
+        <strong>{{ t('confirmClose.question') }}</strong>
+      </p>
+      <div class="actions">
+        <button type="button" @click="flow.keepOpen()">
+          {{ t('confirmClose.keepOpen') }}
+        </button>
+        <button type="button" @click="flow.closeAnyway()">
+          {{ t('confirmClose.close') }}
+        </button>
+      </div>
+    </div>
+
+    <div v-if="state.phase === 'working'" class="status">
+      <p>
+        <strong>{{ heading }}</strong>
+      </p>
+      <p>{{ t('working.patience') }}</p>
+      <ol class="steps" aria-live="polite">
+        <li v-for="(step, index) in state.steps" :key="index">
+          {{ stepText(step) }}
+        </li>
+      </ol>
+      <p v-if="!state.waiting" class="activity" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        {{ t('working.activity') }}
+      </p>
+      <div v-else class="actions">
+        <button type="button" @click="flow.cancelWait()">
+          {{ t('working.cancelWait') }}
+        </button>
+      </div>
+    </div>
+
+    <div v-else-if="state.phase === 'busy'" class="status" role="alert">
+      <p>
+        <strong>{{ t('busy.heading') }}</strong>
+      </p>
+      <p>{{ removing ? t('busy.remove') : t('busy.update') }}</p>
+      <div class="actions">
+        <button
+          v-if="removing"
+          type="button"
+          @click="flow.stopRefreshAndRemove()"
+        >
+          {{ t('busy.stopAndRemove') }}
+        </button>
+        <button v-else type="button" @click="flow.waitForRefresh()">
+          {{ t('busy.wait') }}
+        </button>
+        <button type="button" @click="flow.later()">
+          {{ t('busy.later') }}
+        </button>
+      </div>
+    </div>
+
+    <div v-else-if="state.phase === 'done'" class="status done" role="status">
+      <p>
+        <strong>{{ summary }}</strong>
+      </p>
+      <template v-if="kept">
+        <p>{{ t('done.kept') }}</p>
+        <table class="folders">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('done.keptWhat') }}</th>
+              <th scope="col">{{ t('done.keptWhere') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in kept" :key="row.what">
+              <th scope="row">{{ row.what }}</th>
+              <td>
+                <code>{{ row.where }}</code>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>{{ t('done.keptReuse') }}</p>
+      </template>
+      <p v-if="adapterReady">
+        {{ t('done.adapterSetup', { command: 'ian-mcp setup' }) }}
+      </p>
+      <p v-if="finished?.path_changed">
+        {{ t('done.newTerminal') }}
+      </p>
+      <p>{{ t('done.canClose') }}</p>
+    </div>
+
+    <div v-else-if="state.phase === 'problem'" class="status trouble">
+      <p>
+        <strong>{{ t('problem.heading') }}</strong>
+      </p>
+      <p role="alert">{{ problemText }}</p>
+      <p v-if="finished?.log" class="folder">
+        {{ t('problem.logFile', { path: finished.log }) }}
+      </p>
+      <div class="actions">
+        <button type="button" @click="flow.tryAgain()">
+          {{ t('problem.tryAgain') }}
+        </button>
+        <button
+          v-if="finished?.log && state.details === null"
+          type="button"
+          @click="flow.showDetails()"
+        >
+          {{ t('problem.showDetails') }}
+        </button>
+      </div>
+      <pre v-if="state.details !== null" class="details">{{
+        state.details || problem.detail
+      }}</pre>
+    </div>
+  </div>
+</template>

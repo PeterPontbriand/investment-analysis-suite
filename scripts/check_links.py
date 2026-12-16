@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEAD = re.compile(r"^#{1,6}\s+(.*)$", re.M)
+# Folders that hold installed packages or build output, not this repository's documents.
+SKIPPED = {".git", "node_modules", "target", "dist"}
 
 
 def slug(heading: str) -> str:
@@ -24,7 +26,7 @@ def anchors(path: Path) -> set[str]:
 def main() -> int:
     errors: list[str] = []
     for md in sorted(ROOT.rglob("*.md")):
-        if ".git" in md.parts:
+        if SKIPPED.intersection(md.relative_to(ROOT).parts):
             continue
         for match in LINK.finditer(md.read_text(encoding="utf-8")):
             url = match.group(1)

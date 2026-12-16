@@ -1,0 +1,4 @@
+# pnpm settings only; this file lists no packages.
+allowBuilds:
+  esbuild: true
+verifyDepsBeforeRun: false
