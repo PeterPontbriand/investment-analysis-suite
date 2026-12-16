@@ -18,7 +18,17 @@ async function render(bridge: FakeBridge) {
 }
 
 function buttons(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
-  return wrapper.findAll('button').map((button) => button.text());
+  return wrapper
+    .findAll('button')
+    .filter((button) => button.attributes('disabled') === undefined)
+    .map((button) => button.text());
+}
+
+function disabled(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
+  return wrapper
+    .findAll('button')
+    .filter((button) => button.attributes('disabled') !== undefined)
+    .map((button) => button.text());
 }
 
 describe('the screens', () => {
@@ -49,6 +59,7 @@ describe('the screens', () => {
     expect(wrapper.text()).toContain('Installed: 0.2.0a13');
     expect(wrapper.text()).toContain(en.programs.adapterNeedsUpdate);
     expect(buttons(wrapper)).toEqual([en.programs.update, en.programs.remove]);
+    expect(disabled(wrapper)).toEqual([en.programs.addAdapter]);
   });
 
   it('offer to add the adapter when the engine is up to date', async () => {
@@ -146,7 +157,7 @@ describe('the screens', () => {
     expect(wrapper.text()).toContain('/logs/1-install.log');
   });
 
-  it('show the steps inside the panel and hide every action while they run', async () => {
+  it('show the steps inside the panel and disable every other action while they run', async () => {
     const bridge = new FakeBridge();
     bridge.next = overview({
       installed: { version: '0.2.0a13', adapter: false },
@@ -164,6 +175,11 @@ describe('the screens', () => {
     expect(panel.text()).toContain(en.working.update);
     expect(panel.text()).toContain(en.steps['files-checked']);
     expect(buttons(wrapper)).toEqual([]);
+    expect(disabled(wrapper)).toEqual([
+      en.programs.update,
+      en.programs.remove,
+      en.programs.addAdapter,
+    ]);
 
     bridge.step('waiting');
     await wrapper.vm.$nextTick();

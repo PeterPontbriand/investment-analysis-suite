@@ -92,13 +92,17 @@ const onToggle = () => {
         }}</span>
       </p>
 
-      <template v-if="!installed && listed && !running">
+      <template v-if="!installed && listed">
         <label class="choice">
-          <input v-model="state.choices.loginStart" type="checkbox" />
+          <input
+            v-model="state.choices.loginStart"
+            type="checkbox"
+            :disabled="running"
+          />
           {{ t('programs.loginStart') }}
         </label>
         <div class="actions">
-          <button type="button" @click="flow.install()">
+          <button type="button" :disabled="running" @click="flow.install()">
             {{ t('programs.install') }}
           </button>
         </div>
@@ -111,39 +115,38 @@ const onToggle = () => {
         <p v-else-if="overview.installed_is === 'newer'">
           {{ t('programs.installedIsNewer') }}
         </p>
-        <template v-if="!running">
-          <div v-if="!state.confirmingRemove" class="actions">
-            <button
-              v-if="overview.installed_is === 'older'"
-              type="button"
-              @click="flow.update()"
-            >
-              {{ t('programs.update') }}
-            </button>
-            <button type="button" @click="flow.askRemove()">
-              {{ t('programs.remove') }}
-            </button>
-          </div>
-          <div
-            v-else
-            class="confirm"
-            role="alertdialog"
-            aria-labelledby="confirm-question"
+        <div v-if="!state.confirmingRemove" class="actions">
+          <button
+            v-if="overview.installed_is === 'older'"
+            type="button"
+            :disabled="running"
+            @click="flow.update()"
           >
-            <p id="confirm-question">
-              <strong>{{ t('confirmRemove.question') }}</strong>
-            </p>
-            <p>{{ t('confirmRemove.kept') }}</p>
-            <div class="actions">
-              <button type="button" @click="flow.remove()">
-                {{ t('confirmRemove.remove') }}
-              </button>
-              <button type="button" @click="flow.keepEngine()">
-                {{ t('confirmRemove.keep') }}
-              </button>
-            </div>
+            {{ t('programs.update') }}
+          </button>
+          <button type="button" :disabled="running" @click="flow.askRemove()">
+            {{ t('programs.remove') }}
+          </button>
+        </div>
+        <div
+          v-else
+          class="confirm"
+          role="alertdialog"
+          aria-labelledby="confirm-question"
+        >
+          <p id="confirm-question">
+            <strong>{{ t('confirmRemove.question') }}</strong>
+          </p>
+          <p>{{ t('confirmRemove.kept') }}</p>
+          <div class="actions">
+            <button type="button" @click="flow.remove()">
+              {{ t('confirmRemove.remove') }}
+            </button>
+            <button type="button" @click="flow.keepEngine()">
+              {{ t('confirmRemove.keep') }}
+            </button>
           </div>
-        </template>
+        </div>
       </template>
       <p class="folder">
         {{ t('programs.folder', { folder: overview.runtime_folder }) }}
@@ -166,23 +169,21 @@ const onToggle = () => {
         <p v-if="!installed.adapter && listed && !current">
           {{ t('programs.adapterNeedsUpdate') }}
         </p>
-        <div
-          v-if="
-            listed &&
-            !running &&
-            !state.confirmingRemove &&
-            (installed.adapter || current)
-          "
-          class="actions"
-        >
+        <div v-if="listed" class="actions">
           <button
             v-if="installed.adapter"
             type="button"
+            :disabled="running || state.confirmingRemove"
             @click="flow.removeAdapter()"
           >
             {{ t('programs.removeAdapter') }}
           </button>
-          <button v-else type="button" @click="flow.addAdapter()">
+          <button
+            v-else
+            type="button"
+            :disabled="running || state.confirmingRemove || !current"
+            @click="flow.addAdapter()"
+          >
             {{ t('programs.addAdapter') }}
           </button>
         </div>
