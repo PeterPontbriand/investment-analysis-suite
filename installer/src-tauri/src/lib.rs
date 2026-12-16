@@ -209,9 +209,11 @@ fn log_text(state: State<'_, Arc<Shared>>) -> String {
         .unwrap_or_default()
 }
 
-/// Closes the window although an action runs, after the person confirmed it on the screen.
+/// Closes the window although an action runs, after the person confirmed it on the screen. The running script stops
+/// first, so that no process of the suite installer outlives the window.
 #[tauri::command]
-fn close_anyway(app: AppHandle) {
+fn close_anyway(app: AppHandle, state: State<'_, Arc<Shared>>) {
+    state.canceller.stop_now();
     app.exit(0);
 }
 

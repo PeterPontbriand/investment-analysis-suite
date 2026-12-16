@@ -155,7 +155,7 @@ pub trait Reporter: Send {
     fn step(&mut self, name: &str, fields: &Value);
 }
 
-/// Stops a running action while it waits for a refresh.
+/// Stops a running action: on request while it waits for a refresh, or at once when the window closes.
 #[derive(Clone, Default)]
 pub struct Canceller {
     inner: Arc<Mutex<CancelState>>,
@@ -203,6 +203,19 @@ impl Canceller {
             stop_process_tree(process);
         }
         true
+    }
+
+    /// Stops the running script at once, wherever it is, when the person closes the window anyway. Without this the
+    /// script and the bundled `uv` would go on running after the window closed, and a new setup program could not
+    /// replace `uv`.
+    pub fn stop_now(&self) {
+        let Ok(mut state) = self.inner.lock() else {
+            return;
+        };
+        state.cancelled = true;
+        if let Some(process) = state.process.take() {
+            stop_process_tree(process);
+        }
     }
 }
 
@@ -795,6 +808,23 @@ mod tests {
         assert!(!canceller.cancel());
         canceller.set_waiting();
         assert!(canceller.cancel());
+        assert!(canceller.is_cancelled());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn closing_the_window_stops_the_script_and_its_children() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "sleep 30 & sleep 30; wait"]);
+        own_group(&mut command);
+        let mut child = command.spawn().unwrap();
+        let canceller = Canceller::default();
+        canceller.running(Some(child.id()));
+
+        canceller.stop_now();
+
+        let status = child.wait().unwrap();
+        assert!(!status.success());
         assert!(canceller.is_cancelled());
     }
 
