@@ -11,8 +11,8 @@
 | Order | Work | Status | Completed |
 | :--- | :--- | :--- | :--- |
 | SUI.1 | [Engine and adapter install](#sui1-engine-and-adapter-install) | Complete | 2026-12-16 |
-| SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Next | |
-| SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | Planned | |
+| SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Complete | 2026-12-17 |
+| SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | Next | |
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Planned | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
 
@@ -29,8 +29,8 @@
 - **Problem:** after the Engine, a person chooses the applications they want, and later updates or removes them from the same place.
 - **Decision:** the suite installer downloads each chosen application's package from the catalogue and installs it for the user: the NSIS setup program in silent mode on Windows, the application copied into the user's Applications folder on macOS, and the AppImage with a menu entry on Linux (EI10). It updates itself first when a newer suite installer exists (EI2).
 - **Scope:** install, update and removal of the Desktop application; the list of installed and newest versions; self-update. The Desktop application's own unit GUI.7e ("Use an installed engine") follows once this unit can install it.
-- **Branch:** to be set.
-- **Detail:** ⚠ no slice plan yet.
+- **Branch:** `claude/project-thread-402wqv`.
+- **Detail:** the approved decisions SU1 to SU15 are in [Appendix B](#appendix-b-sui2-decisions). The code is in [`installer/`](../../installer/README.md).
 
 ## SUI.3 Release, signing and clean-machine checks
 
@@ -178,3 +178,134 @@ The project owner approved SI1 to SI16 on 2026-12-15, each as recommended. The l
 - **Recommended:** product name "Investment Analysis Suite", identifier `io.github.peterpontbriand.investment-analysis-suite`, version `0.1.0`. Windows: per-user NSIS setup, no administrator, which opens the suite installer at the end.
 - Icon: the desktop's icon for now. A suite icon gets its own issue.
 - The desktop keeps its own engine install code until GUI.7e. SUI.1 copies only the `uv` fetch tool and the checked download; it does not copy the desktop's engine install, which the engine's script replaces.
+
+## Appendix B: SUI.2 decisions
+
+The project owner approved SU1 to SU15 on 2026-12-16, each as recommended, after changing SU7 (the Engine's **Remove** removes the desktop app too). The list is recorded word for word. The approved rules EI1 to EI18 and SI1 to SI16 stay as they are. This list settles only what they leave open for SUI.2. Facts checked on 2026-12-16 against suite `main` (e5ce810), desktop `main` and engine release `v0.2.0a14`.
+
+**Facts that shape this list.**
+- The desktop has no GitHub release yet. Its Package workflow builds an NSIS setup program, a macOS app and an AppImage as workflow artifacts. A person cannot download a workflow artifact without signing in, so the real catalogue entry for the desktop comes in SUI.3.
+- The desktop's Windows setup is per user (`currentUser`). Its uninstall hook stops the engine service, but only when the uninstall is not an update.
+- SUI.1 has no desktop row. The catalogue format already holds a desktop entry (SI9).
+
+### A. What SUI.2 builds
+
+#### SU1. What a person can do after SUI.2
+
+- **Recommended:** the screen shows three rows: the suite installer itself (only when a newer one exists), the engine, and the desktop app. The desktop row offers **Install**, **Update** and **Remove**. The suite installer row offers **Update**.
+- The text says "apps", never "programs". Buttons stay visible and show as disabled when they cannot work. Each action shows its steps, result and problems inside the row's collapsible panel. There is no Back button.
+- The assistant has no row. It comes with its own unit.
+
+#### SU2. When the desktop can be installed
+
+- **Recommended:** the desktop's **Install** and **Update** buttons are disabled until the engine is installed and its version is at least the catalogue's `minimum_engine` for the desktop. The row says why: "Install or update the engine first."
+- The suite installer never installs the engine as a side effect of the desktop. The person presses the engine's own button.
+
+#### SU3. Reading what is installed
+
+- **Recommended:** Rust reads the installed desktop from the system, with no script and no network:
+  - Windows: the per-user uninstall entry in the registry (`DisplayVersion`, `UninstallString`). The entry is also how the suite installer sees a desktop that the person installed alone.
+  - macOS: `Info.plist` of `~/Applications/Investment Analysis Desktop.app`.
+  - Linux: a small record file in the suite installer's own folder, written by the suite installer, plus a check that the AppImage file still exists.
+- The desktop is "installed by hand" when it exists but the record is missing. The row shows its version and offers **Update**.
+
+#### SU4. Installing on each system (EI10)
+
+- **Recommended:** the suite installer downloads the desktop's file for the system into a new temporary folder and checks its SHA-256 against the signed catalogue. Then:
+  - **Windows:** it runs the NSIS setup silently (`/S`), per user, and reads the result code. The setup closes nothing by itself.
+  - **macOS:** the catalogue file is a `.app.tar.gz`. The suite installer unpacks it with the system `tar` and puts the app in `~/Applications` (it makes the folder when missing). A file that the suite installer downloads has no quarantine mark, so no second "Open Anyway" appears.
+  - **Linux:** the AppImage goes to `~/.local/share/investment-analysis-suite/apps/`, made executable, with a menu entry (`.desktop` file and icon) in `~/.local/share/applications`.
+- It deletes the temporary folder at the end, also after a failure.
+
+#### SU5. Updating the desktop
+
+- **Recommended:** the same steps as an install, over the old version. It never installs an older version than the installed one (the rule that EI8 sets for the engine).
+- When the desktop runs, the row says "Close the desktop app, then try again." with **Try again**. The suite installer never ends the desktop's process.
+- Windows runs the setup, which replaces the old version. macOS moves the old app aside, puts the new one in place, and deletes the old one after the new one passes a check of its `Info.plist` version. Linux does the same with the AppImage file. A failed step puts the old version back.
+
+#### SU6. Removing the desktop
+
+- **Recommended:** **Remove** opens a confirmation: "Remove the desktop app? Your databases, settings and logs stay." It runs the Windows uninstall silently (`UninstallString /S`), deletes the macOS app, or deletes the Linux AppImage with its menu entry and record.
+- The uninstall keeps every database, backup, setting and log. The desktop's Windows uninstall hook also stops the engine service. The row says so: "The engine service stops. Start it again with the engine's button or the next time you open an app." (The exact text is set in the build and checked in the check list.)
+- The desktop's own data stays on all three systems.
+
+#### SU7. Removing the engine removes the whole suite (EI12, SI5; amended on 2026-12-16 at the project owner's request)
+
+- **Recommended:** **Remove** on the engine row stays enabled. When the desktop is installed (whoever installed it), the confirmation says: "Remove the engine and the desktop app? Removing the engine also removes every app that needs it. Your databases, backups, settings and logs stay in <folder>." The buttons are **Remove everything** and **Cancel**.
+- After the person accepts, the suite installer removes the desktop first (SU6), then the engine (SI5). The panel shows each step. When the desktop runs, the row says "Close the desktop app, then try again." and nothing is removed. When the desktop removal fails, the engine stays.
+- When a refresh runs, the existing choice applies: **Stop the refresh and remove everything** or **Later**.
+- When no other app is installed, the confirmation is the one from SI5.
+- The suite installer itself stays installed. Windows Settings > Apps, or deleting it on macOS and Linux, removes it (EI12).
+- This replaces the earlier recommendation, which disabled engine **Remove** while the desktop was installed. A separate "Remove whole suite" button is not needed, since engine **Remove** does the same thing.
+
+#### SU8. Self-update (EI2)
+
+- **Recommended:** the catalogue lists the suite installer as a program with id `suite` (no format change). At start, when the catalogue's `suite` version is newer than the running version, the top row says "A new suite installer is available" with **Update now** and **Later**.
+- **Update now** downloads the new package, checks it, and starts it. On Windows the new setup runs silently, replaces the old version and starts the new one. On macOS the app in `~/Applications` is replaced the same way as in SU5, and the new one starts. On Linux the running AppImage file (`$APPIMAGE`) is replaced and the new one starts. Then the old process ends.
+- **Later** enables the other buttons for this session. Before the update, the other buttons stay disabled, so the person decides first (EI2: "updates itself first").
+- When the suite installer runs from a place it cannot replace (a development build, or a macOS disk image that is not copied), the row says "Copy the suite installer to your Applications folder to update it." and **Update now** stays disabled.
+- It never installs a suite installer older than the running one. The `sequence` rule (SI10) applies as for every catalogue.
+
+#### SU9. Asking before closing during an action
+
+- **Recommended:** the rule from SUI.1 applies to every new action, also to self-update: closing during an action asks "Closing now can leave it unusable. Close anyway?". Self-update has no **Cancel** after the new setup has started.
+
+### B. The catalogue and the tools
+
+#### SU10. What the catalogue holds for each system
+
+- **Recommended:** for the desktop and for the suite installer, the catalogue has one file for each system that the unit supports: Windows x86_64 (`.exe`), macOS aarch64 and x86_64 (`.app.tar.gz`), Linux x86_64 (`.AppImage`). A system with no file shows "Not available for this system" and a disabled **Install**.
+- `tools/catalogue/build` takes the desktop and suite installer packages from given release folders. It writes each checksum from the file itself, since neither release has a `SHA256SUMS` yet. SUI.3 fixes the release layout.
+
+#### SU11. Fixture packages for CI
+
+- **Recommended:** a tool `tools/fixture` makes a small fake desktop for each system, with a version number: a real NSIS setup that writes the per-user uninstall entry (made with the NSIS that Tauri downloads for its bundler), a minimal `.app` folder with `Info.plist`, and an executable file for Linux. The test catalogue lists these. A CI job on each system installs, updates and removes them in a temporary home. The tests also cover a failed step that restores the old version, and a running app.
+- The suite installer's own self-update is tested the same way, with a second fixture of the suite installer. The real replacement of the running program is not testable in CI, so the Windows PC check covers it (SU15).
+- Fallback if the fixture NSIS proves hard: Windows tests the logic with a fake uninstall command, and the PC check covers the real one.
+
+#### SU12. File addresses in check builds
+
+- **Recommended:** a check build (the `test-catalogue` feature) accepts `file://` addresses for packages, as it already accepts a local catalogue file. A release build accepts only `https://`. This lets the PC check use a real desktop package from a Package run, with a local test-signed catalogue made by `tools/catalogue/build`.
+
+### C. Repository and plan
+
+#### SU13. Branch, first commit and plan records
+
+- **Recommended:** branch `claude/project-thread-402wqv`. The first commit marks SUI.2 In progress in the plan, fills the SUI.2 section (Branch and Detail), and records this list as Appendix B. The code rules in `AGENTS.md` change only where SUI.2 adds a rule.
+- The desktop's own records (GUI.7e) stay in the desktop repository. SUI.2 does not touch it.
+
+#### SU14. CI
+
+- **Recommended:** the existing installer workflow gains the fixture jobs on Ubuntu, Windows and macOS (SU11). The real `0.2.0a14` engine install check stays. The Package workflow builds the suite installer as before, and also a second package with a higher version, so that the PC check can test self-update.
+- A docs-only change still runs only the link check.
+
+#### SU15. The PC check and the suite icon
+
+- **Recommended:** one short PC check list for Windows, with `gh run download` as step 1: install the real desktop from a Package run through a local test catalogue, update it, remove it, try to remove the engine while the desktop is installed, and update the suite installer from an older package. The list is written for people who did not follow the build.
+- The suite icon (SI16) is its own issue and no part of this unit. I give a prefilled issue link with the unit's pull request.
+
+### What happens after approval
+
+1. One branch in the suite repository. First commit: the plan records.
+2. Then the code, the fixtures and the CI. I check that CI is green on all three systems.
+3. You get a compare link with a complete pull request title and text, the PC check list, and the prefilled link for the suite icon issue.
+
+### Build choices
+
+The build departs from the approved list in two places. Both keep the aim of the list.
+
+- **SU11 fixtures:** the tests make their own fake packages (a `.app.tar.gz` and an executable file) in a temporary home folder, and run the macOS and Linux install code on Ubuntu, macOS and Windows runners (the Windows runner skips the parts that need Unix permissions). No separate `tools/fixture` exists. The Windows setup and uninstall code runs against a fake machine in the tests, and the Windows PC check covers the real setup. This is the fallback that SU11 names.
+- **SU14 second package:** the Package workflow does not build a second suite installer with a higher version. The PC check lists the same check build in a local catalogue under a higher version number. That tests the replacement of the running program in the same way.
+- **SU3 "installed by hand":** Windows and macOS read the app from the system whoever installed it, so the row shows no difference and offers **Update** and **Remove** the same way. Linux sees only an AppImage that the suite installer put in place.
+- **Packages in the catalogue:** the Windows file is the NSIS setup program, the macOS file is a `.app.tar.gz` of the app, and the Linux file is the AppImage. `pnpm catalogue:build --app` lists local packages with `file://` addresses for a check catalogue. Only a check build reads such an address.
+
+### Changes after the PC check
+
+The project owner changed these on 2026-12-16 while checking the build. They amend SU8 and the texts of SU1.
+
+- **SU8 as a screen.** A newer installer shows an installer update screen first, with **Update now** and **Later** and no app panels. **Later** is always enabled. After **Later**, the apps screen has one line with a link back to the update screen. Without a newer installer, the apps screen has no such line.
+- **Names.** The installer is "Investment Analysis Suite Installer" or "the installer", and its product name changes to that. "Investment Analysis Suite" names the whole set of apps. Every Suite app name starts with a capital letter in the screen texts.
+- **Colour.** Panels have a very dark blue background in the dark scheme.
+
+- **Text pass.** The project owner approved a rewrite of every installer screen text and a layout pass on 2026-12-16. Buttons use sentence case and start with a verb. The apps screen shows a banner, not a link, when a newer installer exists and the person chose **Later**; the banner has one button, **Update installer**. The MCP Adapter shows as a nested card inside the Engine panel with an "Optional" badge. Each row shows its status next to its name.
+- **Engine service.** The engine service belongs to the Engine, not to one app. The remove confirmation for the Desktop app no longer says that removing it stops the service, because that detail is of little use to the person and will change. The desktop issue [#112](https://github.com/PeterPontbriand/investment-analysis-desktop/issues/112) removes the Windows uninstaller's stop and the desktop's start at login at first connection.

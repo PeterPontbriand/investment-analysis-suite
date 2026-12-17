@@ -5,7 +5,9 @@ import { flowKey } from '../flow.ts';
 import { useMessages, type MessageKey } from '../i18n.ts';
 
 // Where this block stands: the Engine's own actions show under the Engine, the adapter's under the adapter.
-const props = defineProps<{ part: 'engine' | 'adapter' }>();
+const props = defineProps<{
+  part: 'engine' | 'adapter' | 'desktop' | 'suite';
+}>();
 
 const flow = inject(flowKey)!;
 const { t, has, dynamic } = useMessages();
@@ -20,27 +22,36 @@ watch(
     closeQuestion.value?.scrollIntoView?.();
   },
 );
+// Which panel an action belongs to.
+function partOf(kind: string): 'engine' | 'adapter' | 'desktop' | 'suite' {
+  if (kind === 'adapter_add' || kind === 'adapter_remove') return 'adapter';
+  if (kind === 'app_install' || kind === 'app_remove') return 'desktop';
+  if (kind === 'self_update') return 'suite';
+  return 'engine';
+}
 const here = computed(() => {
   const kind = state.action?.kind;
-  if (!kind) return false;
-  const adapter = kind === 'adapter_add' || kind === 'adapter_remove';
-  return adapter === (props.part === 'adapter');
+  return kind !== undefined && partOf(kind) === props.part;
 });
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
 const heading = computed(() =>
-  t(`working.${state.action?.kind ?? 'install'}` as MessageKey),
+  state.action?.kind === 'app_install' && state.updatingApp
+    ? t('working.app_update')
+    : t(`working.${state.action?.kind ?? 'install'}` as MessageKey),
 );
 const stepText = (step: string) =>
   has(`steps.${step}`) ? dynamic(`steps.${step}`) : t('steps.other');
-const removing = computed(() => state.action?.kind === 'remove');
+const removing = computed(
+  () => state.action?.kind === 'remove' || state.action?.kind === 'remove_all',
+);
 
 const finished = computed(() => state.finished);
 const result = computed(() => finished.value?.result ?? {});
 const summary = computed(() =>
   finished.value
     ? t(`done.${finished.value.action}` as MessageKey, {
-        version: text(result.value.engine_version),
+        version: text(result.value.engine_version ?? result.value.version),
       })
     : '',
 );
@@ -84,7 +95,11 @@ const problemText = computed(() => {
       aria-labelledby="close-question"
     >
       <p id="close-question">
-        <strong>{{ t('confirmClose.question') }}</strong>
+        <strong>{{
+          t(
+            `confirmClose.${props.part === 'suite' ? 'installer' : props.part}` as MessageKey,
+          )
+        }}</strong>
       </p>
       <div class="actions">
         <button type="button" @click="flow.keepOpen()">
@@ -169,7 +184,6 @@ const problemText = computed(() => {
       <p v-if="finished?.path_changed">
         {{ t('done.newTerminal') }}
       </p>
-      <p>{{ t('done.canClose') }}</p>
     </div>
 
     <div v-else-if="state.phase === 'problem'" class="status trouble">

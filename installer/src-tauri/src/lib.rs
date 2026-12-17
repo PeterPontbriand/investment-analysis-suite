@@ -4,6 +4,7 @@
 //! at a time, and listens for its `progress` and `finished` events.
 
 mod actions;
+mod apps;
 mod catalogue;
 mod download;
 mod logs;
@@ -19,12 +20,14 @@ use std::cmp::Ordering;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, State, WindowEvent};
 
 use actions::{Action, Canceller, Finished, Reporter, Setup};
+use apps::{InstalledApp, RealMachine};
 use catalogue::Catalogue;
 use download::HttpFetcher;
 use places::{InstalledEngine, System};
@@ -54,13 +57,47 @@ struct Overview {
     /// How the installed engine compares with the catalogue's: `older`, `same`, `newer`, or `null` when either is
     /// missing.
     installed_is: Option<&'static str>,
+    desktop: DesktopOverview,
+    suite: SuiteOverview,
     problem: Option<Problem>,
+}
+
+/// The desktop app's row.
+#[derive(Debug, Clone, Serialize)]
+struct DesktopOverview {
+    installed: Option<InstalledApp>,
+    newest: Option<String>,
+    /// `older`, `same`, `newer`, or `null` when either version is missing.
+    installed_is: Option<&'static str>,
+    /// True when the catalogue lists a desktop package for this computer.
+    available: bool,
+    /// The oldest Engine the app works with, from the catalogue.
+    minimum_engine: Option<String>,
+    /// True when the installed Engine is at least `minimum_engine`.
+    engine_ok: bool,
+}
+
+/// The suite installer's own row.
+#[derive(Debug, Clone, Serialize)]
+struct SuiteOverview {
+    /// The running version.
+    version: &'static str,
+    newest: Option<String>,
+    /// True when the catalogue lists a newer suite installer for this computer.
+    update_available: bool,
+    /// True when this program can replace itself where it runs.
+    can_update_here: bool,
+    /// True when a self-update ran before this start and this program is not the version that it should have installed.
+    update_failed: bool,
 }
 
 fn setup_for_this_computer() -> Setup {
     let environment = places::environment();
     let system = System::this();
     Setup {
+        system,
+        machine: Arc::new(RealMachine),
+        executable: std::env::current_exe().unwrap_or_default(),
         runtime: places::runtime_folder(&environment, system),
         logs: places::suite_folder(&environment, system).join("logs"),
         uv: places::bundled_uv(&environment),
@@ -80,6 +117,15 @@ fn read_overview(shared: &Shared) -> Overview {
         &suite.join("catalogue-sequence"),
         &suite.join("download"),
     );
+    // A package that a self-update left for the new program to use is not needed any more.
+    let _ = std::fs::remove_dir_all(apps::self_update_folder(&setup));
+    // A self-update leaves the version it should have installed. A different running version means it failed.
+    let marker = apps::self_update_marker(&setup);
+    let expected = std::fs::read_to_string(&marker).ok();
+    let _ = std::fs::remove_file(&marker);
+    let update_failed = expected
+        .as_deref()
+        .is_some_and(|version| version.trim() != env!("CARGO_PKG_VERSION"));
     let mut overview = Overview {
         platform: setup.platform,
         runtime_folder: setup.runtime.display().to_string(),
@@ -87,6 +133,21 @@ fn read_overview(shared: &Shared) -> Overview {
         newest: None,
         adapter_available: false,
         installed_is: None,
+        desktop: DesktopOverview {
+            installed: apps::installed_desktop(&setup),
+            newest: None,
+            installed_is: None,
+            available: false,
+            minimum_engine: None,
+            engine_ok: false,
+        },
+        suite: SuiteOverview {
+            version: env!("CARGO_PKG_VERSION"),
+            newest: None,
+            update_available: false,
+            can_update_here: apps::self_target(&setup, &setup.executable).is_some(),
+            update_failed,
+        },
         problem: None,
     };
     match fetched {
@@ -98,6 +159,20 @@ fn read_overview(shared: &Shared) -> Overview {
                     .iter()
                     .any(|file| file.name.starts_with(ADAPTER_WHEEL_PREFIX));
             }
+            if let Some(desktop) = catalogue.program(apps::DESKTOP) {
+                overview.desktop.newest = Some(desktop.version.clone());
+                overview.desktop.available = apps::package_file(desktop, setup.platform).is_ok();
+                overview.desktop.minimum_engine =
+                    Some(desktop.minimum_engine.clone()).filter(|text| !text.is_empty());
+                overview.desktop.engine_ok = apps::engine_is_enough(&setup, desktop).is_ok();
+            }
+            if let Some(suite) = catalogue.program(apps::SUITE) {
+                overview.suite.newest = Some(suite.version.clone());
+                overview.suite.update_available = !update_failed
+                    && apps::package_file(suite, setup.platform).is_ok()
+                    && version::compare_versions(&suite.version, env!("CARGO_PKG_VERSION"))
+                        == Some(Ordering::Greater);
+            }
             if let Ok(mut stored) = shared.catalogue.lock() {
                 *stored = Some(catalogue);
             }
@@ -106,6 +181,15 @@ fn read_overview(shared: &Shared) -> Overview {
     }
     if let (Some(installed), Some(newest)) = (&overview.installed, &overview.newest) {
         overview.installed_is =
+            version::compare_versions(&installed.version, newest).map(|ordering| match ordering {
+                Ordering::Less => "older",
+                Ordering::Equal => "same",
+                Ordering::Greater => "newer",
+            });
+    }
+    if let (Some(installed), Some(newest)) = (&overview.desktop.installed, &overview.desktop.newest)
+    {
+        overview.desktop.installed_is =
             version::compare_versions(&installed.version, newest).map(|ordering| match ordering {
                 Ordering::Less => "older",
                 Ordering::Equal => "same",
@@ -188,7 +272,13 @@ fn start_action(
         if let Ok(mut running) = shared.running.lock() {
             *running = false;
         }
+        let restarting = finished.ok && matches!(action, Action::SelfUpdate);
         let _ = app.emit("finished", finished);
+        if restarting {
+            // The new program starts a moment after this one ends; the screen shows the result until then.
+            thread::sleep(Duration::from_secs(2));
+            app.exit(0);
+        }
     });
     Ok(())
 }

@@ -9,6 +9,21 @@ export function overview(change: Partial<Overview> = {}): Overview {
     newest: '0.2.0a14',
     adapter_available: true,
     installed_is: null,
+    desktop: {
+      installed: null,
+      newest: '0.1.0',
+      installed_is: null,
+      available: true,
+      minimum_engine: '0.2.0a14',
+      engine_ok: false,
+    },
+    suite: {
+      version: '0.1.0',
+      newest: '0.1.0',
+      update_available: false,
+      can_update_here: true,
+      update_failed: false,
+    },
     problem: null,
     ...change,
   };

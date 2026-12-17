@@ -18,10 +18,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::apps::{self, App, Machine};
 use crate::catalogue::{self, Catalogue, Program};
 use crate::download::{Fetcher, fetch_checked};
 use crate::logs::Log;
-use crate::places::Environment;
+use crate::places::{Environment, System};
 use crate::problem::{self, Problem};
 
 /// The engine's install script, as the engine release names it.
@@ -37,11 +38,30 @@ const LEFTOVER_PAUSE: Duration = Duration::from_millis(500);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Action {
-    Install { adapter: bool, login_start: bool },
-    Update { adapter: bool, wait: bool },
+    Install {
+        adapter: bool,
+        login_start: bool,
+    },
+    Update {
+        adapter: bool,
+        wait: bool,
+    },
     AdapterAdd,
     AdapterRemove,
-    Remove { force: bool },
+    Remove {
+        force: bool,
+    },
+    /// Removes the desktop app when it is installed, then the Engine.
+    RemoveAll {
+        force: bool,
+    },
+    AppInstall {
+        app: App,
+    },
+    AppRemove {
+        app: App,
+    },
+    SelfUpdate,
 }
 
 impl Action {
@@ -52,7 +72,19 @@ impl Action {
             Self::AdapterAdd => "adapter-add",
             Self::AdapterRemove => "adapter-remove",
             Self::Remove { .. } => "remove",
+            Self::RemoveAll { .. } => "remove-all",
+            Self::AppInstall { .. } => "app-install",
+            Self::AppRemove { .. } => "app-remove",
+            Self::SelfUpdate => "self-update",
         }
+    }
+
+    /// True when the action changes an app, not the Engine.
+    fn is_app_action(self) -> bool {
+        matches!(
+            self,
+            Self::AppInstall { .. } | Self::AppRemove { .. } | Self::SelfUpdate
+        )
     }
 
     /// True when the action needs every file of the release, not only the script.
@@ -113,7 +145,8 @@ pub fn script_runs(
         }
         Action::AdapterAdd => vec![with_release(common(&["adapter", "add"]))],
         Action::AdapterRemove => vec![common(&["adapter", "remove"])],
-        Action::Remove { force } => {
+        Action::AppInstall { .. } | Action::AppRemove { .. } | Action::SelfUpdate => vec![],
+        Action::Remove { force } | Action::RemoveAll { force } => {
             let mut args = common(&["remove"]);
             if force {
                 args.push("--force".into());
@@ -235,14 +268,14 @@ fn stop_process_tree(process: u32) {
 }
 
 #[cfg(windows)]
-fn hide_window(command: &mut Command) {
+pub(crate) fn hide_window(command: &mut Command) {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     command.creation_flags(CREATE_NO_WINDOW);
 }
 
 #[cfg(not(windows))]
-fn hide_window(_command: &mut Command) {}
+pub(crate) fn hide_window(_command: &mut Command) {}
 
 /// Starts the process in a group of its own, so that the whole group can be stopped.
 #[cfg(unix)]
@@ -256,6 +289,10 @@ fn own_group(_command: &mut Command) {}
 
 /// Everything an action needs from this computer.
 pub struct Setup {
+    pub system: System,
+    pub machine: Arc<dyn Machine>,
+    /// The suite installer's own program, which `SelfUpdate` replaces.
+    pub executable: PathBuf,
     pub runtime: PathBuf,
     pub logs: PathBuf,
     pub uv: Option<PathBuf>,
@@ -277,10 +314,14 @@ pub struct Finished {
     pub log: String,
 }
 
-struct ScratchFolder(PathBuf);
+pub(crate) struct ScratchFolder(PathBuf);
 
 impl ScratchFolder {
-    fn new() -> Result<Self, Problem> {
+    pub(crate) fn path(&self) -> &Path {
+        &self.0
+    }
+
+    pub(crate) fn new() -> Result<Self, Problem> {
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|elapsed| elapsed.as_nanos())
@@ -524,16 +565,21 @@ pub fn run_action(
         path_changed: false,
         log: log_path,
     };
-    match run_steps(
-        setup,
-        catalogue,
-        action,
-        adapter_installed,
-        reporter,
-        canceller,
-        &log,
-        &mut finished,
-    ) {
+    let outcome = if action.is_app_action() {
+        run_app_steps(setup, catalogue, action, reporter, &log, &mut finished)
+    } else {
+        run_steps(
+            setup,
+            catalogue,
+            action,
+            adapter_installed,
+            reporter,
+            canceller,
+            &log,
+            &mut finished,
+        )
+    };
+    match outcome {
         Ok(()) => finished.ok = true,
         Err(problem) => {
             if let Ok(mut log) = log.lock() {
@@ -543,6 +589,35 @@ pub fn run_action(
         }
     }
     finished
+}
+
+/// The steps of an action that changes an app, not the Engine.
+fn run_app_steps(
+    setup: &Setup,
+    catalogue: &Catalogue,
+    action: Action,
+    reporter: &mut dyn Reporter,
+    log: &Arc<Mutex<Log>>,
+    finished: &mut Finished,
+) -> Result<(), Problem> {
+    if let Ok(mut log) = log.lock() {
+        log.line(&format!(
+            "action {} catalogue sequence {}",
+            action.name(),
+            catalogue.sequence
+        ));
+    }
+    finished.result = match action {
+        Action::AppInstall { app: App::Desktop } => {
+            apps::install_desktop(setup, catalogue, reporter, log)?
+        }
+        Action::AppRemove { app: App::Desktop } => apps::remove_desktop(setup, reporter, log)?,
+        Action::SelfUpdate => {
+            apps::self_update(setup, catalogue, &setup.executable, reporter, log, true)?
+        }
+        _ => Value::Null,
+    };
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -562,6 +637,16 @@ fn run_steps(
             "the bundled uv is not beside the application",
         )
     })?;
+    // Removing everything takes the desktop app away first. When that fails, the Engine stays.
+    let action = match action {
+        Action::RemoveAll { force } => {
+            if apps::installed_desktop(setup).is_some() {
+                apps::remove_desktop(setup, reporter, log)?;
+            }
+            Action::Remove { force }
+        }
+        other => other,
+    };
     let engine = catalogue
         .program(catalogue::ENGINE)
         .ok_or_else(|| Problem::new(problem::CATALOGUE_INVALID, "the catalogue lists no engine"))?;
@@ -614,7 +699,7 @@ fn run_steps(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::catalogue::tests::test_folder;
     use crate::download::sha256_of;
@@ -771,6 +856,9 @@ mod tests {
         uv: Option<PathBuf>,
     ) -> Setup {
         Setup {
+            system: System::Linux,
+            machine: Arc::new(apps::RealMachine),
+            executable: PathBuf::new(),
             runtime: folder.join("runtime"),
             logs: folder.join("logs"),
             uv,
@@ -778,6 +866,60 @@ mod tests {
             platform: "linux-x86_64",
             fetcher: Arc::new(Files(files)),
         }
+    }
+
+    #[cfg(unix)]
+    pub(crate) struct Silent;
+
+    #[cfg(unix)]
+    impl Reporter for Silent {
+        fn step(&mut self, _name: &str, _fields: &Value) {}
+    }
+
+    /// Copies the file that a `file://` address names.
+    struct LocalFiles;
+
+    impl Fetcher for LocalFiles {
+        fn fetch(&self, url: &str, destination: &Path, _max: u64) -> Result<(), Problem> {
+            let source = apps::file_url_path(url)
+                .ok_or_else(|| Problem::new(problem::DOWNLOAD_FAILED, url.to_string()))?;
+            fs::copy(source, destination)
+                .map(|_| ())
+                .map_err(|error| Problem::new(problem::DOWNLOAD_FAILED, error.to_string()))
+        }
+    }
+
+    /// A setup for app tests: a home folder of its own, so that nothing of the real user changes.
+    pub(crate) fn fake_setup(folder: &Path, system: System) -> Setup {
+        let home = folder.join("home");
+        fs::create_dir_all(&home).unwrap();
+        let name = if system == System::Windows {
+            "USERPROFILE"
+        } else {
+            "HOME"
+        };
+        let mut environment = Environment::new();
+        environment.insert(name.to_string(), home.display().to_string());
+        Setup {
+            system,
+            machine: Arc::new(apps::RealMachine),
+            executable: PathBuf::new(),
+            runtime: folder.join("runtime"),
+            logs: folder.join("logs"),
+            uv: None,
+            environment,
+            platform: match system {
+                System::Windows => "windows-x86_64",
+                System::MacOs => "macos-aarch64",
+                System::Linux => "linux-x86_64",
+            },
+            fetcher: Arc::new(LocalFiles),
+        }
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn scratch_log(folder: &Path) -> Arc<Mutex<Log>> {
+        Arc::new(Mutex::new(Log::start(&folder.join("test-logs"), "test")))
     }
 
     #[test]
@@ -975,5 +1117,83 @@ mod tests {
             let problem = finished.problem.unwrap();
             assert_eq!((problem.reason, problem.detail.as_str()), (reason, message));
         }
+    }
+
+    /// A machine that says whether the desktop app runs.
+    #[cfg(unix)]
+    struct Running(bool);
+
+    #[cfg(unix)]
+    impl Machine for Running {
+        fn run(&self, _program: &str, _args: &[OsString]) -> std::io::Result<apps::Ran> {
+            Ok(apps::Ran {
+                code: i32::from(!self.0),
+                stdout: String::new(),
+            })
+        }
+    }
+
+    /// Makes the desktop app look installed through the Linux record.
+    #[cfg(unix)]
+    fn install_fake_desktop(setup: &mut Setup, folder: &Path) {
+        let home = folder.join("home");
+        fs::create_dir_all(&home).unwrap();
+        setup
+            .environment
+            .insert("HOME".to_string(), home.display().to_string());
+        let suite = crate::places::suite_folder(&setup.environment, System::Linux);
+        fs::create_dir_all(suite.join("apps")).unwrap();
+        let file = suite
+            .join("apps")
+            .join("investment-analysis-desktop.AppImage");
+        fs::write(&file, "x").unwrap();
+        fs::write(
+            suite.join("apps.json"),
+            format!(
+                r#"{{"desktop": {{"version": "0.1.0", "file": {:?}}}}}"#,
+                file.display().to_string()
+            ),
+        )
+        .unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn removing_everything_removes_the_desktop_app_first_and_keeps_the_engine_when_it_runs() {
+        let folder = test_folder("remove-all");
+        let catalogue = catalogue_for(&[("install_engine.py", b"print(1)")], &folder);
+        let uv = fake_uv(&folder, r#"{"event": "step", "step": "uninstalled"}"#, 0);
+        let mut setup = setup(&folder, vec![("install_engine.py", b"print(1)")], Some(uv));
+        install_fake_desktop(&mut setup, &folder);
+
+        // The desktop app runs: nothing is removed and the Engine's script does not start.
+        setup.machine = Arc::new(Running(true));
+        let mut steps = Steps(Vec::new());
+        let finished = run_action(
+            &setup,
+            &catalogue,
+            Action::RemoveAll { force: false },
+            false,
+            &mut steps,
+            &Canceller::default(),
+        );
+        assert_eq!(finished.problem.unwrap().reason, problem::APP_RUNNING);
+        assert!(steps.0.is_empty(), "{:?}", steps.0);
+        assert!(apps::installed_desktop(&setup).is_some());
+
+        // The desktop app is closed: it goes first, then the Engine's script runs.
+        setup.machine = Arc::new(Running(false));
+        let mut steps = Steps(Vec::new());
+        let finished = run_action(
+            &setup,
+            &catalogue,
+            Action::RemoveAll { force: false },
+            false,
+            &mut steps,
+            &Canceller::default(),
+        );
+        assert!(finished.ok, "{finished:?}");
+        assert_eq!(steps.0, ["app-removed", "files-checked", "uninstalled"]);
+        assert!(apps::installed_desktop(&setup).is_none());
     }
 }

@@ -1,6 +1,6 @@
 # Suite installer
 
-The suite installer is the one program that a person downloads. It installs, updates and removes the Investment Analysis Engine and its MCP adapter. Later units add the Desktop application and self-update ([plan](../docs/plans/SUI_SUITE_INSTALLER_PLAN.md)).
+The suite installer is the one program that a person downloads. It installs, updates and removes the Investment Analysis Engine, its MCP adapter and the Desktop application, and it updates itself ([plan](../docs/plans/SUI_SUITE_INSTALLER_PLAN.md)).
 
 ## How it works
 
@@ -8,6 +8,10 @@ The suite installer is the one program that a person downloads. It installs, upd
 2. It reads `current.json` in the Engine's runtime folder to show the installed version. This needs no script and no network.
 3. For an action, it downloads every Engine file that the catalogue lists into a new temporary folder and checks each one against the catalogue's SHA-256. Then it runs the downloaded `install_engine.py` with the bundled `uv`, and shows each step that the script reports. The script checks the files again against the release's `SHA256SUMS`.
 4. Each action writes its full output to a log file in the suite installer's own folder (`investment-analysis-suite/logs` in the user's local application data). The newest 10 files stay.
+
+5. For the desktop app, it checks the Engine version first, then downloads the package for this system, checks its SHA-256, and installs it for the user: the NSIS setup in silent mode on Windows, the app unpacked into `~/Applications` on macOS, the AppImage with a menu entry on Linux. It reads what is installed from the uninstall entry (Windows), `Info.plist` (macOS) or its own record (Linux). It never ends the process of a running app: it asks the person to close it.
+6. **Remove** on the Engine removes the desktop app first, then the Engine. Databases, backups, settings and logs stay.
+7. When the catalogue lists a newer suite installer, the top panel offers **Update now** or **Later**. The update replaces the program where it runs (the setup program on Windows, the `.app` folder on macOS, the AppImage file on Linux) and starts the new one.
 
 The Rust side (`src-tauri/`) does all of this. The screens (`src/`) only show the state and send the person's choices.
 
@@ -18,10 +22,10 @@ The Rust side (`src-tauri/`) does all of this. The screens (`src/`) only show th
 | `format` | `1` |
 | `sequence` | A whole number that grows with each catalogue |
 | `published` | The date and time of the catalogue |
-| `programs[]` | `id` (`engine`, later `desktop` and `assistant`), `name`, `version`, `minimum_engine` (empty for the Engine) and `files` |
+| `programs[]` | `id` (`engine`, `desktop`, `suite`, later `assistant`), `name`, `version`, `minimum_engine` (empty for the Engine) and `files` |
 | `files[]` | `name`, `url` (HTTPS), `sha256` (lowercase), and `platforms` (empty for every platform, else values such as `windows-x86_64`, `macos-aarch64`, `linux-x86_64`) |
 
-The MCP adapter is not a program of its own. Its wheel and `requirements-mcp.txt` are files of the Engine release.
+The Desktop application (`desktop`) and the suite installer (`suite`) have one file for each platform: the Windows setup program, a `.app.tar.gz` for macOS, and the AppImage for Linux. The MCP adapter is not a program of its own. Its wheel and `requirements-mcp.txt` are files of the Engine release.
 
 ## Build and check
 
@@ -44,12 +48,12 @@ cargo test -- --ignored a_real --nocapture
 
 ## Check builds and the test catalogue
 
-A build with the `test-catalogue` feature is a check build. It trusts only the key of the [test catalogue](test-catalogue/README.md), whose private key is public. It reads the catalogue at `IAS_CATALOGUE_URL` when that variable is set (an HTTPS address or a local file), else the address it was built with in `IAS_TEST_CATALOGUE_URL`. It also accepts `IAS_UV` in place of the bundled `uv`. The Package workflow makes check builds for Windows, macOS and Linux on each push to a branch that changes this folder.
+A build with the `test-catalogue` feature is a check build. It trusts only the key of the [test catalogue](test-catalogue/README.md), whose private key is public. It reads the catalogue at `IAS_CATALOGUE_URL` when that variable is set (an HTTPS address or a local file). It also accepts `file://` addresses for package files, else the address it was built with in `IAS_TEST_CATALOGUE_URL`. It also accepts `IAS_UV` in place of the bundled `uv`. The Package workflow makes check builds for Windows, macOS and Linux on each push to a branch that changes this folder.
 
 A build without the feature trusts no key yet, so it reads no catalogue. The real key comes with the release workflow (SUI.3).
 
 ## Catalogue tools
 
-- `pnpm catalogue:build --engine <version> --sequence <n> --out <file>`: makes a catalogue for an Engine release. It checks every file against the release's `SHA256SUMS`.
-- `pnpm catalogue:sign <catalogue.json> <private key file>`: writes `<catalogue.json>.sig`.
+- `pnpm catalogue:build --engine <version> --sequence <n> --out <file> [--app "<id>|<version>|<minimum engine>|<platform>|<file>[|<https address>]"]...`: makes a catalogue for an Engine release. It checks every file against the release's `SHA256SUMS`. Each `--app` lists one package of the `desktop` or `suite` app from a local file, by its HTTPS address when one is given, else by a `file://` address that only a check build reads.
+- `pnpm catalogue:sign <catalogue.json> <private key file> [--check-catalogue]`: writes `<catalogue.json>.sig`. Only with `--check-catalogue` does it accept `file://` addresses.
 - `pnpm catalogue:keygen <private key file>`: makes a new key pair and prints the public key.

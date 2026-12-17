@@ -30,6 +30,20 @@ pub const CANCELLED: &str = "cancelled";
 pub const ALREADY_RUNNING: &str = "already_running";
 /// A file or folder of the suite installer could not be written.
 pub const LOCAL_FILES: &str = "local_files";
+/// The app runs, so it cannot be changed. The person closes it and tries again.
+pub const APP_RUNNING: &str = "app_running";
+/// The catalogue has no file of the app for this computer.
+pub const APP_NOT_AVAILABLE: &str = "app_not_available";
+/// The installed Engine is missing or older than the app needs.
+pub const ENGINE_TOO_OLD: &str = "engine_too_old";
+/// The catalogue's version is not newer than the installed one; the suite installer never installs an older one.
+pub const APP_NOT_NEWER: &str = "app_not_newer";
+/// The app's setup or copy did not work.
+pub const APP_SETUP_FAILED: &str = "app_setup_failed";
+/// The app's removal did not work.
+pub const APP_REMOVE_FAILED: &str = "app_remove_failed";
+/// The suite installer cannot replace itself from where it runs.
+pub const SELF_UPDATE_UNAVAILABLE: &str = "self_update_unavailable";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Problem {
