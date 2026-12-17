@@ -154,7 +154,6 @@ describe('the screens', () => {
       [en.done.keptLog, '/l'],
     ]);
     expect(wrapper.text()).toContain(en.done.keptReuse);
-    expect(wrapper.text()).toContain(en.done.canClose);
 
     await flow.install();
     bridge.finish(

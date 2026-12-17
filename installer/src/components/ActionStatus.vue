@@ -184,7 +184,6 @@ const problemText = computed(() => {
       <p v-if="finished?.path_changed">
         {{ t('done.newTerminal') }}
       </p>
-      <p>{{ t('done.canClose') }}</p>
     </div>
 
     <div v-else-if="state.phase === 'problem'" class="status trouble">

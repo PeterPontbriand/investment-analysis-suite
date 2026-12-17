@@ -109,7 +109,6 @@
     "keptReuse": "If you install the Engine again, it uses this information.",
     "adapterSetup": "To connect an AI application, run {command} in a terminal window.",
     "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window.",
-    "canClose": "You can close the installer now.",
     "remove-all": "The Desktop app and the Engine are removed.",
     "app-install": "The Desktop app is ready (version {version}).",
     "app-remove": "The Desktop app is removed. Your databases, backups, settings and log are not deleted.",
