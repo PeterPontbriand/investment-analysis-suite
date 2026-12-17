@@ -64,7 +64,7 @@ const onToggle = () => {
       {{ t('programs.installerWaiting') }}
       <button
         type="button"
-        class="link"
+        class="installer-update"
         :disabled="running"
         @click="flow.showInstallerUpdate()"
       >

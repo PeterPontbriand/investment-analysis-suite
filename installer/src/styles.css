@@ -239,16 +239,9 @@ details[open] > summary::before {
   content: '▾';
 }
 
-button.link {
-  background: none;
-  border: none;
-  color: var(--accent);
-  padding: 0;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-button.link:disabled {
-  opacity: 0.5;
-  cursor: default;
+.installer-waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
 }

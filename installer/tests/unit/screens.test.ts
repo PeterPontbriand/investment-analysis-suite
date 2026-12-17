@@ -367,7 +367,9 @@ describe('the screens', () => {
     const { wrapper } = await render(bridge);
 
     expect(wrapper.text()).toContain(en.installerUpdate.heading);
-    expect(wrapper.text()).toContain('You are using version 0.1.0 of the installer.');
+    expect(wrapper.text()).toContain(
+      'You are using version 0.1.0 of the installer.',
+    );
     expect(wrapper.findAll('details.program')).toHaveLength(0);
     expect(buttonTexts(wrapper)).toEqual([
       en.installerUpdate.update,
@@ -388,7 +390,7 @@ describe('the screens', () => {
 
     expect(wrapper.findAll('details.program')).toHaveLength(2);
     expect(wrapper.text()).toContain(en.programs.installerWaiting);
-    await wrapper.find('button.link').trigger('click');
+    await wrapper.find('button.installer-update').trigger('click');
     await wrapper.vm.$nextTick();
 
     expect(wrapper.text()).toContain(en.installerUpdate.heading);
@@ -399,7 +401,7 @@ describe('the screens', () => {
     const { wrapper } = await render(new FakeBridge());
 
     expect(wrapper.text()).not.toContain(en.programs.installerWaiting);
-    expect(wrapper.find('button.link').exists()).toBe(false);
+    expect(wrapper.find('button.installer-update').exists()).toBe(false);
   });
 
   it('update the installer from its screen', async () => {
