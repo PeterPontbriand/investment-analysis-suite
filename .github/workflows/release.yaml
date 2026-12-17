@@ -5,8 +5,8 @@ name: Release
 # - A pushed tag `v<version>` on main publishes a GitHub release, not marked as a pre-release. The tag must match the
 #   version in tauri.conf.json, Cargo.toml and package.json, and docs/releases/<version>.md must exist. The release is
 #   made as a draft, gets every file, and is published only then.
-# - Run by hand (Actions > Release > Run workflow), it builds the same files as workflow artifacts and publishes
-#   nothing: a rehearsal before a tag.
+# - Run by hand (Actions > Release > Run workflow), and on a push or pull request that changes this workflow, it builds
+#   the same files as workflow artifacts and publishes nothing: a rehearsal before a tag.
 #
 # These are release builds: they trust only the key in installer/catalogue-release-key.txt and read only the catalogue
 # on the suite's GitHub Pages site. They are unsigned until Windows signing is added (SR10).
@@ -14,6 +14,12 @@ name: Release
 on:
   push:
     tags: ['v*']
+    branches-ignore: [main]
+    paths:
+      - '.github/workflows/release.yaml'
+  pull_request:
+    paths:
+      - '.github/workflows/release.yaml'
   workflow_dispatch:
 
 permissions:
@@ -50,8 +56,11 @@ jobs:
             exit 1
           fi
           if [ ! -f installer/catalogue-release-key.txt ]; then
-            echo "::error::installer/catalogue-release-key.txt is missing, so a release build would trust no catalogue key."
-            exit 1
+            if [ "${{ github.ref_type }}" = "tag" ]; then
+              echo "::error::installer/catalogue-release-key.txt is missing, so a release build would trust no catalogue key."
+              exit 1
+            fi
+            echo "::warning::installer/catalogue-release-key.txt is missing. This rehearsal builds trust no catalogue key."
           fi
           echo "version=$tauri" >> "$GITHUB_OUTPUT"
 
