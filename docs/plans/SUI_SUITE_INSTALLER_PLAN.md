@@ -312,7 +312,7 @@ The project owner changed these on 2026-12-16 while checking the build. They ame
 
 ## Appendix C: SUI.3 decisions
 
-Proposed on 2026-12-17; awaiting the project owner's approval. The list is recorded word for word.
+The project owner approved SR1 to SR14 on 2026-12-17, each as recommended, after the rulings recorded in SR10, SR11 and SR13. The list is recorded word for word.
 
 Unit SUI.3 of the [suite installer plan](https://github.com/PeterPontbriand/investment-analysis-suite/blob/main/docs/plans/SUI_SUITE_INSTALLER_PLAN.md#sui3-release-signing-and-clean-machine-checks). The approved rules EI1 to EI18, SI1 to SI16 and SU1 to SU15 stay as they are, except where an item below says "amends". Facts checked on 2026-12-17 against suite `main` (772ef53), desktop `main` (9053863) and engine release `v0.2.0a14`.
 
