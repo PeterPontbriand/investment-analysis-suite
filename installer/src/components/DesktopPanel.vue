@@ -12,7 +12,6 @@ const desktop = computed(() => state.overview!.desktop);
 const engineInstalled = computed(() => state.overview!.installed !== null);
 const listed = computed(() => desktop.value.newest !== null);
 const installed = computed(() => desktop.value.installed);
-const windows = computed(() => state.overview!.platform.startsWith('windows'));
 const blocked = flow.running;
 
 // What stops an install or an update, in words; empty when nothing does.
@@ -132,7 +131,6 @@ const onToggle = () => {
         <strong>{{ t('confirmRemoveDesktop.question') }}</strong>
       </p>
       <p>{{ t('confirmRemoveDesktop.kept') }}</p>
-      <p v-if="windows">{{ t('confirmRemoveDesktop.windows') }}</p>
       <div class="actions">
         <button type="button" @click="flow.removeDesktop()">
           {{ t('confirmRemoveDesktop.remove') }}

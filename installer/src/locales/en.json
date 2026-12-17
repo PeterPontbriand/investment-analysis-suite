@@ -154,7 +154,6 @@
   "confirmRemoveDesktop": {
     "question": "Remove the Desktop app?",
     "kept": "Your databases, backups, settings, and log stay on this computer, and the Engine stays installed.",
-    "windows": "On Windows, removing the Desktop app also stops the Engine's background service. Opening the Desktop app starts it again.",
     "remove": "Remove",
     "keep": "Cancel"
   },
