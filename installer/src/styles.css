@@ -239,9 +239,80 @@ details[open] > summary::before {
   content: '▾';
 }
 
-.installer-waiting {
+.banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  margin-block: 1rem;
+}
+
+.banner p {
+  margin: 0;
+}
+
+button.secondary {
+  background: transparent;
+  color: inherit;
+  border-color: var(--line);
+}
+
+summary .state.attention {
+  color: var(--accent);
+  font-weight: 600;
+  opacity: 1;
+}
+
+summary .state.working,
+.part-title .state.working {
+  font-style: italic;
+}
+
+.versions {
+  margin-block: 0 0.75rem;
+  opacity: 0.85;
+}
+
+.folder {
+  user-select: text;
+}
+
+.note {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 4px;
+  padding: 0.4rem 0.75rem;
+}
+
+.part.adapter {
+  border-inline-start: 3px dashed var(--line);
+  padding-inline-start: 0.75rem;
+}
+
+.part-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.part-title h4 {
+  margin: 0;
+}
+
+.part-title .state {
+  opacity: 0.8;
+}
+
+.badge {
+  font-size: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.5rem;
 }

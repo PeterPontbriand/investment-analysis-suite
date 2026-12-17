@@ -60,7 +60,7 @@ describe('the screens', () => {
       en.programs.stateNotInstalled,
     );
     expect(wrapper.text()).toContain(en.programs.engineAboutNew);
-    expect(wrapper.text()).toContain(en.programs.notInstalled);
+    expect(wrapper.text()).toContain(en.programs.stateNotInstalled);
     expect(wrapper.text()).toContain(en.programs.loginStart);
     expect(wrapper.text()).not.toContain(en.programs.adapterName);
     expect(wrapper.findAll('input[type=checkbox]')).toHaveLength(1);
@@ -75,10 +75,12 @@ describe('the screens', () => {
     });
     const { wrapper } = await render(bridge);
 
-    expect(wrapper.text()).toContain('Installed: 0.2.0a13');
+    expect(wrapper.text()).toContain('Installed 0.2.0a13 · Latest 0.2.0a14');
     expect(wrapper.text()).toContain(en.programs.adapterNeedsUpdate);
     expect(buttons(wrapper)).toEqual([en.programs.update, en.programs.remove]);
     expect(disabled(wrapper)).toEqual([en.programs.addAdapter]);
+    expect(wrapper.find('.badge').text()).toBe(en.programs.adapterOptional);
+    expect(wrapper.find('summary .state').text()).toBe(en.programs.stateUpdate);
   });
 
   it('offer to add the adapter when the engine is up to date', async () => {
@@ -90,7 +92,7 @@ describe('the screens', () => {
     const { wrapper, flow } = await render(bridge);
 
     expect(wrapper.text()).toContain(en.programs.engineAbout);
-    expect(wrapper.text()).toContain(en.programs.upToDate);
+    expect(wrapper.text()).toContain(en.programs.stateUpToDate);
     expect(buttons(wrapper)).toEqual([
       en.programs.remove,
       en.programs.addAdapter,
@@ -163,7 +165,9 @@ describe('the screens', () => {
       }),
     );
     await wrapper.vm.$nextTick();
-    expect(wrapper.text()).toContain('The Engine 0.2.0a14 is installed.');
+    expect(wrapper.text()).toContain(
+      'The Engine is installed (version 0.2.0a14).',
+    );
     expect(wrapper.text()).toContain('run ian-mcp setup in a terminal window');
     expect(wrapper.text()).toContain(
       "To use the Engine's commands in a terminal, open a new terminal window.",
@@ -195,9 +199,7 @@ describe('the screens', () => {
       installed_is: 'older',
     });
     const { wrapper, flow } = await render(bridge);
-    expect(wrapper.find('summary').text()).toContain(
-      'Installed: 0.2.0a13, update available',
-    );
+    expect(wrapper.find('summary').text()).toContain('Update available');
 
     await flow.update();
     bridge.step('files-checked');
@@ -278,7 +280,7 @@ describe('the screens', () => {
     });
     const { wrapper } = await render(bridge);
 
-    expect(wrapper.text()).toContain('needs the Engine 0.2.0a14 or newer');
+    expect(wrapper.text()).toContain('needs Engine 0.2.0a14 or newer');
     expect(disabled(wrapper, 1)).toEqual([en.programs.installDesktop]);
   });
 

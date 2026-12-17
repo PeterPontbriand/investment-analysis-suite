@@ -28,14 +28,34 @@ const reason = computed(() => {
 });
 const canChange = computed(() => listed.value && reason.value === '');
 
+const working = computed(
+  () =>
+    blocked.value &&
+    ['app_install', 'app_update', 'app_remove', 'remove_all'].includes(
+      state.action?.kind ?? '',
+    ),
+);
 const stateText = computed(() => {
-  const app = installed.value;
-  if (!app) return t('programs.stateNotInstalled');
-  if (desktop.value.installed_is === 'older')
-    return t('programs.stateUpdate', { version: app.version });
-  if (desktop.value.installed_is === 'same')
-    return t('programs.stateUpToDate', { version: app.version });
-  return t('programs.stateInstalled', { version: app.version });
+  if (working.value) return t('programs.stateWorking');
+  if (!installed.value) return t('programs.stateNotInstalled');
+  if (desktop.value.installed_is === 'older') return t('programs.stateUpdate');
+  if (desktop.value.installed_is === 'same') return t('programs.stateUpToDate');
+  return t('programs.stateInstalled');
+});
+const stateClass = computed(() =>
+  working.value
+    ? 'working'
+    : installed.value && desktop.value.installed_is === 'older'
+      ? 'attention'
+      : '',
+);
+const versions = computed(() => {
+  const latest = desktop.value.newest;
+  const have = installed.value?.version;
+  if (have && latest)
+    return t('programs.versions', { installed: have, latest });
+  if (have) return t('programs.versionsOnly', { installed: have });
+  return latest ? t('programs.versionsNew', { latest }) : '';
 });
 
 // The panel starts open when it needs attention. While the Engine is missing, only the Engine panel is open.
@@ -62,29 +82,18 @@ const onToggle = () => {
   <details ref="panel" class="program" :open="open" @toggle="onToggle">
     <summary>
       <h3 id="desktop-name">{{ t('programs.desktopName') }}</h3>
-      <span class="state">{{ stateText }}</span>
+      <span class="state" :class="stateClass">{{ stateText }}</span>
     </summary>
 
     <ActionStatus part="desktop" />
 
     <p>{{ t('programs.desktopAbout') }}</p>
-    <p>
-      <span v-if="installed">{{
-        t('programs.installed', { version: installed.version })
-      }}</span>
-      <span v-else>{{ t('programs.notInstalled') }}</span>
-      <span v-if="desktop.newest" class="newest">{{
-        t('programs.newest', { version: desktop.newest })
-      }}</span>
-    </p>
+    <p v-if="versions" class="versions">{{ versions }}</p>
     <p v-if="reason" class="notice">{{ reason }}</p>
     <p v-if="desktop.installed_is === 'newer'">
       {{ t('programs.desktopIsNewer') }}
     </p>
-    <p v-else-if="desktop.installed_is === 'same'">
-      {{ t('programs.upToDate') }}
-    </p>
-    <p>{{ t('programs.desktopOpen') }}</p>
+    <p class="note">{{ t('programs.desktopOpen') }}</p>
 
     <div v-if="!state.confirmingRemoveDesktop" class="actions">
       <button
@@ -105,6 +114,7 @@ const onToggle = () => {
         </button>
         <button
           type="button"
+          class="secondary"
           :disabled="blocked"
           @click="flow.askRemoveDesktop()"
         >
@@ -127,7 +137,7 @@ const onToggle = () => {
         <button type="button" @click="flow.removeDesktop()">
           {{ t('confirmRemoveDesktop.remove') }}
         </button>
-        <button type="button" @click="flow.keepDesktop()">
+        <button type="button" class="secondary" @click="flow.keepDesktop()">
           {{ t('confirmRemoveDesktop.keep') }}
         </button>
       </div>

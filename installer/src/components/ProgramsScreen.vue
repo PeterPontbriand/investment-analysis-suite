@@ -22,15 +22,49 @@ const desktopInstalled = computed(
   () => overview.value.desktop.installed !== null,
 );
 
+// The kind of the action that runs now, or an empty text when none runs.
+const runningKind = computed(() =>
+  running.value ? (state.action?.kind ?? '') : '',
+);
+const engineWorking = computed(() =>
+  ['install', 'update', 'remove', 'remove_all'].includes(runningKind.value),
+);
+const adapterWorking = computed(() =>
+  ['adapter_add', 'adapter_remove'].includes(runningKind.value),
+);
+
 // The short state in the panel's title row.
 const engineState = computed(() => {
-  const engine = installed.value;
-  if (!engine) return t('programs.stateNotInstalled');
-  if (overview.value.installed_is === 'older')
-    return t('programs.stateUpdate', { version: engine.version });
+  if (engineWorking.value) return t('programs.stateWorking');
+  if (!installed.value) return t('programs.stateNotInstalled');
+  if (overview.value.installed_is === 'older') return t('programs.stateUpdate');
   if (overview.value.installed_is === 'same')
-    return t('programs.stateUpToDate', { version: engine.version });
-  return t('programs.stateInstalled', { version: engine.version });
+    return t('programs.stateUpToDate');
+  return t('programs.stateInstalled');
+});
+const engineStateClass = computed(() =>
+  engineWorking.value
+    ? 'working'
+    : overview.value.installed_is === 'older' && installed.value
+      ? 'attention'
+      : '',
+);
+const adapterState = computed(() =>
+  adapterWorking.value
+    ? t('programs.stateWorking')
+    : installed.value?.adapter
+      ? t('programs.stateInstalled')
+      : t('programs.stateNotInstalled'),
+);
+
+// The versions line: what is installed and the latest version in the list.
+const versions = computed(() => {
+  const latest = overview.value.newest;
+  const have = installed.value?.version;
+  if (have && latest)
+    return t('programs.versions', { installed: have, latest });
+  if (have) return t('programs.versionsOnly', { installed: have });
+  return latest ? t('programs.versionsNew', { latest }) : '';
 });
 
 // A panel starts open when it needs attention.
@@ -60,8 +94,8 @@ const onToggle = () => {
 <template>
   <section aria-labelledby="programs-heading">
     <p>{{ t('programs.suiteAbout') }}</p>
-    <p v-if="flow.installerWaiting.value" class="installer-waiting">
-      {{ t('programs.installerWaiting') }}
+    <div v-if="flow.installerWaiting.value" class="banner">
+      <p>{{ t('programs.installerWaiting') }}</p>
       <button
         type="button"
         class="installer-update"
@@ -70,7 +104,7 @@ const onToggle = () => {
       >
         {{ t('programs.installerLink') }}
       </button>
-    </p>
+    </div>
     <h2 id="programs-heading">{{ t('programs.heading') }}</h2>
     <p v-if="!listed" class="notice" role="alert">
       {{ t('programs.noList') }}
@@ -87,7 +121,7 @@ const onToggle = () => {
     >
       <summary>
         <h3 id="engine-name">{{ t('programs.engineName') }}</h3>
-        <span class="state">{{ engineState }}</span>
+        <span class="state" :class="engineStateClass">{{ engineState }}</span>
       </summary>
 
       <ActionStatus part="engine" />
@@ -95,15 +129,7 @@ const onToggle = () => {
       <p>
         {{ t(installed ? 'programs.engineAbout' : 'programs.engineAboutNew') }}
       </p>
-      <p>
-        <span v-if="installed">{{
-          t('programs.installed', { version: installed.version })
-        }}</span>
-        <span v-else>{{ t('programs.notInstalled') }}</span>
-        <span v-if="overview.newest" class="newest">{{
-          t('programs.newest', { version: overview.newest })
-        }}</span>
-      </p>
+      <p v-if="versions" class="versions">{{ versions }}</p>
 
       <template v-if="!installed && listed">
         <label class="choice">
@@ -122,10 +148,7 @@ const onToggle = () => {
       </template>
 
       <template v-else-if="installed && listed">
-        <p v-if="overview.installed_is === 'same'">
-          {{ t('programs.upToDate') }}
-        </p>
-        <p v-else-if="overview.installed_is === 'newer'">
+        <p v-if="overview.installed_is === 'newer'">
           {{ t('programs.installedIsNewer') }}
         </p>
         <div v-if="!state.confirmingRemove" class="actions">
@@ -137,7 +160,12 @@ const onToggle = () => {
           >
             {{ t('programs.update') }}
           </button>
-          <button type="button" :disabled="running" @click="flow.askRemove()">
+          <button
+            type="button"
+            class="secondary"
+            :disabled="running"
+            @click="flow.askRemove()"
+          >
             {{ t('programs.remove') }}
           </button>
         </div>
@@ -168,7 +196,7 @@ const onToggle = () => {
                   : t('confirmRemove.remove')
               }}
             </button>
-            <button type="button" @click="flow.keepEngine()">
+            <button type="button" class="secondary" @click="flow.keepEngine()">
               {{ t('confirmRemove.keep') }}
             </button>
           </div>
@@ -179,20 +207,18 @@ const onToggle = () => {
       </p>
       <section
         v-if="installed && (overview.adapter_available || installed.adapter)"
-        class="part"
+        class="part adapter"
         aria-labelledby="adapter-name"
       >
-        <h4 id="adapter-name">{{ t('programs.adapterName') }}</h4>
+        <div class="part-title">
+          <h4 id="adapter-name">{{ t('programs.adapterName') }}</h4>
+          <span class="badge">{{ t('programs.adapterOptional') }}</span>
+          <span class="state" :class="{ working: adapterWorking }">{{
+            adapterState
+          }}</span>
+        </div>
         <ActionStatus part="adapter" />
         <p>{{ t('programs.adapterAbout') }}</p>
-        <p>{{ t('programs.adapterUsers') }}</p>
-        <p>
-          {{
-            installed.adapter
-              ? t('programs.adapterInstalled')
-              : t('programs.adapterNotInstalled')
-          }}
-        </p>
         <p v-if="!installed.adapter && listed && !current">
           {{ t('programs.adapterNeedsUpdate') }}
         </p>
@@ -200,6 +226,7 @@ const onToggle = () => {
           <button
             v-if="installed.adapter"
             type="button"
+            class="secondary"
             :disabled="running || state.confirmingRemove"
             @click="flow.removeAdapter()"
           >
