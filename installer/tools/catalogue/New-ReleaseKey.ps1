@@ -116,9 +116,9 @@ Write-Host "Public key: $($pair.public)"
 # 4. The password manager.
 Write-Step 'Saving the private key in your password manager'
 Set-Clipboard -Value $pair.private
-Write-Host 'The PRIVATE key is now on the clipboard. In your password manager:'
+Write-Host 'The PRIVATE key is now on the clipboard. In your password manager (KeePassXC):'
 Write-Host "  - make a new entry named: $PasswordEntry"
-Write-Host '  - paste the clipboard into its password field'
+Write-Host '  - paste the clipboard into its Password field'
 Write-Host "  - put this public key in its notes: $($pair.public)"
 Write-Host '  - save the entry'
 do {
