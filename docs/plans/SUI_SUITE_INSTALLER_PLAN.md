@@ -38,7 +38,7 @@
 - **Decision:** this repository's releases become the download page. Each release holds the suite installer for each platform and `catalogue.json`. SignPath Foundation signs the Windows suite installer (EI14). macOS stays unsigned.
 - **Scope:** the release workflow; the catalogue signing secret; a checklist for releasing a new catalogue when the Engine or an application releases; Windows signing; clean-machine checks on Windows, macOS and Linux.
 - **Branch:** `claude/project-thread-n9hmcs`.
-- **Detail:** the decisions SR1 to SR13 are in [Appendix C](#appendix-c-sui3-decisions). The release procedure is in [`RELEASING.md`](../RELEASING.md).
+- **Detail:** the decisions SR1 to SR14 are in [Appendix C](#appendix-c-sui3-decisions). The release procedure is in [`RELEASING.md`](../RELEASING.md).
 
 ## SUI.4 MCP adapter setup without a terminal
 
@@ -402,3 +402,7 @@ Unit SUI.3 of the [suite installer plan](https://github.com/PeterPontbriand/inve
 #### SR13. Branch and records
 
 - **Recommended:** branch `claude/project-thread-n9hmcs`. The first commit marks SUI.3 In progress, fills its section, and records this list as Appendix C of the plan. The public key commit comes from the project owner's key script.
+
+#### SR14. A record of where the suite installer is (for the desktop app's GUI.7e)
+
+- **Recommended:** at each start, the suite installer writes `suite-installer.json` in its own folder (`investment-analysis-suite` in the user's local application data): `{"format": 1, "version": "<its version>", "program": "<path>"}`. The path is the `.exe` on Windows, the `.app` folder on macOS and the AppImage file (`$APPIMAGE`) on Linux. A development build writes no record. The desktop app's **Open installer** button (GUI.7e, proposal D551) starts that program, and opens the download page when the record or the program is missing.

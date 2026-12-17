@@ -1,0 +1,177 @@
+name: Release
+
+# Builds and publishes a suite installer release (decision SR7 of the suite installer plan).
+#
+# - A pushed tag `v<version>` on main publishes a GitHub release, not marked as a pre-release. The tag must match the
+#   version in tauri.conf.json, Cargo.toml and package.json, and docs/releases/<version>.md must exist. The release is
+#   made as a draft, gets every file, and is published only then.
+# - Run by hand (Actions > Release > Run workflow), it builds the same files as workflow artifacts and publishes
+#   nothing: a rehearsal before a tag.
+#
+# These are release builds: they trust only the key in installer/catalogue-release-key.txt and read only the catalogue
+# on the suite's GitHub Pages site. They are unsigned until Windows signing is added (SR10).
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FILE_PREFIX: Investment-Analysis-Suite-Installer
+  APP_NAME: Investment Analysis Suite Installer
+
+jobs:
+  prepare:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        name: Compare the tag, the version files, the release text and the key
+        run: |
+          tauri=$(python3 -c "import json; print(json.load(open('installer/src-tauri/tauri.conf.json'))['version'])")
+          node=$(python3 -c "import json; print(json.load(open('installer/package.json'))['version'])")
+          cargo=$(python3 -c "import tomllib; print(tomllib.load(open('installer/src-tauri/Cargo.toml','rb'))['package']['version'])")
+          if [ "$tauri" != "$node" ] || [ "$tauri" != "$cargo" ]; then
+            echo "::error::The versions differ: tauri.conf.json $tauri, package.json $node, Cargo.toml $cargo."
+            exit 1
+          fi
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" != "v$tauri" ]; then
+            echo "::error::The tag ${{ github.ref_name }} does not match the version $tauri."
+            exit 1
+          fi
+          if [ ! -f "docs/releases/$tauri.md" ]; then
+            echo "::error::docs/releases/$tauri.md is missing. It holds the release text."
+            exit 1
+          fi
+          if [ ! -f installer/catalogue-release-key.txt ]; then
+            echo "::error::installer/catalogue-release-key.txt is missing, so a release build would trust no catalogue key."
+            exit 1
+          fi
+          echo "version=$tauri" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: Windows
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            bundles: nsis
+          - name: macOS (Apple silicon)
+            runner: macos-latest
+            target: aarch64-apple-darwin
+            platform: macos-aarch64
+            bundles: app,dmg
+          - name: macOS (Intel)
+            runner: macos-latest
+            target: x86_64-apple-darwin
+            platform: macos-x86_64
+            bundles: app,dmg
+          - name: Linux
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            bundles: appimage
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: installer/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+          cache: pnpm
+          cache-dependency-path: installer/pnpm-lock.yaml
+      - name: Add the macOS target
+        if: runner.os == 'macOS'
+        run: rustup target add ${{ matrix.target }}
+      - name: Install the Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential curl file libayatana-appindicator3-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf xdg-utils
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch the pinned uv for this target
+        run: pnpm uv:fetch --target ${{ matrix.target }}
+      - name: Build the release build
+        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked
+      - name: Give the files their release names
+        shell: bash
+        run: |
+          bundle="src-tauri/target/${{ matrix.target }}/release/bundle"
+          out="$GITHUB_WORKSPACE/release-files"
+          mkdir -p "$out"
+          one() {
+            local found=("$@")
+            if [ "${#found[@]}" -ne 1 ] || [ ! -e "${found[0]}" ]; then
+              echo "::error::Expected one file, found: ${found[*]}"
+              exit 1
+            fi
+            printf '%s' "${found[0]}"
+          }
+          case "${{ matrix.platform }}" in
+            windows-*)
+              cp "$(one "$bundle"/nsis/*-setup.exe)" "$out/$FILE_PREFIX-${{ matrix.platform }}-setup.exe"
+              ;;
+            macos-*)
+              cp "$(one "$bundle"/dmg/*.dmg)" "$out/$FILE_PREFIX-${{ matrix.platform }}.dmg"
+              tar -czf "$out/$FILE_PREFIX-${{ matrix.platform }}.app.tar.gz" -C "$bundle/macos" "$APP_NAME.app"
+              ;;
+            linux-*)
+              cp "$(one "$bundle"/appimage/*.AppImage)" "$out/$FILE_PREFIX-${{ matrix.platform }}.AppImage"
+              ;;
+          esac
+          ls -l "$out"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.platform }}
+          path: release-files/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: [prepare, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: release-files
+          merge-multiple: true
+      - name: Write SHA256SUMS
+        working-directory: release-files
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Make a draft release, attach every file, then publish it
+        run: |
+          tag="${{ github.ref_name }}"
+          gh release create "$tag" --repo "${{ github.repository }}" --draft --verify-tag \
+            --title "Investment Analysis Suite Installer $VERSION" \
+            --notes-file "docs/releases/$VERSION.md"
+          gh release upload "$tag" --repo "${{ github.repository }}" release-files/*
+          gh release edit "$tag" --repo "${{ github.repository }}" --draft=false --latest
