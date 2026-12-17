@@ -361,7 +361,22 @@ describe('the screens', () => {
     newest: '0.2.0',
     update_available: true,
     can_update_here: true,
+    update_failed: false,
   };
+
+  it('say that the installer was not updated, and offer no second update', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      suite: { ...newer, update_available: false, update_failed: true },
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(
+      'The installer was not updated. It is still version 0.1.0, and the list offers version 0.2.0.',
+    );
+    expect(wrapper.text()).not.toContain(en.installerUpdate.heading);
+    expect(wrapper.find('button.installer-update').exists()).toBe(false);
+  });
 
   it('show the installer update screen first, with no app panels', async () => {
     const bridge = new FakeBridge();

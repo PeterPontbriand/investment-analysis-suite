@@ -43,7 +43,8 @@
     "versionsNew": "Latest {latest}",
     "versionsOnly": "Installed {installed}",
     "installerLink": "Update installer",
-    "adapterOptional": "Optional"
+    "adapterOptional": "Optional",
+    "installerNotUpdated": "The installer was not updated. It is still version {current}, and the list offers version {newest}. Install the Investment Analysis Suite Installer again."
   },
   "confirmRemove": {
     "question": "Remove the Engine?",

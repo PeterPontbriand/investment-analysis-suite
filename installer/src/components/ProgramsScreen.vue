@@ -94,6 +94,14 @@ const onToggle = () => {
 <template>
   <section aria-labelledby="programs-heading">
     <p>{{ t('programs.suiteAbout') }}</p>
+    <p v-if="overview.suite.update_failed" class="notice" role="alert">
+      {{
+        t('programs.installerNotUpdated', {
+          current: overview.suite.version,
+          newest: overview.suite.newest ?? '',
+        })
+      }}
+    </p>
     <div v-if="flow.installerWaiting.value" class="banner">
       <p>{{ t('programs.installerWaiting') }}</p>
       <button

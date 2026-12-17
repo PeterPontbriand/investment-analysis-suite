@@ -22,6 +22,7 @@ export function overview(change: Partial<Overview> = {}): Overview {
       newest: '0.1.0',
       update_available: false,
       can_update_here: true,
+      update_failed: false,
     },
     problem: null,
     ...change,

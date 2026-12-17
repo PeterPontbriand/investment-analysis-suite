@@ -87,6 +87,8 @@ struct SuiteOverview {
     update_available: bool,
     /// True when this program can replace itself where it runs.
     can_update_here: bool,
+    /// True when a self-update ran before this start and this program is not the version that it should have installed.
+    update_failed: bool,
 }
 
 fn setup_for_this_computer() -> Setup {
@@ -117,6 +119,13 @@ fn read_overview(shared: &Shared) -> Overview {
     );
     // A package that a self-update left for the new program to use is not needed any more.
     let _ = std::fs::remove_dir_all(apps::self_update_folder(&setup));
+    // A self-update leaves the version it should have installed. A different running version means it failed.
+    let marker = apps::self_update_marker(&setup);
+    let expected = std::fs::read_to_string(&marker).ok();
+    let _ = std::fs::remove_file(&marker);
+    let update_failed = expected
+        .as_deref()
+        .is_some_and(|version| version.trim() != env!("CARGO_PKG_VERSION"));
     let mut overview = Overview {
         platform: setup.platform,
         runtime_folder: setup.runtime.display().to_string(),
@@ -137,6 +146,7 @@ fn read_overview(shared: &Shared) -> Overview {
             newest: None,
             update_available: false,
             can_update_here: apps::self_target(&setup, &setup.executable).is_some(),
+            update_failed,
         },
         problem: None,
     };
@@ -158,7 +168,8 @@ fn read_overview(shared: &Shared) -> Overview {
             }
             if let Some(suite) = catalogue.program(apps::SUITE) {
                 overview.suite.newest = Some(suite.version.clone());
-                overview.suite.update_available = apps::package_file(suite, setup.platform).is_ok()
+                overview.suite.update_available = !update_failed
+                    && apps::package_file(suite, setup.platform).is_ok()
                     && version::compare_versions(&suite.version, env!("CARGO_PKG_VERSION"))
                         == Some(Ordering::Greater);
             }

@@ -24,6 +24,8 @@ export type SuiteOverview = {
   update_available: boolean;
   // This copy can replace itself where it runs.
   can_update_here: boolean;
+  // A self-update ran before this start, and this copy is not the version it should have installed.
+  update_failed: boolean;
 };
 
 export type Overview = {

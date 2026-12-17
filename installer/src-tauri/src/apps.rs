@@ -668,6 +668,12 @@ pub fn self_update_folder(setup: &Setup) -> PathBuf {
     suite_folder(setup).join("self-update")
 }
 
+/// The file that a self-update leaves for the new program: the version that the update should have installed. The new
+/// program reads it at its start and deletes it.
+pub fn self_update_marker(setup: &Setup) -> PathBuf {
+    suite_folder(setup).join("self-update-expected")
+}
+
 fn detach(command: &mut Command) {
     command
         .stdin(Stdio::null())
@@ -784,6 +790,8 @@ pub fn self_update(
                 }
             }
         }
+        let marker = self_update_marker(setup);
+        fs::write(&marker, &program.version).map_err(|error| files_problem(&marker, error))?;
         reporter.step("suite-replaced", &Value::Null);
         Ok(version_result(&program.version))
     })();
@@ -1171,6 +1179,11 @@ mod tests {
             )
             .unwrap();
             assert_eq!(mac_version(&old_app).unwrap(), "9.0.0");
+            // The new program reads the version that the update should have installed.
+            assert_eq!(
+                fs::read_to_string(self_update_marker(&setup)).unwrap(),
+                "9.0.0"
+            );
         }
 
         #[test]
