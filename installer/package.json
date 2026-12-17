@@ -21,6 +21,7 @@
     "catalogue:build": "node tools/catalogue/build.ts",
     "catalogue:sign": "node tools/catalogue/sign.ts",
     "catalogue:keygen": "node tools/catalogue/keygen.ts",
+    "catalogue:check": "node tools/catalogue/check.ts",
     "tauri": "tauri"
   },
   "dependencies": {

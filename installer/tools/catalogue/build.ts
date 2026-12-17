@@ -18,9 +18,10 @@ import {
 export const ENGINE_RELEASES =
   'https://github.com/PeterPontbriand/investment-analysis-engine/releases/download';
 
-// An app that the catalogue lists besides the engine: `desktop` or `suite`, one package for one platform. The package
-// is a local file; it is listed by its `https` address when one is given, else by a `file://` address (a check
-// catalogue for a PC check).
+// An app that the catalogue lists besides the engine: `desktop` or `suite`, one package for one platform. A package
+// that is a local file is listed by its `https` address when one is given, else by a `file://` address (a check
+// catalogue for a PC check). A package with no local file but an `https` address is downloaded to take its checksum
+// (a release catalogue that lists published release files).
 export type AppEntry = {
   id: string;
   version: string;
@@ -54,10 +55,11 @@ export function parseApp(text: string): AppEntry {
     minimumEngine === undefined ||
     platform === undefined ||
     path === undefined ||
-    !(id in APP_NAMES)
+    !(id in APP_NAMES) ||
+    (path === '' && !(url ?? '').startsWith('https://'))
   )
     throw new FormatStop(
-      '--app is "<desktop|suite>|<version>|<minimum engine, may be empty>|<platform>|<file path>[|<https address>]".',
+      '--app is "<desktop|suite>|<version>|<minimum engine, may be empty>|<platform>|<file path, may be empty>[|<https address>]". An empty file path needs an https address.',
     );
   return { id, version, minimumEngine, platform, path, url: url ?? '' };
 }
@@ -128,13 +130,19 @@ export function parseChecksums(text: string): Map<string, string> {
 // Lists each app's packages as one program: the same id and version for every platform, one file for each platform.
 export function appPrograms(
   apps: AppEntry[],
-  readFile: (path: string) => Uint8Array,
+  bytesOf: (app: AppEntry) => Uint8Array,
 ): Program[] {
   const programs = new Map<string, Program>();
   for (const app of apps) {
-    const name = basename(app.path.replaceAll('\\', '/'));
+    const name = basename(
+      app.path === ''
+        ? new URL(app.url).pathname
+        : app.path.replaceAll('\\', '/'),
+    );
     if (!isSafeFileName(name))
-      throw new FormatStop(`${app.path} has the unsafe file name "${name}".`);
+      throw new FormatStop(
+        `${app.path || app.url} has the unsafe file name "${name}".`,
+      );
     const program = programs.get(app.id) ?? {
       id: app.id,
       name: APP_NAMES[app.id]!,
@@ -147,7 +155,7 @@ export function appPrograms(
     program.files.push({
       name,
       url: app.url === '' ? fileUrl(app.path) : app.url,
-      sha256: sha256(readFile(app.path)),
+      sha256: sha256(bytesOf(app)),
       platforms: [app.platform],
     });
     programs.set(app.id, program);
@@ -186,6 +194,9 @@ export async function buildCatalogue(
     url: `${base}/SHA256SUMS`,
     sha256: sha256(sumsBytes),
   });
+  const downloaded = new Map<string, Uint8Array>();
+  for (const app of options.apps)
+    if (app.path === '') downloaded.set(app.url, await download(app.url));
   const local = options.apps.some((app) => app.url === '');
   return parseCatalogue(
     catalogueText({
@@ -199,7 +210,9 @@ export async function buildCatalogue(
           version: options.engine,
           files,
         },
-        ...appPrograms(options.apps, readFile),
+        ...appPrograms(options.apps, (app) =>
+          app.path === '' ? downloaded.get(app.url)! : readFile(app.path),
+        ),
       ],
     }),
     local,

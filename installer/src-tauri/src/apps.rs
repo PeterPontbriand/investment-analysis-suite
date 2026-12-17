@@ -658,6 +658,36 @@ pub fn self_target(setup: &Setup, executable: &Path) -> Option<SelfTarget> {
     }
 }
 
+/// The record of where the suite installer is, for other apps: the desktop app's **Open installer** button reads it.
+pub fn suite_record(setup: &Setup) -> PathBuf {
+    suite_folder(setup).join("suite-installer.json")
+}
+
+/// Writes the record of where the running suite installer is: `{"format": 1, "version": ..., "program": ...}`. The
+/// program is the `.exe` on Windows, the `.app` folder on macOS and the AppImage file on Linux. A development build, or a
+/// program that runs where it cannot stay (a macOS disk image), writes no record. A record that cannot be written is no
+/// problem for the suite installer itself.
+pub fn write_suite_record(setup: &Setup, executable: &Path) {
+    let Some(target) = self_target(setup, executable) else {
+        return;
+    };
+    let program = match target {
+        SelfTarget::Windows { executable } => executable,
+        SelfTarget::Mac { app } => app,
+        SelfTarget::Linux { appimage } => appimage,
+    };
+    let record = json!({
+        "format": 1,
+        "version": env!("CARGO_PKG_VERSION"),
+        "program": program.display().to_string(),
+    });
+    let path = suite_record(setup);
+    if let Some(folder) = path.parent() {
+        let _ = fs::create_dir_all(folder);
+    }
+    let _ = fs::write(&path, format!("{record:#}\n"));
+}
+
 fn writable(folder: &Path) -> bool {
     fs::metadata(folder).is_ok_and(|metadata| !metadata.permissions().readonly())
 }
@@ -1223,6 +1253,53 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[test]
+    fn the_record_names_the_running_appimage() {
+        let folder = test_folder("record-linux");
+        let mut setup = fake_setup(&folder, System::Linux);
+        let appimage = folder.join("Suite.AppImage");
+        fs::write(&appimage, "x").unwrap();
+        setup
+            .environment
+            .insert("APPIMAGE".into(), appimage.display().to_string());
+
+        write_suite_record(&setup, Path::new("/tmp/.mount_x/usr/bin/suite"));
+
+        let record: Value =
+            serde_json::from_str(&fs::read_to_string(suite_record(&setup)).unwrap()).unwrap();
+        assert_eq!(record["format"], 1);
+        assert_eq!(record["version"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(record["program"], appimage.display().to_string());
+    }
+
+    #[test]
+    fn the_record_names_the_mac_app_folder() {
+        let folder = test_folder("record-mac");
+        let setup = fake_setup(&folder, System::MacOs);
+        let app = folder.join("Applications").join("Suite.app");
+        let executable = app.join("Contents").join("MacOS").join("suite");
+        fs::create_dir_all(executable.parent().unwrap()).unwrap();
+
+        write_suite_record(&setup, &executable);
+
+        let record: Value =
+            serde_json::from_str(&fs::read_to_string(suite_record(&setup)).unwrap()).unwrap();
+        assert_eq!(record["program"], app.display().to_string());
+    }
+
+    #[test]
+    fn a_program_on_a_disk_image_writes_no_record() {
+        let folder = test_folder("record-volume");
+        let setup = fake_setup(&folder, System::MacOs);
+
+        write_suite_record(
+            &setup,
+            Path::new("/Volumes/Suite/Suite.app/Contents/MacOS/suite"),
+        );
+
+        assert!(!suite_record(&setup).exists());
     }
 
     #[test]

@@ -4,7 +4,8 @@ The suite installer is the one program that a person downloads. It installs, upd
 
 ## How it works
 
-1. At start, it downloads the catalogue (`catalogue.json`) and its signature (`catalogue.json.sig`) from the latest suite release. It checks the Ed25519 signature of the exact bytes against the key built into the program. It refuses a catalogue whose `sequence` is lower than the highest one it already accepted.
+1. At start, it downloads the catalogue (`catalogue.json`) and its signature (`catalogue.json.sig`) from the suite's GitHub Pages site (`https://peterpontbriand.github.io/investment-analysis-suite/`). It checks the Ed25519 signature of the exact bytes against the key built into the program. It refuses a catalogue whose `sequence` is lower than the highest one it already accepted with the same key. Each key has its own record, so a test catalogue never blocks a real one.
+   It also writes `suite-installer.json` in its own folder: `{"format": 1, "version": ..., "program": ...}`, where the program is the `.exe` on Windows, the `.app` folder on macOS and the AppImage on Linux. The Desktop app reads it to open the suite installer. A development build, or a Mac build that runs from the disk image, writes no record.
 2. It reads `current.json` in the Engine's runtime folder to show the installed version. This needs no script and no network.
 3. For an action, it downloads every Engine file that the catalogue lists into a new temporary folder and checks each one against the catalogue's SHA-256. Then it runs the downloaded `install_engine.py` with the bundled `uv`, and shows each step that the script reports. The script checks the files again against the release's `SHA256SUMS`.
 4. Each action writes its full output to a log file in the suite installer's own folder (`investment-analysis-suite/logs` in the user's local application data). The newest 10 files stay.
@@ -50,10 +51,12 @@ cargo test -- --ignored a_real --nocapture
 
 A build with the `test-catalogue` feature is a check build. It trusts only the key of the [test catalogue](test-catalogue/README.md), whose private key is public. It reads the catalogue at `IAS_CATALOGUE_URL` when that variable is set (an HTTPS address or a local file). It also accepts `file://` addresses for package files, else the address it was built with in `IAS_TEST_CATALOGUE_URL`. It also accepts `IAS_UV` in place of the bundled `uv`. The Package workflow makes check builds for Windows, macOS and Linux on each push to a branch that changes this folder.
 
-A build without the feature trusts no key yet, so it reads no catalogue. The real key comes with the release workflow (SUI.3).
+A build without the feature is a release build. It trusts the key in `catalogue-release-key.txt` (read by `src-tauri/build.rs`), and only the catalogue on the GitHub Pages site. Without that file it trusts no key and reads no catalogue. [`RELEASING.md`](../docs/RELEASING.md) describes the release and the catalogue changes.
 
 ## Catalogue tools
 
-- `pnpm catalogue:build --engine <version> --sequence <n> --out <file> [--app "<id>|<version>|<minimum engine>|<platform>|<file>[|<https address>]"]...`: makes a catalogue for an Engine release. It checks every file against the release's `SHA256SUMS`. Each `--app` lists one package of the `desktop` or `suite` app from a local file, by its HTTPS address when one is given, else by a `file://` address that only a check build reads.
+- `pnpm catalogue:build --engine <version> --sequence <n> --out <file> [--app "<id>|<version>|<minimum engine>|<platform>|<file>[|<https address>]"]...`: makes a catalogue for an Engine release. It checks every file against the release's `SHA256SUMS`. Each `--app` lists one package of the `desktop` or `suite` app from a local file, by its HTTPS address when one is given, else by a `file://` address that only a check build reads. With an empty file and an HTTPS address, it downloads the published file to take its checksum.
 - `pnpm catalogue:sign <catalogue.json> <private key file> [--check-catalogue]`: writes `<catalogue.json>.sig`. Only with `--check-catalogue` does it accept `file://` addresses.
-- `pnpm catalogue:keygen <private key file>`: makes a new key pair and prints the public key.
+- `pnpm catalogue:keygen <private key file>`: makes a new key pair and prints the public key. With `--json` instead of a file, it prints both keys on one line and writes no file.
+- `pnpm catalogue:check <catalogue.json or https address> [--newer-than <older catalogue.json>] [--key <public key file>]`: downloads every listed file and compares its checksum. With `--newer-than`, the sequence must be higher; with `--key`, it also checks `<catalogue>.sig`.
+- `tools/catalogue/New-ReleaseKey.ps1`: makes the real key once, on the project owner's PC. It stores the private key in the password manager and as the secret of the `catalogue` environment, and commits the public key as `catalogue-release-key.txt`.

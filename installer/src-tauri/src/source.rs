@@ -1,6 +1,6 @@
 //! Where the catalogue comes from, and getting it.
 //!
-//! A release build reads the catalogue of the latest suite release. A check build (the `test-catalogue` feature) reads
+//! A release build reads the catalogue on the suite's GitHub Pages site. A check build (the `test-catalogue` feature) reads
 //! `IAS_CATALOGUE_URL`, or else the address it was built with in `IAS_TEST_CATALOGUE_URL`; such an address may also be
 //! a local file.
 
@@ -12,8 +12,10 @@ use crate::download::{CATALOGUE_MAX_BYTES, Fetcher};
 use crate::places::Environment;
 use crate::problem::{self, Problem};
 
-/// The catalogue of the latest suite release. GitHub's "latest" skips releases marked as pre-releases.
-pub const RELEASE_CATALOGUE_URL: &str = "https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/catalogue.json";
+/// The real catalogue, on the suite's GitHub Pages site. A Pages deploy replaces the catalogue and its signature
+/// together, so the two never disagree.
+pub const RELEASE_CATALOGUE_URL: &str =
+    "https://peterpontbriand.github.io/investment-analysis-suite/catalogue.json";
 
 /// The address of the catalogue for this build.
 pub fn catalogue_address(environment: &Environment) -> String {
@@ -55,11 +57,12 @@ fn read(
     bytes
 }
 
-/// Downloads the catalogue and its signature, checks both and the sequence, and reads the catalogue.
+/// Downloads the catalogue and its signature, checks both and the sequence, and reads the catalogue. The sequence is
+/// kept in `suite_folder`, in a file for the trusted key.
 pub fn fetch_catalogue(
     fetcher: &dyn Fetcher,
     address: &str,
-    sequence_store: &Path,
+    suite_folder: &Path,
     scratch: &Path,
 ) -> Result<Catalogue, Problem> {
     let key = catalogue::trusted_key().ok_or_else(|| {
@@ -81,7 +84,12 @@ pub fn fetch_catalogue(
         scratch,
         "catalogue.json.sig",
     )?;
-    catalogue::open(&bytes, &signature, Some(key), sequence_store)
+    catalogue::open(
+        &bytes,
+        &signature,
+        Some(key),
+        &catalogue::sequence_store(suite_folder, key),
+    )
 }
 
 #[cfg(test)]
@@ -89,7 +97,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_release_build_reads_the_latest_suite_release() {
+    fn a_release_build_reads_the_pages_catalogue() {
         let environment: Environment = [(
             "IAS_CATALOGUE_URL".to_string(),
             "/tmp/elsewhere.json".to_string(),

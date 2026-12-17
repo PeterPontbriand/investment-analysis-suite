@@ -14,6 +14,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::problem::{self, Problem};
 use crate::version::is_version;
@@ -38,9 +39,9 @@ pub const PLATFORMS: [&str; 6] = [
 /// check builds (the `test-catalogue` feature) and tests trust it.
 pub const TEST_PUBLIC_KEY: &str = "fuelxS9PqNZydtEbkqi6srM7xGge8biSjtmFRnACEqs=";
 
-/// The public key that signs real catalogues. It is set with the release workflow; until then a build without the
-/// `test-catalogue` feature trusts no key and reads no catalogue.
-pub const RELEASE_PUBLIC_KEY: Option<&str> = None;
+/// The public key that signs real catalogues, from `installer/catalogue-release-key.txt` (see `build.rs`). Without that
+/// file, a build without the `test-catalogue` feature trusts no key and reads no catalogue.
+pub const RELEASE_PUBLIC_KEY: Option<&str> = option_env!("IAS_RELEASE_PUBLIC_KEY");
 
 /// The key this build trusts.
 pub fn trusted_key() -> Option<&'static str> {
@@ -246,6 +247,17 @@ pub fn parse(bytes: &[u8]) -> Result<Catalogue, Problem> {
 }
 
 /// Accepts `sequence` when it is not lower than the highest sequence stored in `store`, and stores it.
+/// The file in `folder` that keeps the highest sequence accepted with `key`. Each key has its own file, so that a
+/// catalogue signed with the test key never blocks a real one.
+pub fn sequence_store(folder: &Path, key: &str) -> std::path::PathBuf {
+    let digest = Sha256::digest(key.trim().as_bytes());
+    let hex: String = digest[..8]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    folder.join(format!("catalogue-sequence-{hex}"))
+}
+
 pub fn accept_sequence(store: &Path, sequence: u64) -> Result<(), Problem> {
     let highest = match fs::read_to_string(store) {
         Ok(text) => text.trim().parse::<u64>().unwrap_or(0),
@@ -307,6 +319,31 @@ pub fn open(
 pub mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
+
+    #[test]
+    fn each_key_keeps_its_own_sequence() {
+        let folder = test_folder("sequence-per-key");
+        let test_store = sequence_store(&folder, TEST_PUBLIC_KEY);
+        let (_, other_key) = key_pair();
+        let other_store = sequence_store(&folder, &other_key);
+        assert_ne!(test_store, other_store);
+        assert_eq!(
+            test_store,
+            sequence_store(&folder, &format!("{TEST_PUBLIC_KEY}\n"))
+        );
+        accept_sequence(&test_store, 5).unwrap();
+        accept_sequence(&other_store, 1).unwrap();
+        assert!(accept_sequence(&test_store, 4).is_err());
+    }
+
+    #[test]
+    fn a_release_key_is_one_ed25519_public_key() {
+        if let Some(key) = RELEASE_PUBLIC_KEY {
+            assert_eq!(STANDARD.decode(key).unwrap().len(), 32);
+            VerifyingKey::from_bytes(&STANDARD.decode(key).unwrap().try_into().unwrap()).unwrap();
+            assert_ne!(key, TEST_PUBLIC_KEY);
+        }
+    }
 
     pub fn test_folder(name: &str) -> std::path::PathBuf {
         let folder = std::env::temp_dir().join(format!("ias-test-{name}-{}", std::process::id()));
