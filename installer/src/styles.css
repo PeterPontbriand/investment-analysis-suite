@@ -291,8 +291,9 @@ summary .state.working,
 }
 
 .part.adapter {
-  border-inline-start: 3px dashed var(--line);
-  padding-inline-start: 0.75rem;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
 }
 
 .part-title {
