@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 
 $Repo = 'PeterPontbriand/investment-analysis-suite'
 $Owner = 'PeterPontbriand'
-$Branch = 'claude/project-thread-n9hmcs'
+$Branch = 'feat/sui-3-release'
 $EnvironmentName = 'catalogue'
 $SecretName = 'CATALOGUE_SIGNING_KEY'
 $KeyFile = 'installer/catalogue-release-key.txt'
