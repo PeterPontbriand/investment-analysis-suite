@@ -163,7 +163,7 @@
   },
   "installerUpdate": {
     "heading": "A new version of the installer is available",
-    "text": "You use version {current} of the installer. The newest version is {newest}. Update the installer first. Then it installs and updates the Suite's apps correctly. After the update, the installer closes and the new version opens.",
+    "text": "You are using version {current} of the installer. Version {newest} is now available. Please update the installer first, so that it can install and update the Suite's apps correctly. After the update, the installer closes and the new version opens automatically.",
     "cannot": "This copy of the installer cannot update itself where it runs. Use the installed Investment Analysis Suite Installer. On a Mac, copy it to your Applications folder first.",
     "update": "Update now",
     "later": "Later"
