@@ -8,6 +8,10 @@ import {
   parseOptions,
   sha256,
 } from '../../tools/catalogue/build.ts';
+import {
+  checkCatalogue,
+  parseCheckOptions,
+} from '../../tools/catalogue/check.ts';
 import { FormatStop, parseCatalogue } from '../../tools/catalogue/format.ts';
 import {
   newKeyPair,
@@ -165,7 +169,7 @@ describe('the catalogue tools', () => {
         'desktop|0.1.0|0.2.0a14|macos-aarch64|/tmp/app.tar.gz|https://example.test/app.tar.gz',
       ),
     ];
-    const programs = appPrograms(apps, (path) => text(path));
+    const programs = appPrograms(apps, (app) => text(app.path));
 
     expect(programs).toHaveLength(1);
     const desktop = programs[0]!;
@@ -213,5 +217,139 @@ describe('the catalogue tools', () => {
 
     expect(() => parseCatalogue(catalogue)).toThrow(FormatStop);
     expect(parseCatalogue(catalogue, true).programs).toHaveLength(1);
+  });
+});
+
+describe('the catalogue check', () => {
+  const file = (name: string, body: string) => ({
+    name,
+    url: `https://example.test/${name}`,
+    sha256: sha256(text(body)),
+  });
+  const catalogueOf = (sequence: number, body = 'wheel') =>
+    `${JSON.stringify(
+      {
+        format: 1,
+        sequence,
+        published: '2026-12-17T00:00:00Z',
+        programs: [
+          {
+            id: 'engine',
+            name: 'Investment Analysis Engine',
+            version: '0.2.0a14',
+            files: [file('a.whl', body)],
+          },
+        ],
+      },
+      null,
+      2,
+    )}\n`;
+  const files: Record<string, string> = {
+    'https://example.test/a.whl': 'wheel',
+  };
+
+  it('passes a catalogue whose files match, with a higher sequence and a good signature', async () => {
+    const pair = newKeyPair();
+    const bytes = text(catalogueOf(3));
+    const signature = signatureText(bytes, privateKeyFrom(pair.privateBase64));
+    const read = (source: string) =>
+      Promise.resolve(
+        source === 'https://pages.test/catalogue.json'
+          ? bytes
+          : source === 'https://pages.test/catalogue.json.sig'
+            ? text(signature)
+            : text(files[source]!),
+      );
+    const local: Record<string, string> = {
+      'old.json': catalogueOf(2),
+      'key.txt': pair.publicBase64,
+    };
+    const { problems } = await checkCatalogue(
+      parseCheckOptions([
+        'https://pages.test/catalogue.json',
+        '--newer-than',
+        'old.json',
+        '--key',
+        'key.txt',
+      ]),
+      read,
+      (path) => (path in local ? text(local[path]!) : undefined),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it('names a wrong checksum, a sequence that does not grow and a wrong signature', async () => {
+    const other = newKeyPair();
+    const bytes = text(catalogueOf(2, 'old wheel'));
+    const read = (source: string) =>
+      Promise.resolve(
+        source === 'new.json'
+          ? bytes
+          : source === 'new.json.sig'
+            ? text(signatureText(bytes, privateKeyFrom(other.privateBase64)))
+            : text(files[source]!),
+      );
+    const local: Record<string, string> = {
+      'old.json': catalogueOf(2),
+      'key.txt': newKeyPair().publicBase64,
+    };
+    const { problems } = await checkCatalogue(
+      parseCheckOptions([
+        'new.json',
+        '--newer-than',
+        'old.json',
+        '--key',
+        'key.txt',
+      ]),
+      read,
+      (path) => (path in local ? text(local[path]!) : undefined),
+    );
+    expect(problems).toHaveLength(3);
+  });
+
+  it('treats a missing older catalogue as the first one', async () => {
+    const { problems } = await checkCatalogue(
+      parseCheckOptions(['new.json', '--newer-than', 'missing.json']),
+      (source) =>
+        Promise.resolve(
+          source === 'new.json' ? text(catalogueOf(1)) : text(files[source]!),
+        ),
+      () => undefined,
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it('lists an app package from its https address alone', async () => {
+    const catalogue = await buildCatalogue(
+      parseOptions(
+        [
+          '--engine',
+          '0.2.0a14',
+          '--sequence',
+          '2',
+          '--out',
+          'x.json',
+          '--app',
+          'suite|0.1.0||linux-x86_64||https://example.test/v0.1.0/Suite-linux-x86_64.AppImage',
+        ],
+        new Date('2026-12-17T00:00:00Z'),
+      ),
+      (url) => {
+        if (url.endsWith('/SHA256SUMS'))
+          return Promise.resolve(
+            text(`${sha256(text('script'))}  install_engine.py\n`),
+          );
+        if (url.endsWith('/install_engine.py'))
+          return Promise.resolve(text('script'));
+        return Promise.resolve(text('appimage'));
+      },
+      () => {
+        throw new Error('no local file is read');
+      },
+    );
+    const suite = catalogue.programs.find((program) => program.id === 'suite')!;
+    expect(suite.files[0]!.name).toBe('Suite-linux-x86_64.AppImage');
+    expect(suite.files[0]!.sha256).toBe(sha256(text('appimage')));
+    expect(() => parseApp('suite|0.1.0||linux-x86_64|')).toThrow(FormatStop);
   });
 });

@@ -1,0 +1,227 @@
+name: Catalogue
+
+# The real catalogue and the download page (decisions SR1 to SR3 and SR9 of the suite installer plan).
+#
+# - In a pull request, and on a push to another branch: checks `catalogue/catalogue.json` (format, a higher sequence than on main, every file's
+#   checksum). When the catalogue changed, a test-signed copy of it also runs the real engine install on Ubuntu,
+#   Windows and macOS.
+# - On main: signs the exact bytes of the catalogue with the secret CATALOGUE_SIGNING_KEY of the environment
+#   `catalogue`, checks the signature with the public key in `installer/catalogue-release-key.txt`, and publishes the
+#   catalogue, its signature and the download page (`site/`) on GitHub Pages in one deploy. Then it downloads the
+#   published catalogue and checks it again.
+
+on:
+  pull_request:
+    paths:
+      - 'catalogue/**'
+      - 'site/**'
+      - 'installer/tools/catalogue/**'
+      - '.github/workflows/catalogue.yaml'
+  push:
+    paths:
+      - 'catalogue/**'
+      - 'site/**'
+      - 'installer/catalogue-release-key.txt'
+      - 'installer/tools/catalogue/**'
+      - '.github/workflows/catalogue.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalogue-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PAGES_CATALOGUE_URL: https://peterpontbriand.github.io/investment-analysis-suite/catalogue.json
+
+jobs:
+  check:
+    name: Check the catalogue
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: installer/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+          cache: pnpm
+          cache-dependency-path: installer/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Compare with the catalogue on main
+        id: compare
+        run: |
+          older="$RUNNER_TEMP/main-catalogue.json"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="origin/${{ github.base_ref }}"
+          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            base="HEAD~1"
+          else
+            base="origin/main"
+          fi
+          if git show "$base:catalogue/catalogue.json" > "$older" 2>/dev/null; then
+            if cmp -s "$older" ../catalogue/catalogue.json; then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              rm "$older"
+            else
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            rm -f "$older"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the format, the sequence and every file
+        run: pnpm -s catalogue:check ../catalogue/catalogue.json --newer-than "$RUNNER_TEMP/main-catalogue.json"
+
+  install:
+    name: Real install (${{ matrix.name }})
+    needs: check
+    if: github.event_name == 'pull_request' && needs.check.outputs.changed == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu
+            runner: ubuntu-latest
+          - name: Windows
+            runner: windows-latest
+          - name: macOS
+            runner: macos-latest
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: installer/src-tauri
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: installer/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+          cache: pnpm
+          cache-dependency-path: installer/pnpm-lock.yaml
+      - name: Install the Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential curl file libayatana-appindicator3-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch the pinned uv
+        run: pnpm uv:fetch
+      - name: Build the screens
+        run: pnpm build
+      - name: Sign a copy of the catalogue with the test key
+        shell: bash
+        run: |
+          cp ../catalogue/catalogue.json test-catalogue/catalogue.json
+          pnpm -s catalogue:sign test-catalogue/catalogue.json test-catalogue/test-signing-key.txt
+      - name: Install, update and remove the real Engine with this catalogue
+        working-directory: installer/src-tauri
+        run: cargo test --locked -- --ignored a_real --nocapture
+
+  publish:
+    name: Sign and build the site
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: catalogue
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: installer/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+          cache: pnpm
+          cache-dependency-path: installer/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Sign the catalogue and check it with the public key in the code
+        env:
+          SIGNING_KEY: ${{ secrets.CATALOGUE_SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::The environment 'catalogue' has no secret CATALOGUE_SIGNING_KEY."
+            exit 1
+          fi
+          if [ ! -f catalogue-release-key.txt ]; then
+            echo "::error::installer/catalogue-release-key.txt is missing, so no release build trusts a key."
+            exit 1
+          fi
+          site="$GITHUB_WORKSPACE/_site"
+          mkdir -p "$site"
+          cp -R ../site/. "$site/"
+          cp ../catalogue/catalogue.json "$site/catalogue.json"
+          key="$RUNNER_TEMP/signing-key"
+          (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$key")
+          pnpm -s catalogue:sign "$site/catalogue.json" "$key"
+          rm -f "$key"
+          pnpm -s catalogue:check "$site/catalogue.json" --key catalogue-release-key.txt
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Publish on GitHub Pages
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  verify:
+    name: Check the published catalogue
+    needs: deploy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: installer/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+          cache: pnpm
+          cache-dependency-path: installer/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Wait until Pages serves this catalogue, then check its signature and files
+        run: |
+          # GitHub Pages can serve the old file for up to 10 minutes after a deploy.
+          for attempt in $(seq 1 15); do
+            if curl -fsS -H 'Cache-Control: no-cache' "$PAGES_CATALOGUE_URL?attempt=$attempt" -o "$RUNNER_TEMP/published.json" \
+              && cmp -s "$RUNNER_TEMP/published.json" ../catalogue/catalogue.json \
+              && pnpm -s catalogue:check "$PAGES_CATALOGUE_URL" --key catalogue-release-key.txt; then
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "::error::Pages did not serve this commit's catalogue within 15 minutes."
+          exit 1

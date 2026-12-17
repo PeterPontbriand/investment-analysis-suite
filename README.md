@@ -9,7 +9,7 @@ The applications:
 - [Investment Analysis Assistant](https://github.com/PeterPontbriand/investment-analysis-assistant): planning for a local assistant that answers plain-English questions from the Engine's evidence.
 - [Investment Analysis Portfolio](docs/PRODUCT_BOUNDARIES.md#investment-analysis-portfolio): a planned application for holdings, valuation, performance tracking and rebalancing toward investor targets. Its repository is not yet created.
 
-Start with the [documentation index](docs/README.md).
+Download the suite installer from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/). Start with the [documentation index](docs/README.md). Releases follow [`RELEASING.md`](docs/RELEASING.md).
 
 ## License
 

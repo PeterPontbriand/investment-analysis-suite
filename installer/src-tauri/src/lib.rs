@@ -114,9 +114,10 @@ fn read_overview(shared: &Shared) -> Overview {
     let fetched = source::fetch_catalogue(
         setup.fetcher.as_ref(),
         &address,
-        &suite.join("catalogue-sequence"),
+        &suite,
         &suite.join("download"),
     );
+    apps::write_suite_record(&setup, &setup.executable);
     // A package that a self-update left for the new program to use is not needed any more.
     let _ = std::fs::remove_dir_all(apps::self_update_folder(&setup));
     // A self-update leaves the version it should have installed. A different running version means it failed.
