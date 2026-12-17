@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- |
 | SUI.1 | [Engine and adapter install](#sui1-engine-and-adapter-install) | Complete | 2026-12-16 |
 | SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Complete | 2026-12-17 |
-| SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | Next | |
+| SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Planned | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
 
@@ -37,8 +37,8 @@
 - **Problem:** a person needs one download page, and Windows warns about an unsigned program.
 - **Decision:** this repository's releases become the download page. Each release holds the suite installer for each platform and `catalogue.json`. SignPath Foundation signs the Windows suite installer (EI14). macOS stays unsigned.
 - **Scope:** the release workflow; the catalogue signing secret; a checklist for releasing a new catalogue when the Engine or an application releases; Windows signing; clean-machine checks on Windows, macOS and Linux.
-- **Branch:** to be set.
-- **Detail:** ⚠ no slice plan yet.
+- **Branch:** `claude/project-thread-n9hmcs`.
+- **Detail:** the decisions SR1 to SR13 are in [Appendix C](#appendix-c-sui3-decisions). The release procedure is in [`RELEASING.md`](../RELEASING.md).
 
 ## SUI.4 MCP adapter setup without a terminal
 
@@ -309,3 +309,96 @@ The project owner changed these on 2026-12-16 while checking the build. They ame
 
 - **Text pass.** The project owner approved a rewrite of every installer screen text and a layout pass on 2026-12-16. Buttons use sentence case and start with a verb. The apps screen shows a banner, not a link, when a newer installer exists and the person chose **Later**; the banner has one button, **Update installer**. The MCP Adapter shows as a nested card inside the Engine panel with an "Optional" badge. Each row shows its status next to its name.
 - **Engine service.** The engine service belongs to the Engine, not to one app. The remove confirmation for the Desktop app no longer says that removing it stops the service, because that detail is of little use to the person and will change. The desktop issue [#112](https://github.com/PeterPontbriand/investment-analysis-desktop/issues/112) removes the Windows uninstaller's stop and the desktop's start at login at first connection.
+
+## Appendix C: SUI.3 decisions
+
+Proposed on 2026-12-17; awaiting the project owner's approval. The list is recorded word for word.
+
+Unit SUI.3 of the [suite installer plan](https://github.com/PeterPontbriand/investment-analysis-suite/blob/main/docs/plans/SUI_SUITE_INSTALLER_PLAN.md#sui3-release-signing-and-clean-machine-checks). The approved rules EI1 to EI18, SI1 to SI16 and SU1 to SU15 stay as they are, except where an item below says "amends". Facts checked on 2026-12-17 against suite `main` (772ef53), desktop `main` (9053863) and engine release `v0.2.0a14`.
+
+**Facts that shape this list.**
+- The desktop app has no GitHub release and no release workflow. GUI.7e ("Use an installed engine") is not built. The desktop app installs its own engine until GUI.7e.
+- SignPath Foundation signs only a project that is "already released in the form that should be signed". Every signing needs a manual approval in SignPath. The project's home and download pages must show a "Code signing policy" with the team roles. All team members need two-factor sign-in on GitHub and SignPath. ([terms](https://signpath.org/terms))
+- The suite installer keeps the highest accepted catalogue `sequence` in one file, whatever key signed it. The project owner's PC already accepted test catalogues with sequence 2. A real catalogue that starts at 1 would be refused there. (Found while preparing this list.)
+- The release build trusts no key yet (`RELEASE_PUBLIC_KEY = None`).
+
+### A. The catalogue
+
+#### SR1. Where the real catalogue is published (Owner's call: amends SI12)
+
+- **Recommended:** on this repository's GitHub Pages site: `https://peterpontbriand.github.io/investment-analysis-suite/catalogue.json` and `catalogue.json.sig`. A Pages deploy replaces the whole site at once, so the catalogue and its signature never disagree. A catalogue change needs no new suite release. GitHub Pages is free for a public repository. Pages can serve a file up to 10 minutes old after a change.
+- **Alternative (SI12 as approved):** `releases/latest/download/catalogue.json`. Then every catalogue change needs a full new GitHub release that also carries copies of the suite installer files, and a suite release must make its own catalogue in the workflow.
+- Release builds read only this address. Check builds keep `IAS_CATALOGUE_URL` and the test catalogue.
+
+#### SR2. The catalogue in the repository
+
+- **Recommended:** the catalogue lives unsigned in `catalogue/catalogue.json`. It changes only through a pull request, so every change is reviewed and kept in the history. `pnpm catalogue:build` makes it; for apps it takes `https` addresses of published release files and downloads them to compute each checksum.
+- A pull request that changes it runs a check: the format is valid, the `sequence` is higher than on `main`, every file downloads and matches its checksum, and the real engine install (SI15) passes on Ubuntu, Windows and macOS with a test-signed copy of it.
+
+#### SR3. Who signs, and when
+
+- **Recommended:** a workflow "Publish catalogue" signs and deploys. It runs on a push to `main` that changes `catalogue/` or `site/`, and by hand. It runs in a GitHub environment `catalogue` that holds the secret `CATALOGUE_SIGNING_KEY` and accepts only the `main` branch. It signs the exact bytes of `catalogue/catalogue.json`, checks the signature with the public key in the code, and refuses to deploy when they differ. Merging the pull request is the approval; there is no second click.
+- **Alternative:** the environment also needs the project owner's approval click for each deploy.
+
+#### SR4. The signing key
+
+- **Recommended:** one Ed25519 key pair, made tonight on the project owner's PC by a script in the SUI.3 branch (`installer/tools/catalogue/New-ReleaseKey.ps1`). The script also makes the `catalogue` environment and turns on GitHub Pages (source: GitHub Actions), so no other setting is needed later. The private key is never written to a file. It goes to the password manager (through the clipboard) and to the environment secret. The script commits the public key as `installer/catalogue-release-key.txt` and pushes it to the branch. The release build reads that file; a build without it trusts no key, as today.
+- If the private key is lost, the password manager copy restores it. If both are lost or the key leaks, installed suite installers cannot accept a new key, and each person must download the suite installer again.
+- **Alternative:** a second, offline backup key that the code also trusts. It allows a key change by self-update, but adds a second secret to keep and more code.
+
+#### SR5. The sequence for each key
+
+- **Recommended:** the suite installer keeps the highest sequence in a separate file for each trusted key (`catalogue-sequence-<first 16 hex digits of the key's SHA-256>`). Test catalogues then never block real ones. The real catalogue starts at sequence 1. The old `catalogue-sequence` file is no longer read.
+
+### B. The suite installer release
+
+#### SR6. What the first public release holds
+
+- **Recommended:** suite installer `0.1.0` with a catalogue that lists the engine `0.2.0a14` (with the MCP adapter) and the suite installer itself. The desktop app is not listed yet; its row shows "The Desktop app is not available for this computer yet." A catalogue-only change adds the desktop app after its first release with GUI.7e.
+- The release text says that the engine is a pre-release.
+
+#### SR7. How a suite installer release is made
+
+- **Recommended:** the project owner pushes a tag `v<version>` on `main`. A workflow "Release" checks that the tag matches the version in `tauri.conf.json`, `Cargo.toml` and `package.json`, and that the release key file exists. It builds release builds on four targets and publishes one GitHub release, not marked as pre-release, with fixed file names:
+  - `Investment-Analysis-Suite-Installer-windows-x86_64-setup.exe`
+  - `Investment-Analysis-Suite-Installer-macos-aarch64.dmg` and `...-macos-x86_64.dmg` (for people)
+  - `Investment-Analysis-Suite-Installer-macos-aarch64.app.tar.gz` and `...-macos-x86_64.app.tar.gz` (for self-update)
+  - `Investment-Analysis-Suite-Installer-linux-x86_64.AppImage`
+  - `SHA256SUMS`
+- The release text comes from `docs/releases/<version>.md`, which must exist. The workflow first makes a draft, uploads every file, then publishes it, so nobody sees a half-filled release.
+- After the release, a catalogue pull request lists the new version, so installed suite installers update themselves (SU8).
+- The Windows setup program is stored as a workflow artifact before it is attached. SignPath needs that, so its signing step can be added later without a new layout.
+
+#### SR8. macOS
+
+- **Recommended:** unsigned, as today, with Tauri's ad-hoc signature (`signingIdentity: "-"`) so that Apple silicon Macs offer **Open Anyway** instead of "damaged". The download page tells the person how to open it once.
+
+#### SR9. The download page
+
+- **Recommended:** one plain page on the same Pages site (`index.html`, no scripts, no tracking, no outside fonts): what the suite is, four download buttons that point to `releases/latest/download/<fixed name>`, what each system shows the first time (Windows SmartScreen until signing, macOS **Open Anyway**, Linux "make it executable"), and links to the source and the releases. It follows the interface text rules. The suite README links to it.
+
+### C. Signing
+
+#### SR10. Windows signing order (EI14)
+
+- **Recommended:** the first release `0.1.0` is unsigned, because SignPath Foundation signs only a project that is already released. After it, the project owner applies to SignPath Foundation for the suite installer and the desktop app (EI14). A new suite issue "Sign the Windows suite installer with SignPath Foundation" holds the steps and the conditions. The signing step in the release workflow is its own later change, after SignPath accepts the project.
+- The page and README get the "Code signing policy" section when signing starts, not before, so they never claim a signature that does not exist.
+- **Risk to know:** SignPath's terms ask for "no proprietary code" in the project. The suite installer is Apache-2.0, but a later paid app could reach people through it. If SignPath asks, this is decided then.
+
+### D. Checks and procedure
+
+#### SR11. Clean-machine checks
+
+- **Recommended:**
+  - **Windows:** the project owner checks the published `0.1.0` in Windows Sandbox (Windows 11 Pro, free), or in a new local Windows user account if the PC has Windows Home. A short check list comes with the release.
+  - **macOS:** the check joins the pending Mac checks issue (desktop #85), run in a new macOS user account.
+  - **Linux:** the real engine install in CI (SI15) covers the install code on Ubuntu. A check by a person on a clean Linux machine waits for a Linux tester and is recorded in the plan as open.
+- After each catalogue deploy, a job downloads the published catalogue, checks the signature with the release key and checks every listed file.
+
+#### SR12. The release procedure
+
+- **Recommended:** `docs/RELEASING.md` in this repository: the steps for a suite installer release, for a catalogue change after an engine or desktop release, and what to do if the key is lost. Threads prepare the branch; the project owner merges and pushes tags, from one ordered step list in the project chat.
+
+#### SR13. Branch and records
+
+- **Recommended:** branch `claude/project-thread-n9hmcs`. The first commit marks SUI.3 In progress, fills its section, and records this list as Appendix C of the plan. The public key commit comes from the project owner's key script.
