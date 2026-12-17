@@ -392,7 +392,7 @@ Unit SUI.3 of the [suite installer plan](https://github.com/PeterPontbriand/inve
 - **Recommended:**
   - **Windows:** the project owner checks the published `0.1.0` in Windows Sandbox (Windows 11 Pro, free), or in a new local Windows user account if the PC has Windows Home. A short check list comes with the release.
   - **macOS:** the check joins the pending Mac checks issue (desktop #85), run in a new macOS user account.
-  - **Linux:** the real engine install in CI (SI15) covers the install code on Ubuntu. A check by a person on a clean Linux machine waits for a Linux tester and is recorded in the plan as open.
+  - **Linux:** the real engine install in CI (SI15) covers the install code on Ubuntu. The project owner checks the released AppImage before 1.0.0 (ruling of 2026-12-17) in a virtual machine with a current Ubuntu Desktop LTS (VirtualBox, free; Hyper-V on Windows Pro), restored to a "clean" snapshot before each check. A Docker container is not used: it has no desktop session, no service manager for the start at login, and no FUSE for the AppImage. Old hardware assembled into a Linux PC is the fallback if the virtual machine's graphics fail.
 - After each catalogue deploy, a job downloads the published catalogue, checks the signature with the release key and checks every listed file.
 
 #### SR12. The release procedure
