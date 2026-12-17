@@ -367,7 +367,7 @@ describe('the screens', () => {
     const { wrapper } = await render(bridge);
 
     expect(wrapper.text()).toContain(en.installerUpdate.heading);
-    expect(wrapper.text()).toContain('You use version 0.1.0 of the installer.');
+    expect(wrapper.text()).toContain('You are using version 0.1.0 of the installer.');
     expect(wrapper.findAll('details.program')).toHaveLength(0);
     expect(buttonTexts(wrapper)).toEqual([
       en.installerUpdate.update,
