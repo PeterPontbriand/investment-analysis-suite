@@ -383,7 +383,7 @@ Unit SUI.3 of the [suite installer plan](https://github.com/PeterPontbriand/inve
 
 - **Recommended:** the first release `0.1.0` is unsigned, because SignPath Foundation signs only a project that is already released. After it, the project owner applies to SignPath Foundation for the suite installer and the desktop app (EI14). A new suite issue "Sign the Windows suite installer with SignPath Foundation" holds the steps and the conditions. The signing step in the release workflow is its own later change, after SignPath accepts the project.
 - The page and README get the "Code signing policy" section when signing starts, not before, so they never claim a signature that does not exist.
-- **Risk to know:** SignPath's terms ask for "no proprietary code" in the project. The suite installer is Apache-2.0, but a later paid app could reach people through it. If SignPath asks, this is decided then.
+- **Risk to know:** SignPath's terms ask for "no proprietary code" in the project. The suite installer is Apache-2.0, but a later paid app could reach people through it. The project owner ruled on 2026-12-17: when a paid app comes into existence, the budget grows to pay at least for Windows and Apple signing, so paid certificates then replace SignPath where needed.
 
 ### D. Checks and procedure
 
