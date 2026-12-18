@@ -161,9 +161,8 @@ const onToggle = () => {
         </p>
         <div v-if="!state.confirmingRemove" class="actions">
           <button
-            v-if="overview.installed_is === 'older'"
             type="button"
-            :disabled="running"
+            :disabled="running || overview.installed_is !== 'older'"
             @click="flow.update()"
           >
             {{ t('programs.update') }}
