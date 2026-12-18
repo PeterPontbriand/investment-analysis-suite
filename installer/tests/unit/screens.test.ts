@@ -83,6 +83,17 @@ describe('the screens', () => {
     expect(wrapper.find('summary .state').text()).toBe(en.programs.stateUpdate);
   });
 
+  it('keep Update visible and disabled when the engine is up to date', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(disabled(wrapper)).toEqual([en.programs.update]);
+  });
+
   it('offer to add the adapter when the engine is up to date', async () => {
     const bridge = new FakeBridge();
     bridge.next = overview({
