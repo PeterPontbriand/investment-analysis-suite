@@ -6,6 +6,7 @@ name: Variant D
 # so its own edit does not start another change.
 on:
   pull_request:
+    types: [opened, edited, reopened]
 
 permissions:
   pull-requests: write
