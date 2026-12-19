@@ -164,7 +164,7 @@ The project owner approved SI1 to SI16 on 2026-12-15, each as recommended. The l
 
 #### SI14. The bundled uv
 
-- **Recommended:** bundled like the desktop's (a pinned file with a SHA-256 for each platform, fetched at build time). Version 0.11.32, the one that the engine's `install.sh` and `install.ps1` pin and that the engine's release check tests. The desktop's 0.13.10 is not tested with the script.
+- **Recommended:** bundled like the desktop's (a pinned file with a SHA-256 for each platform, fetched at build time). Version 0.12.9, the one that the engine's `install.sh` and `install.ps1` pin and that the engine's release check tests. Versions before 0.12.4 make a `pythonw.exe` that opens a console window, so the engine's service would show one at each login. The desktop's 0.13.10 is not tested with the script.
 
 #### SI15. CI
 
