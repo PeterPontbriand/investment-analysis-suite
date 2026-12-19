@@ -107,6 +107,12 @@ fn setup_for_this_computer() -> Setup {
     }
 }
 
+/// True when a self-update should have installed `expected` but the running program is older. A running version that
+/// equals or exceeds the expected one is no failure, for example after a person installed the program again by hand.
+fn self_update_failed(expected: &str, running: &str) -> bool {
+    version::compare_versions(running, expected.trim()) == Some(Ordering::Less)
+}
+
 fn read_overview(shared: &Shared) -> Overview {
     let setup = setup_for_this_computer();
     let suite = places::suite_folder(&setup.environment, System::this());
@@ -126,7 +132,7 @@ fn read_overview(shared: &Shared) -> Overview {
     let _ = std::fs::remove_file(&marker);
     let update_failed = expected
         .as_deref()
-        .is_some_and(|version| version.trim() != env!("CARGO_PKG_VERSION"));
+        .is_some_and(|version| self_update_failed(version, env!("CARGO_PKG_VERSION")));
     let mut overview = Overview {
         platform: setup.platform,
         runtime_folder: setup.runtime.display().to_string(),
@@ -346,4 +352,28 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running the suite installer");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::self_update_failed;
+
+    #[test]
+    fn an_update_failed_only_when_the_running_program_is_older_than_expected() {
+        assert!(self_update_failed("0.2.0", "0.1.0"));
+        assert!(self_update_failed("0.2.0\n", "0.1.0"));
+    }
+
+    #[test]
+    fn a_running_program_that_equals_or_exceeds_the_expected_version_is_no_failure() {
+        assert!(!self_update_failed("0.1.0", "0.1.0"));
+        assert!(!self_update_failed("0.1.0\r\n", "0.1.0"));
+        assert!(!self_update_failed("0.1.0", "0.2.0"));
+    }
+
+    #[test]
+    fn an_unreadable_expected_version_is_no_failure() {
+        assert!(!self_update_failed("", "0.1.0"));
+        assert!(!self_update_failed("not a version", "0.1.0"));
+    }
 }

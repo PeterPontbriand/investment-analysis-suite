@@ -44,7 +44,7 @@
     "versionsOnly": "Installed {installed}",
     "installerLink": "Update installer",
     "adapterOptional": "Optional",
-    "installerNotUpdated": "The installer was not updated. It is still version {current}, and the list offers version {newest}. Install the Investment Analysis Suite Installer again."
+    "installerNotUpdated": "The installer could not update itself to version {newest}. It is still version {current}. Close the installer and open it again to try once more."
   },
   "confirmRemove": {
     "question": "Remove the Engine?",
