@@ -383,7 +383,7 @@ describe('the screens', () => {
     const { wrapper } = await render(bridge);
 
     expect(wrapper.text()).toContain(
-      'The installer was not updated. It is still version 0.1.0, and the list offers version 0.2.0.',
+      'The installer could not update itself to version 0.2.0. It is still version 0.1.0.',
     );
     expect(wrapper.text()).not.toContain(en.installerUpdate.heading);
     expect(wrapper.find('button.installer-update').exists()).toBe(false);
