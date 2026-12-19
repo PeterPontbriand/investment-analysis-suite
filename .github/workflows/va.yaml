@@ -1,0 +1,8 @@
+name: Variant A
+on:
+  pull_request:
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
