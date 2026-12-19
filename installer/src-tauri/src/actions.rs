@@ -406,8 +406,7 @@ fn run_script(
             display_args(script, args)
         ));
     }
-    let mut child: Child = command
-        .spawn()
+    let mut child: Child = start(&mut command)
         .map_err(|error| Problem::new(problem::UV_MISSING, format!("{}: {error}", uv.display())))?;
     canceller.running(Some(child.id()));
     let stderr = child.stderr.take();
@@ -517,6 +516,31 @@ pub fn interruption_marker(logs: &Path) -> PathBuf {
 
 /// Empties `uv`'s cache when a script was stopped part way: a package that `uv` was writing could otherwise break the
 /// next install ("The wheel is invalid"). `uv` downloads what it needs again.
+/// Starts `command`. Linux refuses to run a program while any process still holds a file handle that was opened to
+/// write it ("Text file busy"). A program that was written a moment ago can meet this when another thread starts a
+/// process at the same time, because that process holds a copy of the handle until it runs its own program. The
+/// state ends within milliseconds, so the start is tried again a few times.
+fn start(command: &mut Command) -> std::io::Result<Child> {
+    let mut tries = 0;
+    loop {
+        match command.spawn() {
+            Err(error)
+                if error.kind() == std::io::ErrorKind::ExecutableFileBusy
+                    && tries < BUSY_RETRIES =>
+            {
+                tries += 1;
+                thread::sleep(BUSY_WAIT);
+            }
+            outcome => return outcome,
+        }
+    }
+}
+
+/// How many times a start is tried again after "Text file busy".
+const BUSY_RETRIES: u32 = 20;
+/// How long to wait before each new try.
+const BUSY_WAIT: Duration = Duration::from_millis(25);
+
 fn clean_cache_after_interruption(setup: &Setup, uv: &Path, log: &Arc<Mutex<Log>>) {
     let marker = interruption_marker(&setup.logs);
     if !marker.exists() {
@@ -531,7 +555,9 @@ fn clean_cache_after_interruption(setup: &Setup, uv: &Path, log: &Arc<Mutex<Log>
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     hide_window(&mut command);
-    let cleaned = command.status().is_ok_and(|status| status.success());
+    let cleaned = start(&mut command)
+        .and_then(|mut child| child.wait())
+        .is_ok_and(|status| status.success());
     if let Ok(mut log) = log.lock() {
         log.line(&format!(
             "a script was stopped part way before: uv cache clean {}",
