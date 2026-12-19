@@ -695,7 +695,8 @@ mod tests {
 
     #[test]
     fn claude_desktop_has_a_folder_on_windows_and_macos_only() {
-        let setup = fake_setup(Path::new("/x"), System::MacOs);
+        let root = test_folder("adapter-claude-folder");
+        let setup = fake_setup(&root, System::MacOs);
         let folder = claude_folder(&setup.environment, System::MacOs).unwrap();
 
         assert!(folder.ends_with("Library/Application Support/Claude"));
@@ -706,6 +707,7 @@ mod tests {
             claude_folder(&windows, System::Windows).unwrap(),
             Path::new("C:\\U\\AppData\\Roaming").join("Claude")
         );
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[cfg(unix)]
