@@ -28,6 +28,21 @@ export type SuiteOverview = {
   update_failed: boolean;
 };
 
+export type DataUseMode = 'share' | 'withhold';
+
+// What the screen knows about the MCP Adapter; see src-tauri/src/adapter.rs.
+export type AdapterOverview = {
+  // False when the Engine is too old for the adapter's --json commands.
+  supported: boolean;
+  connected: boolean;
+  // The adapter's failure code, such as service_not_running, or null.
+  problem: string | null;
+  data_use: DataUseMode | null;
+  claude_found: boolean;
+  claude_added: boolean;
+  lm_studio_found: boolean;
+};
+
 export type Overview = {
   platform: string;
   runtime_folder: string;
@@ -35,6 +50,8 @@ export type Overview = {
   newest: string | null;
   adapter_available: boolean;
   installed_is: 'older' | 'same' | 'newer' | null;
+  // Present when the adapter is installed.
+  adapter: AdapterOverview | null;
   desktop: DesktopOverview;
   suite: SuiteOverview;
   problem: Problem | null;
@@ -45,6 +62,10 @@ export type Action =
   | { kind: 'update'; adapter: boolean; wait: boolean }
   | { kind: 'adapter_add' }
   | { kind: 'adapter_remove' }
+  | { kind: 'adapter_setup' }
+  | { kind: 'claude_desktop_add' }
+  | { kind: 'lm_studio_add' }
+  | { kind: 'data_use'; mode: DataUseMode }
   | { kind: 'remove'; force: boolean }
   | { kind: 'remove_all'; force: boolean }
   | { kind: 'app_install'; app: 'desktop' }
@@ -59,6 +80,10 @@ export type Finished = {
     | 'update'
     | 'adapter-add'
     | 'adapter-remove'
+    | 'adapter-setup'
+    | 'claude-add'
+    | 'lmstudio-add'
+    | 'data-use'
     | 'remove'
     | 'remove-all'
     | 'app-install'

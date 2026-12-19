@@ -1,6 +1,6 @@
 # Test catalogue (test only)
 
-This folder holds a catalogue that lists Engine release `0.2.0a14`, signed with a **test key**. The private key, `test-signing-key.txt`, is published here on purpose, so anyone can sign with it. Only tests and check builds (the `test-catalogue` feature) trust its public key, `test-public-key.txt`. A real catalogue never uses this key.
+This folder holds a catalogue that lists Engine release `0.2.0a15`, signed with a **test key**. The private key, `test-signing-key.txt`, is published here on purpose, so anyone can sign with it. Only tests and check builds (the `test-catalogue` feature) trust its public key, `test-public-key.txt`. A real catalogue never uses this key.
 
 To list another Engine release, run from `installer/`:
 

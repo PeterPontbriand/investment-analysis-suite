@@ -12,6 +12,7 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::actions::{Action, Canceller, Reporter, Setup, run_action};
+use crate::adapter;
 use crate::catalogue::{self, TEST_PUBLIC_KEY};
 use crate::download::HttpFetcher;
 use crate::places::{self, RUNTIME_VARIABLE};
@@ -53,10 +54,16 @@ fn a_real_install_update_adapter_and_removal() {
         ("IAN_CONFIG_DIR", "config"),
         ("IAN_DATA_DIR", "data"),
         ("IAN_LOG_DIR", "logs"),
+        ("IAN_MCP_CONFIG_DIR", "mcp-config"),
     ] {
         environment.insert(name.to_string(), root.join(folder).display().to_string());
     }
-    if !cfg!(windows) {
+    if cfg!(windows) {
+        environment.insert(
+            "APPDATA".to_string(),
+            root.join("appdata").display().to_string(),
+        );
+    } else {
         let home = root.join("home");
         fs::create_dir_all(&home).unwrap();
         environment.insert("HOME".to_string(), home.display().to_string());
@@ -125,7 +132,7 @@ fn a_real_install_update_adapter_and_removal() {
     act(Action::AdapterRemove, true);
     assert!(!places::installed_engine(&runtime).unwrap().adapter);
 
-    act(
+    let act_result = act(
         Action::Update {
             adapter: true,
             wait: false,
@@ -133,6 +140,47 @@ fn a_real_install_update_adapter_and_removal() {
         false,
     );
     assert!(places::installed_engine(&runtime).unwrap().adapter);
+    // The update set the adapter up itself, and the entry names the stable shim in the runtime folder.
+    assert_eq!(
+        act_result.result["adapter_setup"]["outcome"]
+            .as_str()
+            .map(|outcome| outcome == "registered" || outcome == "already_set_up"),
+        Some(true),
+        "{:?}",
+        act_result.result
+    );
+    let lines = adapter::lines_for_other_apps(&setup).expect("the lines for other apps");
+    let lines: Value = serde_json::from_str(&lines).unwrap();
+    let shim = adapter::shim_path(&runtime, setup.system)
+        .display()
+        .to_string();
+    let quoted = serde_json::to_string(&shim).unwrap();
+    assert!(
+        lines["mcpServers"][adapter::SERVER_NAME]
+            .to_string()
+            .contains(&quoted),
+        "the entry does not name {shim}: {lines}"
+    );
+    let status = adapter::overview(&setup);
+    assert!(
+        status.supported && status.connected,
+        "the adapter is not connected: {status:?}"
+    );
+    act(
+        Action::DataUse {
+            mode: adapter::DataUseMode::Share,
+        },
+        true,
+    );
+    assert_eq!(adapter::overview(&setup).data_use.as_deref(), Some("share"));
+    if setup.system != places::System::Linux {
+        let folder = adapter::claude_folder(&setup.environment, setup.system).unwrap();
+        fs::create_dir_all(&folder).unwrap();
+        act(Action::ClaudeDesktopAdd, true);
+        assert!(adapter::overview(&setup).claude_added);
+        act(Action::AdapterRemove, true);
+        assert!(!adapter::overview(&setup).claude_added);
+    }
 
     act(Action::Remove { force: false }, true);
     assert_eq!(places::installed_engine(&runtime), None);

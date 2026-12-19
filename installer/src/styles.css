@@ -320,3 +320,33 @@ summary .state.working,
   border-radius: 999px;
   padding: 0 0.5rem;
 }
+
+.connect h5 {
+  margin: 1rem 0 0.25rem;
+}
+
+.connect h6 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.host {
+  margin-block: 0.5rem;
+}
+
+.hint {
+  margin-block: 0.25rem 0;
+  opacity: 0.85;
+}
+
+.adapter-status {
+  font-weight: 600;
+}
+
+.lines {
+  overflow-x: auto;
+  user-select: text;
+  background: color-mix(in srgb, var(--panel) 85%, black);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+}

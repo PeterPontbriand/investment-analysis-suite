@@ -65,7 +65,11 @@
     "app_install": "Installing the Desktop app",
     "app_update": "Updating the Desktop app",
     "app_remove": "Removing the Desktop app",
-    "self_update": "Updating the installer"
+    "self_update": "Updating the installer",
+    "adapter_setup": "Setting up the MCP Adapter",
+    "claude_desktop_add": "Adding the Engine to Claude Desktop",
+    "lm_studio_add": "Opening LM Studio",
+    "data_use": "Changing what AI apps can read"
   },
   "steps": {
     "files-checked": "Downloaded and checked the files.",
@@ -82,6 +86,11 @@
     "app-installed": "Installed the Desktop app.",
     "app-removed": "Removed the Desktop app.",
     "suite-replaced": "Replaced the installer with the new version.",
+    "adapter-set-up": "Set up the MCP Adapter.",
+    "claude-added": "Added the Engine to Claude Desktop's settings.",
+    "claude-removed": "Removed the Engine from Claude Desktop's settings.",
+    "lmstudio-opened": "Sent the Engine to LM Studio.",
+    "data-use-changed": "Changed what AI apps can read.",
     "other": "Completed a step."
   },
   "busy": {
@@ -105,12 +114,23 @@
     "keptSettings": "Settings",
     "keptLog": "Log",
     "keptReuse": "If you install the Engine again, it uses this information.",
-    "adapterSetup": "To connect an AI assistant, run {command} in a terminal window.",
     "newTerminal": "To use the Engine's commands in a terminal, open a new terminal window.",
     "remove-all": "The Desktop app and the Engine are removed.",
     "app-install": "The Desktop app is installed (version {version}).",
     "app-remove": "The Desktop app is removed. Your databases, backups, settings, and log stay on this computer.",
-    "self-update": "The installer is updated to version {version}. It closes now, and the new version opens."
+    "self-update": "The installer is updated to version {version}. It closes now, and the new version opens.",
+    "adapter-setup": "The MCP Adapter is set up.",
+    "claude-add": "The Engine is added to Claude Desktop.",
+    "lmstudio-add": "LM Studio received the Engine.",
+    "data-use": "AI apps can now read: {mode}.",
+    "adapterReady": "The MCP Adapter is set up. Choose an AI app below to connect it.",
+    "adapterNotReady": "The MCP Adapter is installed, but it is not set up yet.",
+    "claudeRestart": "Quit Claude Desktop fully and open it again to use the Engine.",
+    "claudeRestartWindows": "To quit it fully, right-click its icon in the notification area of the taskbar and choose Quit.",
+    "lmstudioConfirm": "Confirm the Engine in LM Studio's window. Then LM Studio can use it.",
+    "dataUseRestart": "Restart your AI app to use the change.",
+    "dataUseShare": "all data, including data for personal use only",
+    "dataUseWithhold": "all data except data for personal use only"
   },
   "problem": {
     "heading": "There is a problem",
@@ -135,7 +155,15 @@
     "app_not_newer": "The version in the list is not newer than the installed version. Nothing was changed.",
     "app_setup_failed": "The app could not be installed. Open Details to see why.",
     "app_remove_failed": "The app could not be removed. Open Details to see why.",
-    "self_update_unavailable": "The installer cannot update itself from here. Use the installed Investment Analysis Suite Installer. On a Mac, copy it to your Applications folder first."
+    "self_update_unavailable": "The installer cannot update itself from here. Use the installed Investment Analysis Suite Installer. On a Mac, copy it to your Applications folder first.",
+    "adapter_outdated": "This Engine version cannot set up the MCP Adapter without a terminal. Update the Engine.",
+    "adapter_failed": "The MCP Adapter did not run. Open Details to see why.",
+    "adapter_setup_failed": "The MCP Adapter could not be set up. Open Details to see why.",
+    "claude_file_unreadable": "Claude Desktop's settings file could not be read, so it was not changed. Copy the lines under Other AI apps instead.",
+    "claude_not_found": "Claude Desktop is not installed on this computer.",
+    "lm_studio_not_found": "LM Studio is not installed on this computer.",
+    "lm_studio_open_failed": "LM Studio could not be opened. Copy the lines under Other AI apps instead.",
+    "data_use_failed": "What AI apps can read was not changed. Open Details to see why."
   },
   "confirmClose": {
     "engine": "The Engine is still being changed. Closing now can leave it unusable. Close anyway?",
@@ -164,5 +192,48 @@
     "cannot": "The installer cannot update itself from here. Use the installed Investment Analysis Suite Installer. On a Mac, copy it to your Applications folder first.",
     "update": "Update installer",
     "later": "Later"
+  },
+  "adapterOutcome": {
+    "service_not_running": "The Engine is not running, so the adapter could not be set up.",
+    "no_credential": "The adapter could not find the Engine's administrator credential, so it could not be set up.",
+    "engine_not_supported": "This Engine version does not work with the MCP Adapter. Update the Engine.",
+    "engine_too_old": "This Engine version cannot set up the MCP Adapter without a terminal. Update the Engine.",
+    "refused": "The adapter's settings folder is not valid, so the adapter could not be set up.",
+    "adapter_failed": "The MCP Adapter did not run.",
+    "other": "The MCP Adapter could not be set up."
+  },
+  "adapterStatus": {
+    "ready": "Ready for AI apps",
+    "needsUpdate": "Update the Engine to connect AI apps.",
+    "service_not_running": "The Engine is not running.",
+    "adapter_not_set_up": "The MCP Adapter is not set up yet.",
+    "engine_not_supported": "This Engine version does not work with the MCP Adapter. Update the Engine.",
+    "adapter_failed": "The MCP Adapter did not answer.",
+    "other": "The MCP Adapter cannot reach the Engine."
+  },
+  "connect": {
+    "heading": "Connect an AI app",
+    "permissions": "AI apps can read your results. To let them run analyses or change your watchlists, allow it in the Desktop app.",
+    "setUpAgain": "Set up again",
+    "claudeName": "Claude Desktop",
+    "claudeAdd": "Add to Claude Desktop",
+    "claudeNotFound": "Claude Desktop is not installed on this computer.",
+    "claudeAdded": "The Engine is in Claude Desktop's settings.",
+    "lmName": "LM Studio",
+    "lmAdd": "Add to LM Studio",
+    "lmAbout": "LM Studio runs models on your computer, so you can choose to share all data below.",
+    "lmNotFound": "LM Studio is not installed on this computer.",
+    "otherName": "Other AI apps",
+    "otherAbout": "Paste these lines into the MCP settings of your AI app.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "linesProblem": "The lines are not available now. Set up the adapter first.",
+    "dataHeading": "What AI apps can read",
+    "dataWithhold": "AI apps get all your data except data whose provider allows personal use only (for example Yahoo Finance prices). Use this when your AI app sends data to an online service.",
+    "dataShare": "AI apps get all your data, including data for personal use only. Use this only when your AI app runs its model on your own computer.",
+    "dataChange": "Change",
+    "dataToShare": "Share all data",
+    "dataToWithhold": "Withhold personal-use data",
+    "dataCancel": "Cancel"
   }
 }

@@ -24,7 +24,17 @@ watch(
 );
 // Which panel an action belongs to.
 function partOf(kind: string): 'engine' | 'adapter' | 'desktop' | 'suite' {
-  if (kind === 'adapter_add' || kind === 'adapter_remove') return 'adapter';
+  if (
+    [
+      'adapter_add',
+      'adapter_remove',
+      'adapter_setup',
+      'claude_desktop_add',
+      'lm_studio_add',
+      'data_use',
+    ].includes(kind)
+  )
+    return 'adapter';
   if (kind === 'app_install' || kind === 'app_remove') return 'desktop';
   if (kind === 'self_update') return 'suite';
   return 'engine';
@@ -52,6 +62,11 @@ const summary = computed(() =>
   finished.value
     ? t(`done.${finished.value.action}` as MessageKey, {
         version: text(result.value.engine_version ?? result.value.version),
+        mode: t(
+          result.value.data_use === 'share'
+            ? 'done.dataUseShare'
+            : 'done.dataUseWithhold',
+        ),
       })
     : '',
 );
@@ -65,11 +80,30 @@ const kept = computed(() => {
     { what: t('done.keptLog'), where: text(record.log_folder) },
   ];
 });
-const adapterReady = computed(
+// What the setup that follows an install or an update did: it reports an outcome, and only the outcomes
+// `registered` and `already_set_up` are a success.
+const setupOutcome = computed(() => {
+  const setup = result.value.adapter_setup;
+  if (typeof setup !== 'object' || setup === null) return null;
+  return text((setup as Record<string, unknown>).outcome);
+});
+const setupReady = computed(
   () =>
-    ['install', 'update', 'adapter-add'].includes(
-      finished.value?.action ?? '',
-    ) && result.value.adapter === true,
+    setupOutcome.value === 'registered' ||
+    setupOutcome.value === 'already_set_up',
+);
+const setupNotReady = computed(() =>
+  setupOutcome.value === null || setupReady.value
+    ? ''
+    : outcomeText(setupOutcome.value),
+);
+function outcomeText(outcome: string): string {
+  return has(`adapterOutcome.${outcome}`)
+    ? dynamic(`adapterOutcome.${outcome}`)
+    : t('adapterOutcome.other');
+}
+const onWindows = computed(() =>
+  (state.overview?.platform ?? '').startsWith('windows'),
 );
 
 const problem = computed(
@@ -79,6 +113,9 @@ const problemText = computed(() => {
   const { reason, detail } = problem.value;
   if (reason === 'script_failed')
     return t('problem.scriptFailed', { message: detail });
+  // The detail of a failed setup starts with the outcome that the adapter reported.
+  if (reason === 'adapter_setup_failed')
+    return outcomeText(detail.split(':')[0] ?? '');
   return has(`problem.${reason}`)
     ? dynamic(`problem.${reason}`)
     : t('problem.unexpected');
@@ -178,8 +215,20 @@ const problemText = computed(() => {
         </table>
         <p>{{ t('done.keptReuse') }}</p>
       </template>
-      <p v-if="adapterReady">
-        {{ t('done.adapterSetup', { command: 'ian-mcp setup' }) }}
+      <p v-if="setupReady">{{ t('done.adapterReady') }}</p>
+      <template v-if="setupNotReady">
+        <p>{{ t('done.adapterNotReady') }}</p>
+        <p>{{ setupNotReady }}</p>
+      </template>
+      <template v-if="finished?.action === 'claude-add'">
+        <p>{{ t('done.claudeRestart') }}</p>
+        <p v-if="onWindows">{{ t('done.claudeRestartWindows') }}</p>
+      </template>
+      <p v-if="finished?.action === 'lmstudio-add'">
+        {{ t('done.lmstudioConfirm') }}
+      </p>
+      <p v-if="finished?.action === 'data-use'">
+        {{ t('done.dataUseRestart') }}
       </p>
       <p v-if="finished?.path_changed">
         {{ t('done.newTerminal') }}

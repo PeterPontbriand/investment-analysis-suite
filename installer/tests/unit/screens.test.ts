@@ -4,6 +4,7 @@ import App from '../../src/App.vue';
 import { createFlow, flowKey } from '../../src/flow.ts';
 import { createAppI18n } from '../../src/i18n.ts';
 import en from '../../src/locales/en.json';
+import type { Overview } from '../../src/types.ts';
 import { FakeBridge, finished, overview } from './fake-bridge.ts';
 
 async function render(bridge: FakeBridge) {
@@ -140,7 +141,7 @@ describe('the screens', () => {
     expect(enabled).toEqual([en.programs.tryAgain]);
   });
 
-  it('say where the data stays after a removal, and how to set up the adapter', async () => {
+  it('say where the data stays after a removal, and that the adapter is set up', async () => {
     const bridge = new FakeBridge();
     const { wrapper, flow } = await render(bridge);
     await flow.remove();
@@ -171,7 +172,11 @@ describe('the screens', () => {
     await flow.install();
     bridge.finish(
       finished({
-        result: { engine_version: '0.2.0a14', adapter: true },
+        result: {
+          engine_version: '0.2.0a14',
+          adapter: true,
+          adapter_setup: { outcome: 'registered', detail: 'ok' },
+        },
         path_changed: true,
       }),
     );
@@ -179,7 +184,8 @@ describe('the screens', () => {
     expect(wrapper.text()).toContain(
       'The Engine is installed (version 0.2.0a14).',
     );
-    expect(wrapper.text()).toContain('run ian-mcp setup in a terminal window');
+    expect(wrapper.text()).toContain(en.done.adapterReady);
+    expect(wrapper.text()).not.toContain('ian-mcp setup');
     expect(wrapper.text()).toContain(
       "To use the Engine's commands in a terminal, open a new terminal window.",
     );
@@ -269,6 +275,11 @@ describe('the screens', () => {
       'app-installed',
       'app-removed',
       'suite-replaced',
+      'adapter-set-up',
+      'claude-added',
+      'claude-removed',
+      'lmstudio-opened',
+      'data-use-changed',
     ];
     expect(Object.keys(en.steps)).toEqual([...steps, 'other']);
   });
@@ -489,5 +500,306 @@ describe('the screens', () => {
     expect(panels[1]!.attributes('open')).toBeUndefined();
     expect(wrapper.text()).toContain(en.programs.engineAboutNew);
     expect(wrapper.text()).not.toContain('Start with the Engine');
+  });
+});
+
+function adapterOverview(
+  adapter: Partial<NonNullable<Overview['adapter']>> = {},
+  change: Partial<Overview> = {},
+) {
+  return overview({
+    installed: { version: '0.2.0a15', adapter: true },
+    newest: '0.2.0a15',
+    installed_is: 'same',
+    platform: 'windows-x86_64',
+    adapter: {
+      supported: true,
+      connected: true,
+      problem: null,
+      data_use: 'withhold',
+      claude_found: true,
+      claude_added: false,
+      lm_studio_found: true,
+      ...adapter,
+    },
+    ...change,
+  });
+}
+
+describe('the adapter panel', () => {
+  it('says the adapter is ready and offers one button for each AI app', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({}, { platform: 'windows-x86_64' });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(en.adapterStatus.ready);
+    expect(wrapper.text()).toContain(en.connect.permissions);
+    expect(wrapper.text()).toContain(en.connect.otherName);
+    expect(wrapper.text()).not.toContain('terminal');
+    expect(buttons(wrapper)).toEqual(
+      expect.arrayContaining([
+        en.connect.claudeAdd,
+        en.connect.lmAdd,
+        en.connect.dataChange,
+      ]),
+    );
+    expect(disabled(wrapper)).toContain(en.connect.setUpAgain);
+    expect(wrapper.text()).toContain(en.connect.lmAbout);
+  });
+
+  it('shows why the adapter is not ready and keeps Set up again enabled', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({
+      connected: false,
+      problem: 'service_not_running',
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(en.adapterStatus.service_not_running);
+    expect(buttons(wrapper)).toContain(en.connect.setUpAgain);
+    const again = wrapper
+      .findAll('button')
+      .find((button) => button.text() === en.connect.setUpAgain)!;
+    await again.trigger('click');
+    expect(bridge.started).toEqual([{ kind: 'adapter_setup' }]);
+  });
+
+  it('keeps every AI-app button disabled when the Engine is too old', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({
+      supported: false,
+      connected: false,
+      problem: 'adapter_failed',
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(en.adapterStatus.needsUpdate);
+    expect(disabled(wrapper)).toEqual(
+      expect.arrayContaining([
+        en.connect.claudeAdd,
+        en.connect.lmAdd,
+        en.connect.dataChange,
+        en.connect.setUpAgain,
+      ]),
+    );
+  });
+
+  it('disables an AI app that is not installed and says why', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({
+      claude_found: false,
+      lm_studio_found: false,
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(disabled(wrapper)).toEqual(
+      expect.arrayContaining([en.connect.claudeAdd, en.connect.lmAdd]),
+    );
+    expect(wrapper.text()).toContain(en.connect.claudeNotFound);
+    expect(wrapper.text()).toContain(en.connect.lmNotFound);
+  });
+
+  it('shows no Claude Desktop row on Linux', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({}, { platform: 'linux-x86_64' });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).not.toContain(en.connect.claudeAdd);
+    expect(wrapper.text()).toContain(en.connect.lmAdd);
+  });
+
+  it('starts the action of the button that is pressed', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview();
+    const { wrapper } = await render(bridge);
+    const press = async (label: string) =>
+      wrapper
+        .findAll('button')
+        .find((button) => button.text() === label)!
+        .trigger('click');
+
+    await press(en.connect.claudeAdd);
+    expect(bridge.started.at(-1)).toEqual({ kind: 'claude_desktop_add' });
+    bridge.finish(finished({ action: 'claude-add', result: null }));
+    await wrapper.vm.$nextTick();
+    await press(en.connect.lmAdd);
+    expect(bridge.started.at(-1)).toEqual({ kind: 'lm_studio_add' });
+  });
+
+  it('keeps every button disabled while an action runs', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({ connected: false, problem: 'x' });
+    const { wrapper, flow } = await render(bridge);
+    await flow.addLmStudio();
+    await wrapper.vm.$nextTick();
+
+    expect(disabled(wrapper)).toEqual(
+      expect.arrayContaining([
+        en.connect.claudeAdd,
+        en.connect.lmAdd,
+        en.connect.dataChange,
+        en.connect.setUpAgain,
+      ]),
+    );
+  });
+
+  it('asks before it changes what AI apps can read, and only then changes it', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview();
+    const { wrapper } = await render(bridge);
+    const press = async (label: string) =>
+      wrapper
+        .findAll('button')
+        .find((button) => button.text() === label)!
+        .trigger('click');
+
+    await press(en.connect.dataChange);
+    expect(bridge.started).toEqual([]);
+    expect(wrapper.find('[role="alertdialog"]').text()).toContain(
+      en.connect.dataShare,
+    );
+    await press(en.connect.dataCancel);
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
+
+    await press(en.connect.dataChange);
+    await press(en.connect.dataToShare);
+    expect(bridge.started).toEqual([{ kind: 'data_use', mode: 'share' }]);
+  });
+
+  it('offers the withhold mode when AI apps get all data', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({ data_use: 'share' });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).toContain(en.connect.dataShare);
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en.connect.dataChange)!
+      .trigger('click');
+    expect(buttons(wrapper)).toContain(en.connect.dataToWithhold);
+  });
+
+  it('shows the lines for other AI apps only when the row is opened', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview();
+    bridge.lines = '{"mcpServers": {"a": {}}}';
+    const { wrapper } = await render(bridge);
+    const row = wrapper.find('details.other');
+    expect(wrapper.find('.lines').text()).toBe('');
+
+    (row.element as HTMLDetailsElement).open = true;
+    await row.trigger('toggle');
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(wrapper.find('.lines').text()).toBe('{"mcpServers": {"a": {}}}');
+    expect(wrapper.text()).toContain(en.connect.otherAbout);
+  });
+
+  it('says when the lines are not available', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview();
+    bridge.linesFail = true;
+    const { wrapper } = await render(bridge);
+    const row = wrapper.find('details.other');
+
+    (row.element as HTMLDetailsElement).open = true;
+    await row.trigger('toggle');
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(wrapper.text()).toContain(en.connect.linesProblem);
+  });
+
+  it('tells the person to restart Claude Desktop, and how on Windows', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({}, { platform: 'windows-x86_64' });
+    const { wrapper, flow } = await render(bridge);
+    await flow.addClaudeDesktop();
+    bridge.finish(finished({ action: 'claude-add', result: null }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(en.done['claude-add']);
+    expect(wrapper.text()).toContain(en.done.claudeRestart);
+    expect(wrapper.text()).toContain(en.done.claudeRestartWindows);
+  });
+
+  it('does not explain the Windows quit on a Mac', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({}, { platform: 'macos-aarch64' });
+    const { wrapper, flow } = await render(bridge);
+    await flow.addClaudeDesktop();
+    bridge.finish(finished({ action: 'claude-add', result: null }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(en.done.claudeRestart);
+    expect(wrapper.text()).not.toContain(en.done.claudeRestartWindows);
+  });
+
+  it('tells the person to restart the AI app after a data-use change', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview();
+    const { wrapper, flow } = await render(bridge);
+    flow.askDataUse('share');
+    await flow.changeDataUse();
+    bridge.finish(
+      finished({ action: 'data-use', result: { data_use: 'share' } }),
+    );
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(en.done.dataUseRestart);
+    expect(wrapper.text()).toContain(
+      en.done['data-use'].replace('{mode}', en.done.dataUseShare),
+    );
+  });
+
+  it('says in plain words why a setup after an install did not finish', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview();
+    const { wrapper, flow } = await render(bridge);
+    await flow.addAdapter();
+    bridge.finish(
+      finished({
+        action: 'adapter-add',
+        result: {
+          adapter: true,
+          adapter_setup: { outcome: 'service_not_running', detail: 'no' },
+        },
+      }),
+    );
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(en.done.adapterNotReady);
+    expect(wrapper.text()).toContain(en.adapterOutcome.service_not_running);
+  });
+
+  it('says in plain words why a setup that the person asked for failed', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = adapterOverview({ connected: false, problem: 'x' });
+    const { wrapper, flow } = await render(bridge);
+    await flow.setUpAdapter();
+    bridge.finish(
+      finished({
+        action: 'adapter-setup',
+        ok: false,
+        problem: {
+          reason: 'adapter_setup_failed',
+          detail: 'no_credential: nothing',
+        },
+      }),
+    );
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(en.adapterOutcome.no_credential);
+  });
+
+  it('has no adapter part for an Engine without the adapter', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a15', adapter: false },
+      installed_is: 'same',
+      newest: '0.2.0a15',
+    });
+    const { wrapper } = await render(bridge);
+
+    expect(wrapper.text()).not.toContain(en.connect.heading);
   });
 });
