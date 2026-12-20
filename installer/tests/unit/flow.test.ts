@@ -174,4 +174,44 @@ describe('the flow', () => {
       detail: 'no',
     });
   });
+
+  it('starts each adapter action with its own kind', async () => {
+    const { flow, bridge } = await loaded();
+
+    await flow.setUpAdapter();
+    await flow.addClaudeDesktop();
+    await flow.addLmStudio();
+
+    expect(bridge.started).toEqual([
+      { kind: 'adapter_setup' },
+      { kind: 'claude_desktop_add' },
+      { kind: 'lm_studio_add' },
+    ]);
+  });
+
+  it('changes the data-use mode only after the person confirmed it', async () => {
+    const { flow, bridge } = await loaded();
+
+    await flow.changeDataUse();
+    expect(bridge.started).toEqual([]);
+
+    flow.askDataUse('share');
+    expect(flow.state.confirmingDataUse).toBe('share');
+    flow.keepDataUse();
+    expect(flow.state.confirmingDataUse).toBeNull();
+
+    flow.askDataUse('withhold');
+    await flow.changeDataUse();
+    expect(bridge.started).toEqual([{ kind: 'data_use', mode: 'withhold' }]);
+    expect(flow.state.confirmingDataUse).toBeNull();
+  });
+
+  it('forgets an unanswered data-use question when the list is read again', async () => {
+    const { flow } = await loaded();
+
+    flow.askDataUse('share');
+    await flow.load();
+
+    expect(flow.state.confirmingDataUse).toBeNull();
+  });
 });

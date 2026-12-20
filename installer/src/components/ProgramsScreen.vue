@@ -3,6 +3,7 @@ import { computed, inject, ref, watch } from 'vue';
 import { flowKey } from '../flow.ts';
 import { useMessages } from '../i18n.ts';
 import ActionStatus from './ActionStatus.vue';
+import AdapterConnect from './AdapterConnect.vue';
 import DesktopPanel from './DesktopPanel.vue';
 
 const flow = inject(flowKey)!;
@@ -30,7 +31,14 @@ const engineWorking = computed(() =>
   ['install', 'update', 'remove', 'remove_all'].includes(runningKind.value),
 );
 const adapterWorking = computed(() =>
-  ['adapter_add', 'adapter_remove'].includes(runningKind.value),
+  [
+    'adapter_add',
+    'adapter_remove',
+    'adapter_setup',
+    'claude_desktop_add',
+    'lm_studio_add',
+    'data_use',
+  ].includes(runningKind.value),
 );
 
 // The short state in the panel's title row.
@@ -248,6 +256,7 @@ const onToggle = () => {
             {{ t('programs.addAdapter') }}
           </button>
         </div>
+        <AdapterConnect v-if="installed.adapter && overview.adapter" />
       </section>
     </details>
 

@@ -1,7 +1,13 @@
 // What the window shows and does: one action at a time, its steps, and how it ended.
 import { computed, reactive, type InjectionKey } from 'vue';
 import type { Bridge } from './bridge.ts';
-import type { Action, Finished, Overview, Problem } from './types.ts';
+import type {
+  Action,
+  DataUseMode,
+  Finished,
+  Overview,
+  Problem,
+} from './types.ts';
 
 // The page: the list is read, shown, or could not be read.
 export type Screen = 'loading' | 'programs' | 'problem';
@@ -26,6 +32,8 @@ export type FlowState = {
   problem: Problem | null;
   confirmingRemove: boolean;
   confirmingRemoveDesktop: boolean;
+  // The data-use mode that the person is asked to confirm, or null.
+  confirmingDataUse: DataUseMode | null;
   // True when the person chose to keep the old suite installer for this session.
   suiteLater: boolean;
   // True when the desktop action that runs is an update, not an install.
@@ -64,6 +72,7 @@ export function createFlow(bridge: Bridge) {
     problem: null,
     confirmingRemove: false,
     confirmingRemoveDesktop: false,
+    confirmingDataUse: null,
     suiteLater: false,
     updatingApp: false,
     confirmingClose: false,
@@ -96,6 +105,7 @@ export function createFlow(bridge: Bridge) {
     state.listProblem = null;
     state.confirmingRemove = false;
     state.confirmingRemoveDesktop = false;
+    state.confirmingDataUse = null;
     try {
       state.overview = await bridge.overview();
       state.screen = 'programs';
@@ -114,6 +124,7 @@ export function createFlow(bridge: Bridge) {
     state.details = null;
     state.confirmingRemove = false;
     state.confirmingRemoveDesktop = false;
+    state.confirmingDataUse = null;
     state.phase = 'working';
     try {
       await bridge.start(action);
@@ -171,6 +182,23 @@ export function createFlow(bridge: Bridge) {
       }),
     addAdapter: () => start({ kind: 'adapter_add' }),
     removeAdapter: () => start({ kind: 'adapter_remove' }),
+    setUpAdapter: () => start({ kind: 'adapter_setup' }),
+    addClaudeDesktop: () => start({ kind: 'claude_desktop_add' }),
+    addLmStudio: () => start({ kind: 'lm_studio_add' }),
+    // The person asks to change the data-use mode; the panel shows what the mode means first.
+    askDataUse: (mode: DataUseMode) => {
+      state.confirmingDataUse = mode;
+    },
+    keepDataUse: () => {
+      state.confirmingDataUse = null;
+    },
+    changeDataUse: () => {
+      const mode = state.confirmingDataUse;
+      return mode === null
+        ? Promise.resolve()
+        : start({ kind: 'data_use', mode });
+    },
+    adapterLines: () => bridge.adapterLines(),
     askRemove: () => {
       state.confirmingRemove = true;
     },

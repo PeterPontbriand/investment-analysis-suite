@@ -9,6 +9,7 @@ export function overview(change: Partial<Overview> = {}): Overview {
     newest: '0.2.0a14',
     adapter_available: true,
     installed_is: null,
+    adapter: null,
     desktop: {
       installed: null,
       newest: '0.1.0',
@@ -59,6 +60,12 @@ export class FakeBridge implements Bridge {
     return true;
   };
   logText = async () => 'the log';
+  lines = '{\n  "mcpServers": {}\n}';
+  linesFail = false;
+  adapterLines = async () => {
+    if (this.linesFail) throw new Error('no lines');
+    return this.lines;
+  };
   onProgress = async (handler: (progress: Progress) => void) => {
     this.progress = handler;
     return () => {};

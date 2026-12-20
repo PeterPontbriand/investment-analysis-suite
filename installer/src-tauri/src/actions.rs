@@ -18,6 +18,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::adapter::{self, DataUseMode};
 use crate::apps::{self, App, Machine};
 use crate::catalogue::{self, Catalogue, Program};
 use crate::download::{Fetcher, fetch_checked};
@@ -48,6 +49,13 @@ pub enum Action {
     },
     AdapterAdd,
     AdapterRemove,
+    /// Registers the adapter with the Engine again.
+    AdapterSetup,
+    ClaudeDesktopAdd,
+    LmStudioAdd,
+    DataUse {
+        mode: DataUseMode,
+    },
     Remove {
         force: bool,
     },
@@ -71,6 +79,10 @@ impl Action {
             Self::Update { .. } => "update",
             Self::AdapterAdd => "adapter-add",
             Self::AdapterRemove => "adapter-remove",
+            Self::AdapterSetup => "adapter-setup",
+            Self::ClaudeDesktopAdd => "claude-add",
+            Self::LmStudioAdd => "lmstudio-add",
+            Self::DataUse { .. } => "data-use",
             Self::Remove { .. } => "remove",
             Self::RemoveAll { .. } => "remove-all",
             Self::AppInstall { .. } => "app-install",
@@ -84,6 +96,14 @@ impl Action {
         matches!(
             self,
             Self::AppInstall { .. } | Self::AppRemove { .. } | Self::SelfUpdate
+        )
+    }
+
+    /// True when the action only runs the adapter's own commands or edits an AI app's settings.
+    fn is_adapter_host_action(self) -> bool {
+        matches!(
+            self,
+            Self::AdapterSetup | Self::ClaudeDesktopAdd | Self::LmStudioAdd | Self::DataUse { .. }
         )
     }
 
@@ -146,6 +166,10 @@ pub fn script_runs(
         Action::AdapterAdd => vec![with_release(common(&["adapter", "add"]))],
         Action::AdapterRemove => vec![common(&["adapter", "remove"])],
         Action::AppInstall { .. } | Action::AppRemove { .. } | Action::SelfUpdate => vec![],
+        Action::AdapterSetup
+        | Action::ClaudeDesktopAdd
+        | Action::LmStudioAdd
+        | Action::DataUse { .. } => vec![],
         Action::Remove { force } | Action::RemoveAll { force } => {
             let mut args = common(&["remove"]);
             if force {
@@ -253,7 +277,7 @@ impl Canceller {
 }
 
 /// Ends a process and every process it started: `uv`, the script's Python and the commands the script runs.
-fn stop_process_tree(process: u32) {
+pub(crate) fn stop_process_tree(process: u32) {
     let mut command = if cfg!(windows) {
         let mut command = Command::new("taskkill");
         command.args(["/T", "/F", "/PID", &process.to_string()]);
@@ -279,13 +303,13 @@ pub(crate) fn hide_window(_command: &mut Command) {}
 
 /// Starts the process in a group of its own, so that the whole group can be stopped.
 #[cfg(unix)]
-fn own_group(command: &mut Command) {
+pub(crate) fn own_group(command: &mut Command) {
     use std::os::unix::process::CommandExt;
     command.process_group(0);
 }
 
 #[cfg(not(unix))]
-fn own_group(_command: &mut Command) {}
+pub(crate) fn own_group(_command: &mut Command) {}
 
 /// Everything an action needs from this computer.
 pub struct Setup {
@@ -520,7 +544,7 @@ pub fn interruption_marker(logs: &Path) -> PathBuf {
 /// write it ("Text file busy"). A program that was written a moment ago can meet this when another thread starts a
 /// process at the same time, because that process holds a copy of the handle until it runs its own program. The
 /// state ends within milliseconds, so the start is tried again a few times.
-fn start(command: &mut Command) -> std::io::Result<Child> {
+pub(crate) fn start(command: &mut Command) -> std::io::Result<Child> {
     let mut tries = 0;
     loop {
         match command.spawn() {
@@ -593,6 +617,8 @@ pub fn run_action(
     };
     let outcome = if action.is_app_action() {
         run_app_steps(setup, catalogue, action, reporter, &log, &mut finished)
+    } else if action.is_adapter_host_action() {
+        run_adapter_steps(setup, action, reporter, &log, &mut finished)
     } else {
         run_steps(
             setup,
@@ -615,6 +641,63 @@ pub fn run_action(
         }
     }
     finished
+}
+
+/// The steps of an action that sets up the adapter or connects an AI app to it.
+fn run_adapter_steps(
+    setup: &Setup,
+    action: Action,
+    reporter: &mut dyn Reporter,
+    log: &Arc<Mutex<Log>>,
+    finished: &mut Finished,
+) -> Result<(), Problem> {
+    if let Ok(mut log) = log.lock() {
+        log.line(&format!("action {}", action.name()));
+    }
+    finished.result = match action {
+        Action::AdapterSetup => {
+            let result = adapter::set_up(setup);
+            log_setup(log, &result);
+            if !result.succeeded() {
+                return Err(if result.outcome == "engine_too_old" {
+                    Problem::new(problem::ADAPTER_OUTDATED, result.detail)
+                } else {
+                    Problem::new(
+                        problem::ADAPTER_SETUP_FAILED,
+                        format!("{}: {}", result.outcome, result.detail),
+                    )
+                });
+            }
+            reporter.step("adapter-set-up", &Value::Null);
+            Value::Null
+        }
+        Action::ClaudeDesktopAdd => {
+            let result = adapter::add_to_claude(setup)?;
+            reporter.step("claude-added", &Value::Null);
+            result
+        }
+        Action::LmStudioAdd => {
+            let result = adapter::add_to_lm_studio(setup)?;
+            reporter.step("lmstudio-opened", &Value::Null);
+            result
+        }
+        Action::DataUse { mode } => {
+            let result = adapter::change_data_use(setup, mode)?;
+            reporter.step("data-use-changed", &Value::Null);
+            result
+        }
+        _ => Value::Null,
+    };
+    Ok(())
+}
+
+fn log_setup(log: &Arc<Mutex<Log>>, result: &adapter::SetupResult) {
+    if let Ok(mut log) = log.lock() {
+        log.line(&format!(
+            "adapter setup {}: {}",
+            result.outcome, result.detail
+        ));
+    }
 }
 
 /// The steps of an action that changes an app, not the Engine.
@@ -716,6 +799,32 @@ fn run_steps(
                 return Err(Problem::new(problem::SCRIPT_FAILED, message));
             }
         }
+    }
+    if matches!(
+        action,
+        Action::Install { adapter: true, .. }
+            | Action::Update { adapter: true, .. }
+            | Action::AdapterAdd
+    ) {
+        // The install and the update start the service, so the adapter can register right away. A failure of the
+        // setup does not fail the install: the adapter's panel shows it, with a button to set up again.
+        let result = adapter::set_up_after_change(setup, adapter::default_pause());
+        log_setup(log, &result);
+        if result.succeeded() {
+            reporter.step("adapter-set-up", &Value::Null);
+        }
+        if let Value::Object(map) = &mut finished.result {
+            map.insert("adapter_setup".into(), result.to_value());
+        } else {
+            finished.result = serde_json::json!({"adapter_setup": result.to_value()});
+        }
+    }
+    if matches!(
+        action,
+        Action::AdapterRemove | Action::Remove { .. } | Action::RemoveAll { .. }
+    ) && adapter::remove_from_claude(setup)
+    {
+        reporter.step("claude-removed", &Value::Null);
     }
     if matches!(action, Action::Remove { .. }) && setup.runtime.exists() {
         reporter.step("remove-leftovers", &Value::Null);

@@ -45,6 +45,23 @@ pub const APP_REMOVE_FAILED: &str = "app_remove_failed";
 /// The suite installer cannot replace itself from where it runs.
 pub const SELF_UPDATE_UNAVAILABLE: &str = "self_update_unavailable";
 
+/// The Engine has no `--json` commands for the MCP Adapter, so it is too old for the adapter setup.
+pub const ADAPTER_OUTDATED: &str = "adapter_outdated";
+/// The MCP Adapter's command did not run or did not answer.
+pub const ADAPTER_FAILED: &str = "adapter_failed";
+/// The MCP Adapter could not be set up; the detail says why.
+pub const ADAPTER_SETUP_FAILED: &str = "adapter_setup_failed";
+/// Claude Desktop's settings file is not valid JSON, so it was not changed.
+pub const CLAUDE_FILE_UNREADABLE: &str = "claude_file_unreadable";
+/// Claude Desktop is not installed on this computer.
+pub const CLAUDE_NOT_FOUND: &str = "claude_not_found";
+/// LM Studio is not installed on this computer.
+pub const LM_STUDIO_NOT_FOUND: &str = "lm_studio_not_found";
+/// The link for LM Studio could not be opened.
+pub const LM_STUDIO_OPEN_FAILED: &str = "lm_studio_open_failed";
+/// The data-use mode could not be changed.
+pub const DATA_USE_FAILED: &str = "data_use_failed";
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Problem {
     pub reason: &'static str,

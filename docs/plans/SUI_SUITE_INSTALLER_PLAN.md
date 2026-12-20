@@ -12,8 +12,8 @@
 | :--- | :--- | :--- | :--- |
 | SUI.1 | [Engine and adapter install](#sui1-engine-and-adapter-install) | Complete | 2026-12-16 |
 | SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Complete | 2026-12-17 |
+| SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Complete | 2026-12-19 |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
-| SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Planned | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
 
 ## SUI.1 Engine and adapter install
@@ -42,11 +42,11 @@
 
 ## SUI.4 MCP adapter setup without a terminal
 
-- **Problem:** after the suite installer adds the MCP adapter, the person must run `ian-mcp setup` in a terminal and copy its lines into the AI application's configuration (EI9, MA6). The suite installer is for people who do not use a terminal.
-- **Decision:** the project owner asked on 2026-12-15 for the adapter setup to be part of the suite installer's screens. A decision list settles how: for example, the suite installer runs the setup itself, shows the lines for the AI application with a **Copy** button, and later writes them into known AI applications. It amends EI9 for the step after the install.
-- **Scope:** the adapter setup screen and its texts. A machine-readable setup result from the adapter (for example `ian-mcp setup --json`) is an Engine change, if the adapter does not offer one; the decision list names it.
-- **Branch:** to be set.
-- **Detail:** ⚠ no slice plan yet.
+- **Problem:** after the suite installer added the MCP adapter, the person had to run `ian-mcp setup` in a terminal and copy its lines into the AI application's configuration (EI9, MA6). The suite installer is for people who do not use a terminal.
+- **Decision:** the suite installer runs the setup itself after every install or update that includes the adapter. Its panel then shows the adapter's state and one button for each AI app that it can connect: **Add to Claude Desktop** and **Add to LM Studio**. A row "Other AI apps" shows the lines to copy. A person changes the data-use mode with a click and a confirmation (AS9 amends MA17). The Engine's `ian-mcp setup`, `status` and `data-use` commands gained `--json` in Engine pre-release `0.2.0a15` (INS.3).
+- **Scope:** the adapter's part of the Engine panel, its texts, the change of Claude Desktop's settings file, the link for LM Studio, and the data-use change. Ollama gets no button, because it is not an MCP host. The suite installer still does not register as an Engine client and does not change the adapter's permissions (AS3).
+- **Branch:** `feat/sui-4-adapter-setup`.
+- **Detail:** the approved decisions AS1 to AS14 are in [Appendix D](#appendix-d-sui4-decisions). The code and its rules are in [`installer/`](../../installer/README.md).
 
 ## SUI.5 Custom folders for advanced users
 
@@ -406,3 +406,130 @@ Unit SUI.3 of the [suite installer plan](https://github.com/PeterPontbriand/inve
 #### SR14. A record of where the suite installer is (for the desktop app's GUI.7e)
 
 - **Recommended:** at each start, the suite installer writes `suite-installer.json` in its own folder (`investment-analysis-suite` in the user's local application data): `{"format": 1, "version": "<its version>", "program": "<path>"}`. The path is the `.exe` on Windows, the `.app` folder on macOS and the AppImage file (`$APPIMAGE`) on Linux. A development build writes no record. The desktop app's **Open installer** button (GUI.7e, proposal D551) starts that program, and opens the download page when the record or the program is missing.
+
+## Appendix D: SUI.4 decisions
+
+The project owner approved AS1 to AS14 on 2026-12-19, each as recommended, with one note on AS4: Ollama gets no button, because it is not an MCP host. The list is recorded word for word.
+
+Unit SUI.4 of the [suite installer plan](https://github.com/PeterPontbriand/investment-analysis-suite/blob/main/docs/plans/SUI_SUITE_INSTALLER_PLAN.md#sui4-mcp-adapter-setup-without-a-terminal). The approved rules EI1 to EI18, SI1 to SI16, SU1 to SU15 and MA1 to MA23 stay as they are, except where an item says "amends". Facts checked on 2026-12-17 against suite `main` (772ef53) and engine `main` (cd51b9f, adapter as released in `0.2.0a14`).
+
+**Facts that shape this list.**
+- Today the suite installer installs the adapter, and then its panel says: "To connect an AI assistant, run ian-mcp setup in a terminal window."
+- `ian-mcp setup` does two things. It registers the adapter with the engine service as the client `MCP adapter` with scope `read` only, and keeps the token in the adapter's own settings folder. Then it prints the JSON lines that an AI app needs. It runs again safely: when the kept token works, it says "already set up".
+- `ian-mcp setup` prints only text. It has no `--json` option, and neither have `status` and `data-use`.
+- The lines name the command through `shutil.which("ian-mcp")`, with the running program's own path as the fallback. The suite installer's own process does not see a `PATH` entry that an install adds during the same session. So the fallback gives the path inside `installs/<id>/`, and that path stops working after the next engine update.
+- The command in the lines is the shim `ian-mcp.cmd` on Windows. An AI app built on Node.js cannot start a `.cmd` file directly since a 2024 security fix, unless it uses a shell. Whether Claude Desktop does is not documented.
+- Claude Desktop reads `%APPDATA%\Claude\claude_desktop_config.json` (Windows) and `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), with a top-level `mcpServers` object. It reads the file only when it starts, so it must be quit fully and opened again. There is no Claude Desktop for Linux.
+- LM Studio (Windows, macOS, Linux) runs models on the person's own computer. It offers an "Add to LM Studio" link: `lmstudio://add_mcp?name=<name>&config=<base64 JSON>`. Its documentation does not give the path of its `mcp.json` file.
+- The data-use mode (MA17) changes only through `ian-mcp data-use <mode>` and a typed `yes`. The adapter withholds personal-use-only data by default.
+- The engine install starts the engine service, so setup can run right after the adapter is installed.
+
+### A. What SUI.4 builds
+
+#### AS1. Setup runs as part of the adapter install
+
+- **Recommended:** after **Install adapter** succeeds, and after an engine install or update that includes the adapter, the suite installer runs `ian-mcp setup --json` itself. The result shows in the adapter's panel, like every other step.
+- The terminal sentence "run ian-mcp setup in a terminal window" goes away.
+- When setup fails, the panel shows the reason in plain words and a **Set up again** button. The button stays visible and is disabled while any action runs.
+- Alternative: a separate **Set up** button that the person must press. It adds a step that the person can forget, and the adapter is useless without it.
+
+#### AS2. The adapter panel after setup
+
+- **Recommended:** the adapter's panel gets a section "Connect an AI app" with one row for each supported AI app (AS4) and a row "Other AI apps" (AS6).
+- When the suite installer opens, it runs `ian-mcp status --json` and shows one line: "Ready for AI apps" or the reason it is not ready, for example "The Engine is not running."
+- The panel shows no token, client ID, scope name or JSON unless the person opens "Other AI apps".
+
+#### AS3. What the panel says about permissions
+
+- **Recommended:** one sentence: "AI apps can read your results. To let them run analyses or change your watchlists, allow it in the Desktop app." The suite installer does not change the adapter's permissions, because it is not an engine client (scope limit of the SUI plan).
+
+### B. AI apps
+
+#### AS4. Which AI apps get a one-click button
+
+- **Recommended:** two:
+  - **Claude Desktop** (Windows, macOS): button **Add to Claude Desktop**. The suite installer writes the entry into Claude Desktop's configuration file (AS5).
+  - **LM Studio** (Windows, macOS, Linux): button **Add to LM Studio**. The suite installer opens the `lmstudio://add_mcp` link, and LM Studio adds the entry itself.
+- A button is disabled when its app is not found on the computer, with the reason: "Claude Desktop is not installed on this computer." Claude Desktop is found by its settings folder; LM Studio by its `~/.lmstudio` folder.
+- Why these two: Claude Desktop is the most used MCP host for people who do not program. LM Studio is the common choice for a model on the person's own computer, which matters for the data-use mode (AS9).
+- Ollama gets no button. It runs models but is not an MCP host, so it cannot start the adapter. The project owner plans to use Ollama models through the Assistant, which connects the adapter in its own unit.
+- Alternative: more apps now (Cursor, VS Code, ChatGPT desktop). Each has its own file and format, and they are tools for programmers. "Other AI apps" covers them.
+
+#### AS5. How the suite installer writes Claude Desktop's file
+
+- **Recommended:**
+  - It reads the file, adds or replaces only the entry `investment-analysis-engine` in `mcpServers`, and keeps every other entry and setting.
+  - It keeps a copy of the old file beside it (`claude_desktop_config.json.before-investment-analysis`) before the first change, and writes the new file through a temporary file and a rename.
+  - It refuses to change a file that is not valid JSON. The panel then says: "Claude Desktop's settings file could not be read, so it was not changed." and shows the lines to copy (AS6).
+  - After the change the panel says: "Quit Claude Desktop fully and open it again to use the Engine." On Windows "fully" means from the icon in the notification area; the text says so.
+- **Remove adapter** also removes this entry, but only when the entry still names the suite's command. The panel says so.
+- Alternative: show the lines only, and let the person edit the file. That is the terminal-free version of today's problem.
+
+#### AS6. Other AI apps
+
+- **Recommended:** a collapsed row "Other AI apps". Opened, it shows the JSON lines that `ian-mcp setup --json` returns, a **Copy** button, and one sentence: "Paste these lines into the MCP settings of your AI app."
+- This is the only place where JSON shows.
+
+#### AS7. The command that AI apps start
+
+- **Recommended:** every entry names the stable shim in the runtime folder's `bin` folder, never a path inside `installs/<id>/`, so an engine update does not break the AI app.
+- On Windows the entry starts the shim through `cmd.exe`: `"command": "C:\\Windows\\System32\\cmd.exe", "args": ["/d", "/c", "<runtime>\\bin\\ian-mcp.cmd", "serve"]`, with the real `cmd.exe` path taken from the system folder. It works whether or not the AI app uses a shell.
+- On macOS and Linux the entry names `<runtime>/bin/ian-mcp` directly.
+- The SUI.4 check on a PC confirms that Claude Desktop and LM Studio start the adapter from these entries, with a space in the user folder's name. If the Windows form fails there, the implementer stops and escalates; it is not changed in code without approval.
+- Alternative: an `.exe` launcher in `bin`. It needs a new build product in the engine release, and the PC check shows first whether it is needed.
+
+### C. Engine change
+
+#### AS8. Machine-readable adapter commands (engine unit INS.3)
+
+- **Recommended:** a small engine unit INS.3 under plan row 18A, one pull request, in the next engine pre-release:
+  - `ian-mcp setup --json`: one JSON object with `outcome` (the existing `SetupOutcome` values), `detail`, and `host_entry` (the `mcpServers` entry of AS7, present only on success). Exit codes stay as today.
+  - `ian-mcp status --json`: `connected`, `problem` (the failure code or null), `scopes` and `data_use`.
+  - `ian-mcp data-use --json` with no mode: the current mode. With a mode it changes nothing in MA17's confirmation (AS9).
+  - The text form of `ian-mcp setup` also names the stable shim (AS7). This fixes the fact above for terminal users too.
+  - The adapter finds the runtime folder by the install script's rule: `IAN_RUNTIME_DIR` when it is set, else the per-user default. A test checks that both rules agree, as `folders.py` already does for the settings folder.
+- The suite installer requires an engine with these options. With an older engine the adapter panel says: "Update the Engine to connect AI apps." and the AI-app buttons are disabled.
+- The adapter's version still equals the engine's version, so no catalogue field is added.
+
+### D. Data-use mode
+
+#### AS9. Changing the data-use mode without a terminal (Owner's call: amends MA17)
+
+- **Recommended:** the adapter panel shows the mode in plain words, with a **Change** button:
+  - "AI apps get all your data except data whose provider allows personal use only (for example Yahoo Finance prices). Use this when your AI app sends data to an online service." (withhold)
+  - "AI apps get all your data, including data for personal use only. Use this only when your AI app runs its model on your own computer." (share)
+- **Change** opens a confirmation inside the panel with the explanation and the buttons **Share all data** or **Withhold personal-use data**, and **Cancel**. After the person confirms, the suite installer runs `ian-mcp data-use <mode>` and gives it `yes` on standard input. Then: "Restart your AI app to use the change."
+- This amends MA17: the person's confirmation is a click in the suite installer, not a typed word. No adapter tool can change the mode, so a model still cannot.
+- Alternative: leave the mode change in the terminal. A person with LM Studio then needs the terminal after all.
+
+#### AS10. No mode change as a side effect
+
+- **Recommended:** **Add to LM Studio** does not switch to `share`, and **Add to Claude Desktop** does not switch to `withhold`. The LM Studio row has one sentence: "LM Studio runs models on your computer, so you can choose to share all data below."
+
+### E. Delivery
+
+#### AS11. Units and order
+
+- **Recommended:** INS.3 (engine, AS8) first, then an engine pre-release, then SUI.4 (suite installer) on a test catalogue that lists that pre-release. SUI.4 does not wait for SUI.3. When SUI.3 merges first, SUI.4 merges on top of it.
+- Each is one pull request, each with its own branch and thread. The suite repository's SUI.3 thread keeps its own branch. The branches have readable names with the unit ID: `feat/ins-3-adapter-json` in the engine repository and `feat/sui-4-adapter-setup` in the suite repository.
+
+#### AS12. Tests
+
+- **Recommended:**
+  - Engine: unit tests of the three `--json` outputs, of the shim path on each system, and of the runtime-folder rule test.
+  - Suite installer: Rust tests of the Claude Desktop file change (new file, other entries kept, invalid JSON refused, copy kept, removal only of an entry that names the suite's command) and of the LM Studio link; Vitest tests of the panel states.
+  - CI runs the real setup on Ubuntu, Windows and macOS after a real install, as SUI.1's CI does, and checks the returned entry.
+
+#### AS13. Check on a PC
+
+- **Recommended:** one written check for Windows (`windows-check.md`, as in SUI.1 and SUI.2): install the adapter, press **Add to Claude Desktop**, restart Claude Desktop, ask it a question about a saved run, then **Add to LM Studio** and the same question, then change the mode, then **Remove adapter**. macOS waits for the next batched Mac round.
+
+#### AS14. Records
+
+- **Recommended:** the SUI plan gets this list word for word as Appendix C, a branch for SUI.4, and a completed SUI.4 row in the same pull request. The engine plan gets INS.3 under row 18A with AS8 as its record. `docs/user/MCP_ADAPTER.md` names the suite installer as the way to connect an AI app and keeps the terminal commands for computers without a screen.
+
+### Sources
+
+- [Connect to local MCP servers (Claude Desktop)](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
+- [LM Studio: MCP](https://lmstudio.ai/docs/app/mcp)
+- [LM Studio: Add to LM Studio link](https://lmstudio.ai/docs/app/mcp/deeplink)

@@ -4,6 +4,7 @@
 //! at a time, and listens for its `progress` and `finished` events.
 
 mod actions;
+mod adapter;
 mod apps;
 mod catalogue;
 mod download;
@@ -57,6 +58,8 @@ struct Overview {
     /// How the installed engine compares with the catalogue's: `older`, `same`, `newer`, or `null` when either is
     /// missing.
     installed_is: Option<&'static str>,
+    /// The adapter's state, when the adapter is installed.
+    adapter: Option<adapter::AdapterOverview>,
     desktop: DesktopOverview,
     suite: SuiteOverview,
     problem: Option<Problem>,
@@ -140,6 +143,7 @@ fn read_overview(shared: &Shared) -> Overview {
         newest: None,
         adapter_available: false,
         installed_is: None,
+        adapter: None,
         desktop: DesktopOverview {
             installed: apps::installed_desktop(&setup),
             newest: None,
@@ -203,7 +207,28 @@ fn read_overview(shared: &Shared) -> Overview {
                 Ordering::Greater => "newer",
             });
     }
+    if overview
+        .installed
+        .as_ref()
+        .is_some_and(|engine| engine.adapter)
+    {
+        overview.adapter = Some(adapter::overview(&setup));
+    }
     overview
+}
+
+#[tauri::command]
+async fn adapter_lines(state: State<'_, Arc<Shared>>) -> Result<String, Problem> {
+    let shared = Arc::clone(&state);
+    let busy = action_running(&shared);
+    if busy {
+        return Err(Problem::new(problem::ALREADY_RUNNING, "an action runs"));
+    }
+    tauri::async_runtime::spawn_blocking(|| {
+        adapter::lines_for_other_apps(&setup_for_this_computer())
+    })
+    .await
+    .map_err(|error| Problem::new(problem::LOCAL_FILES, error.to_string()))?
 }
 
 #[tauri::command]
@@ -345,6 +370,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             overview,
+            adapter_lines,
             start_action,
             cancel_wait,
             log_text,

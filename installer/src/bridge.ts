@@ -8,6 +8,8 @@ export type Bridge = {
   start(action: Action): Promise<void>;
   cancelWait(): Promise<boolean>;
   logText(): Promise<string>;
+  // The lines that another AI app needs, as JSON text.
+  adapterLines(): Promise<string>;
   onProgress(handler: (progress: Progress) => void): Promise<() => void>;
   onFinished(handler: (finished: Finished) => void): Promise<() => void>;
   // The person tried to close the window while an action runs.
@@ -20,6 +22,7 @@ export const tauriBridge: Bridge = {
   start: (action) => invoke<void>('start_action', { action }),
   cancelWait: () => invoke<boolean>('cancel_wait'),
   logText: () => invoke<string>('log_text'),
+  adapterLines: () => invoke<string>('adapter_lines'),
   onProgress: (handler) =>
     listen<Progress>('progress', (event) => handler(event.payload)),
   onFinished: (handler) =>

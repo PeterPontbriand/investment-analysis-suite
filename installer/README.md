@@ -40,7 +40,7 @@ pnpm gate
 
 `pnpm tauri dev` starts the program. A development build reads no catalogue until it is built with the `test-catalogue` feature, as below.
 
-The real install check installs Engine `0.2.0a14` from the test catalogue into temporary folders, adds and removes the adapter, updates and removes the Engine. It needs the internet:
+The real install check installs Engine `0.2.0a15` from the test catalogue into temporary folders, adds and removes the adapter, checks the adapter's setup and status and the data-use change, adds and removes the adapter in a temporary Claude Desktop settings file (Windows and macOS), updates and removes the Engine. It needs the internet:
 
 ```text
 cd src-tauri
