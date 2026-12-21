@@ -15,6 +15,7 @@
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Complete | 2026-12-19 |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
+| SUI.6 | [Documentation website and installer links](#sui6-documentation-website-and-installer-links) | Planned | |
 
 ## SUI.1 Engine and adapter install
 
@@ -53,6 +54,14 @@
 - **Problem:** the suite installer always uses the default folders. The Engine's program files go to the runtime folder, and its databases, settings and logs go to their own default folders. A person can change them only by setting environment variables such as `IAN_RUNTIME_DIR` and `IAN_DATA_DIR` before the install.
 - **Decision:** the project owner asked on 2026-12-15 that advanced users can choose every folder in the suite installer. It is not a priority. A decision list settles how: for example, a folder choice hidden behind an **Advanced** link on the install screen, and how a change of folder is handled after the install.
 - **Scope:** the folder choices on the suite installer's screens. The Engine finds its runtime folder only through `IAN_RUNTIME_DIR`, so a chosen folder must be stored where the Engine's own commands (for example `ian service uninstall`) find it. That is an Engine change; the decision list names it. The same applies to the data, settings and log folders.
+- **Branch:** to be set.
+- **Detail:** ⚠ no slice plan yet.
+
+## SUI.6 Documentation website and installer links
+
+- **Problem:** the user documentation is in the Engine repository, and a person who has installed the suite can read it only by browsing that repository. The download page has no documentation.
+- **Decision:** the project owner approved the Engine's decisions DA1 to DA14 on 2026-12-21 ([Engine plan, Appendix O](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/IMPLEMENTATION_PLAN.md#appendix-o-user-documentation-access-decisions)). This unit carries DA8, DA11 and DA14. The site is on the GitHub Pages site of this repository, under `/docs/`, and it costs nothing.
+- **Scope:** the Pages deploy that publishes the pages the Engine's release workflow builds, the link check over those pages, and the links from the suite installer's finish screen and from each program's entry to the website. The page builder, with its Markdown library, is in the Engine repository (DOC.1c).
 - **Branch:** to be set.
 - **Detail:** ⚠ no slice plan yet.
 
