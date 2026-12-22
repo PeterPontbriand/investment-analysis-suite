@@ -1,4 +1,6 @@
-//! How program versions compare: `0.2.0a14` < `1.0.0rc1` < `1.0.0`.
+//! How program versions compare: `0.2.0a14` < `1.0.0rc1` < `1.0.0`. The semantic-version spelling of a
+//! pre-release (`1.0.0-alpha.1`, `1.0.0-beta.2`, `1.0.0-rc.1`) reads as the same version as the short spelling
+//! (`1.0.0a1`, `1.0.0b2`, `1.0.0rc1`).
 
 use std::cmp::Ordering;
 
@@ -15,7 +17,7 @@ struct Version {
 fn parse(text: &str) -> Option<Version> {
     let text = text.trim();
     let split = text
-        .find(|character: char| character.is_ascii_alphabetic())
+        .find(|character: char| character.is_ascii_alphabetic() || character == '-')
         .unwrap_or(text.len());
     let (numbers, suffix) = text.split_at(split);
     let release = numbers
@@ -27,6 +29,16 @@ fn parse(text: &str) -> Option<Version> {
     }
     let (stage, rest) = if suffix.is_empty() {
         (3, "0")
+    } else if let Some(long) = suffix.strip_prefix('-') {
+        // Semantic-version spelling: a name, a dot and a number.
+        let (name, number) = long.split_once('.')?;
+        let stage = match name {
+            "alpha" => 0,
+            "beta" => 1,
+            "rc" => 2,
+            _ => return None,
+        };
+        (stage, number)
     } else if let Some(rest) = suffix.strip_prefix("rc") {
         (2, rest)
     } else if let Some(rest) = suffix.strip_prefix('b') {
@@ -87,6 +99,52 @@ mod tests {
             Some(Ordering::Greater)
         );
         assert_eq!(compare_versions("1.0", "1.0.0"), Some(Ordering::Equal));
+    }
+
+    #[test]
+    fn semantic_version_pre_releases_read_like_the_short_spelling() {
+        assert_eq!(
+            compare_versions("1.0.0-rc.1", "1.0.0rc1"),
+            Some(Ordering::Equal)
+        );
+        assert_eq!(
+            compare_versions("1.0.0-beta.2", "1.0.0b2"),
+            Some(Ordering::Equal)
+        );
+        assert_eq!(
+            compare_versions("1.0.0-alpha.1", "1.0.0a1"),
+            Some(Ordering::Equal)
+        );
+        assert_eq!(
+            compare_versions("1.0.0-rc.2", "1.0.0-rc.1"),
+            Some(Ordering::Greater)
+        );
+        assert_eq!(
+            compare_versions("1.0.0", "1.0.0-rc.1"),
+            Some(Ordering::Greater)
+        );
+        assert_eq!(
+            compare_versions("1.0.0-rc.1", "1.0.0-beta.9"),
+            Some(Ordering::Greater)
+        );
+        assert_eq!(
+            compare_versions("1.0.0-rc.1", "0.9.0"),
+            Some(Ordering::Greater)
+        );
+    }
+
+    #[test]
+    fn malformed_semantic_version_pre_releases_are_refused() {
+        for text in [
+            "1.0.0-rc",
+            "1.0.0-rc.",
+            "1.0.0-rc.x",
+            "1.0.0-",
+            "1.0.0-gamma.1",
+            "1.0.0-rc.1.2",
+        ] {
+            assert!(!is_version(text), "{text}");
+        }
     }
 
     #[test]

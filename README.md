@@ -11,6 +11,18 @@ The applications:
 
 Download the suite installer from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/). Start with the [documentation index](docs/README.md). Releases follow [`RELEASING.md`](docs/RELEASING.md).
 
+## Code signing policy
+
+No installer is signed yet. The project plans to apply for free code signing from SignPath.io before release 1.0.0. The policy below states what will apply once the project has signed builds.
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Authors, reviewers and approvers:** the project owner, [PeterPontbriand](https://github.com/PeterPontbriand). The project owner changes the source code, reviews each proposed change and approves each signing request. Each release needs a separate manual approval.
+- **What is signed:** only the Windows setup program that the project's release workflow builds from this repository's source code. The signed files carry the product name "Investment Analysis Suite Installer" and one product version per build. macOS and Linux builds stay unsigned.
+- **Accounts:** everyone with access to the signing service or to this repository uses multi-factor authentication.
+- **Privacy:** the suite installer sends no information about you to other networked systems on its own. It downloads its list of available programs, and the programs themselves, from GitHub, and it talks to the Engine on the same computer.
+- **Removal:** the Windows setup program includes an uninstaller.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The open/paid line for the applications is in the [direction record](docs/DIRECTION.md#licensing-and-the-openpaid-line-2026-12-09-project-owner).
