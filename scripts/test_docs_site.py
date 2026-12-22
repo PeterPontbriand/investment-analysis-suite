@@ -60,6 +60,11 @@ class CheckTests(unittest.TestCase):
             self.assertIn("usage.html: nope.html: no such file", problems)
             self.assertIn("usage.html: index.html#gone: no such anchor", problems)
 
+    def test_a_link_out_of_the_folder_is_not_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            write_site(Path(name), {"usage.html": '<h1 id="top"></h1><a href="../">Download</a>'})
+            self.assertEqual(docs_site.check_site(Path(name)), [])
+
     def test_external_links_are_not_checked(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             write_site(Path(name), {"usage.html": '<h1 id="top"></h1><a href="https://example.test/x">x</a>'})

@@ -10,7 +10,8 @@ catalogue's checksum, and unpacks it into ``<folder>`` (a folder that does not e
 the checks of ``check``. An Engine release before ``FIRST_VERSION_WITH_DOCS`` holds no zip, so for those versions the
 command prints a notice and writes nothing. For a later release a missing zip is an error.
 
-``check <folder>`` fails when a page links to a file or an anchor that is not in the folder, or when ``index.html`` or
+``check <folder>`` fails when a page links to a file or an anchor that is not in the folder (a link that leaves the
+folder, such as the one to the download page, is not checked), or when ``index.html`` or
 ``search-index.json`` is missing.
 
 The commands use the standard library only.
@@ -121,6 +122,7 @@ class Page(HTMLParser):
 
 def check_site(folder: Path) -> list[str]:
     """Return one line for each problem in the built site; an empty list means the site is sound."""
+    root = folder.resolve()
     problems = [f"{name} is missing" for name in REQUIRED_FILES if not (folder / name).is_file()]
     pages = {path: parse(path) for path in sorted(folder.rglob("*.html"))}
     for path, page in pages.items():
@@ -129,6 +131,8 @@ def check_site(folder: Path) -> list[str]:
             if parts.scheme or parts.netloc:
                 continue
             target = path if not parts.path else (path.parent / unquote(parts.path)).resolve()
+            if root not in (target, *target.parents):
+                continue  # a link to the rest of the Pages site, such as the download page; the Suite's own checks cover it
             if target.is_dir():
                 target = target / "index.html"
             where = f"{path.relative_to(folder)}: {link}"
