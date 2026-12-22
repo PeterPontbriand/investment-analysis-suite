@@ -2,7 +2,7 @@ name: Package
 
 # Builds the suite installer's setup programs for a check on a PC, and keeps them as workflow artifacts. It runs on
 # every push to a branch other than main that changes the installer, and when started by hand (Actions > Package >
-# Run workflow). These are check builds: they are unsigned, they trust only
+# Run workflow). A push builds Windows and Linux. A manual run with "full" also builds the two macOS builds. These are check builds: they are unsigned, they trust only
 # the test catalogue key, and they read the test catalogue of the commit they were built from. Releases come with
 # the release workflow.
 
@@ -13,43 +13,53 @@ on:
       - 'installer/**'
       - '.github/workflows/package.yaml'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Also build the two macOS builds
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A newer run for the same branch replaces an older one that has not finished.
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  prepare:
+    name: Choose the builds
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: matrix
+        env:
+          WITH_MACOS: ${{ inputs.full }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os
+          builds = [
+              {"name": "Windows", "runner": "windows-latest", "target": "x86_64-pc-windows-msvc", "bundles": "nsis", "bundle_folder": "nsis", "pattern": "*.exe"},
+              {"name": "macOS (Apple silicon)", "runner": "macos-latest", "target": "aarch64-apple-darwin", "bundles": "dmg", "bundle_folder": "dmg", "pattern": "*.dmg"},
+              {"name": "macOS (Intel)", "runner": "macos-latest", "target": "x86_64-apple-darwin", "bundles": "dmg", "bundle_folder": "dmg", "pattern": "*.dmg"},
+              {"name": "Linux", "runner": "ubuntu-latest", "target": "x86_64-unknown-linux-gnu", "bundles": "appimage", "bundle_folder": "appimage", "pattern": "*.AppImage"},
+          ]
+          if os.environ["WITH_MACOS"] != "true":
+              builds = [b for b in builds if b["runner"] != "macos-latest"]
+          print("matrix=" + json.dumps(builds))
+          PY
+
   package:
     name: ${{ matrix.name }}
+    needs: prepare
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Windows
-            runner: windows-latest
-            target: x86_64-pc-windows-msvc
-            bundles: nsis
-            bundle_folder: nsis
-            pattern: '*.exe'
-          - name: macOS (Apple silicon)
-            runner: macos-latest
-            target: aarch64-apple-darwin
-            bundles: dmg
-            bundle_folder: dmg
-            pattern: '*.dmg'
-          - name: macOS (Intel)
-            runner: macos-latest
-            target: x86_64-apple-darwin
-            bundles: dmg
-            bundle_folder: dmg
-            pattern: '*.dmg'
-          - name: Linux
-            runner: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            bundles: appimage
-            bundle_folder: appimage
-            pattern: '*.AppImage'
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       APPIMAGE_EXTRACT_AND_RUN: '1'
       IAS_TEST_CATALOGUE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/installer/test-catalogue/catalogue.json

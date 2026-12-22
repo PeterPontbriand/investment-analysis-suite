@@ -3,8 +3,8 @@ name: Catalogue
 # The real catalogue and the download page (decisions SR1 to SR3 and SR9 of the suite installer plan).
 #
 # - In a pull request, and on a push to another branch: checks `catalogue/catalogue.json` (format, a higher sequence than on main, every file's
-#   checksum). When the catalogue changed, a test-signed copy of it also runs the real engine install on Ubuntu,
-#   Windows and macOS.
+#   checksum). When the catalogue changed, a test-signed copy of it also runs the real engine install on Ubuntu and
+#   Windows. macOS joins on a push to main that changed the catalogue and on a manual run with "full".
 # - The documentation website (decisions DA8 and DA11): the pages that the catalogue's Engine release holds as
 #   `docs-site-<version>.zip` are checked in a pull request and published under `/docs/` on main (scripts/docs_site.py).
 # - On main: signs the exact bytes of the catalogue with the secret CATALOGUE_SIGNING_KEY of the environment
@@ -29,13 +29,19 @@ on:
       - 'scripts/docs_site.py'
       - '.github/workflows/catalogue.yaml'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run the real install on Ubuntu, Windows and macOS even when the catalogue did not change
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A newer pull request run replaces an older one that has not finished. A run on main, which publishes, is never replaced.
 concurrency:
   group: catalogue-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PAGES_CATALOGUE_URL: https://peterpontbriand.github.io/investment-analysis-suite/catalogue.json
@@ -92,19 +98,13 @@ jobs:
   install:
     name: Real install (${{ matrix.name }})
     needs: check
-    if: github.event_name == 'pull_request' && needs.check.outputs.changed == 'true'
+    if: (github.event_name == 'pull_request' && needs.check.outputs.changed == 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.outputs.changed == 'true') || (github.event_name == 'workflow_dispatch' && inputs.full)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Ubuntu
-            runner: ubuntu-latest
-          - name: Windows
-            runner: windows-latest
-          - name: macOS
-            runner: macos-latest
+        include: ${{ fromJSON(github.event_name != 'pull_request' && '[{"name":"Ubuntu","runner":"ubuntu-latest"},{"name":"Windows","runner":"windows-latest"},{"name":"macOS","runner":"macos-latest"}]' || '[{"name":"Ubuntu","runner":"ubuntu-latest"},{"name":"Windows","runner":"windows-latest"}]') }}
     defaults:
       run:
         working-directory: installer
