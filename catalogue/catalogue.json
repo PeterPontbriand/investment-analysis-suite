@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "sequence": 5,
-  "published": "2026-12-22T03:24:54Z",
+  "sequence": 6,
+  "published": "2026-12-22T14:30:37Z",
   "programs": [
     {
       "id": "engine",
@@ -58,37 +58,37 @@
     {
       "id": "suite",
       "name": "Investment Analysis Suite",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "minimum_engine": "",
       "files": [
         {
           "name": "Investment-Analysis-Suite-Installer-windows-x86_64-setup.exe",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.1/Investment-Analysis-Suite-Installer-windows-x86_64-setup.exe",
-          "sha256": "2e693c06339a6e2c5e8e3dacdeadbe32e4b7a461e7936810132b7e948788f05e",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.2/Investment-Analysis-Suite-Installer-windows-x86_64-setup.exe",
+          "sha256": "b7eb759ef3411c0c865cbd2ff2745d8160f4a9f1fff5db6a222c9ec7d4686ab8",
           "platforms": [
             "windows-x86_64"
           ]
         },
         {
           "name": "Investment-Analysis-Suite-Installer-macos-aarch64.app.tar.gz",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.1/Investment-Analysis-Suite-Installer-macos-aarch64.app.tar.gz",
-          "sha256": "1828698f484a80eb1f5c17c96245058475ea8f6fa6d74af381d3c1b43384a0fa",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.2/Investment-Analysis-Suite-Installer-macos-aarch64.app.tar.gz",
+          "sha256": "b29005f0819a3bcec806ef4133e02e427540e9128339e88c5849692a6bd84418",
           "platforms": [
             "macos-aarch64"
           ]
         },
         {
           "name": "Investment-Analysis-Suite-Installer-macos-x86_64.app.tar.gz",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.1/Investment-Analysis-Suite-Installer-macos-x86_64.app.tar.gz",
-          "sha256": "947f4a6fa749057859dbdd10831782b638892abf3a9961c8b23b238842479b0d",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.2/Investment-Analysis-Suite-Installer-macos-x86_64.app.tar.gz",
+          "sha256": "6c0bce2b61d0b84212dc2a0a0850567085eb2912eb45d5fc981e3c590ded05bb",
           "platforms": [
             "macos-x86_64"
           ]
         },
         {
           "name": "Investment-Analysis-Suite-Installer-linux-x86_64.AppImage",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.1/Investment-Analysis-Suite-Installer-linux-x86_64.AppImage",
-          "sha256": "4021a226c22559f9dbb3273628e6c3b5ff3ea93f8a12fd3d95e631de76395db8",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.2/Investment-Analysis-Suite-Installer-linux-x86_64.AppImage",
+          "sha256": "912e3646cd973306c1b95a3d5cd4782a7b906c8cf43f8c051d65958ab0deb0eb",
           "platforms": [
             "linux-x86_64"
           ]
