@@ -1,8 +1,9 @@
 name: Installer
 
 # The suite installer's checks. A pull request that changes only documentation runs the link check alone
-# (links.yaml). Every other change runs the gate and a real install of the Engine on Ubuntu, Windows and macOS. It also
-# runs on a push to any branch, so that a branch has results before its pull request opens.
+# (links.yaml). Every other change runs the gate and a real install of the Engine on Ubuntu and Windows. It also
+# runs on a push to any branch, so that a branch has results before its pull request opens. macOS joins on a push to
+# main and on a manual run with "full" (Actions > Installer > Run workflow).
 
 on:
   pull_request:
@@ -14,9 +15,19 @@ on:
       - 'installer/**'
       - '.github/workflows/**'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Also run macOS, as a push to main does
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+# A newer run for the same branch replaces an older one that has not finished. A push to main is never replaced.
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -26,13 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Ubuntu
-            runner: ubuntu-latest
-          - name: Windows
-            runner: windows-latest
-          - name: macOS
-            runner: macos-latest
+        include: ${{ fromJSON((github.ref == 'refs/heads/main' || inputs.full) && '[{"name":"Ubuntu","runner":"ubuntu-latest"},{"name":"Windows","runner":"windows-latest"},{"name":"macOS","runner":"macos-latest"}]' || '[{"name":"Ubuntu","runner":"ubuntu-latest"},{"name":"Windows","runner":"windows-latest"}]') }}
     defaults:
       run:
         working-directory: installer

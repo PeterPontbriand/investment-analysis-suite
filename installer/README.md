@@ -49,7 +49,7 @@ cargo test -- --ignored a_real --nocapture
 
 ## Check builds and the test catalogue
 
-A build with the `test-catalogue` feature is a check build. It trusts only the key of the [test catalogue](test-catalogue/README.md), whose private key is public. It reads the catalogue at `IAS_CATALOGUE_URL` when that variable is set (an HTTPS address or a local file). It also accepts `file://` addresses for package files, else the address it was built with in `IAS_TEST_CATALOGUE_URL`. It also accepts `IAS_UV` in place of the bundled `uv`. The Package workflow makes check builds for Windows, macOS and Linux on each push to a branch that changes this folder.
+A build with the `test-catalogue` feature is a check build. It trusts only the key of the [test catalogue](test-catalogue/README.md), whose private key is public. It reads the catalogue at `IAS_CATALOGUE_URL` when that variable is set (an HTTPS address or a local file). It also accepts `file://` addresses for package files, else the address it was built with in `IAS_TEST_CATALOGUE_URL`. It also accepts `IAS_UV` in place of the bundled `uv`. The Package workflow makes check builds for Windows and Linux on each push to a branch that changes this folder. A manual run with `full` also makes the two macOS builds.
 
 A build without the feature is a release build. It trusts the key in `catalogue-release-key.txt` (read by `src-tauri/build.rs`), and only the catalogue on the GitHub Pages site. Without that file it trusts no key and reads no catalogue. [`RELEASING.md`](../docs/RELEASING.md) describes the release and the catalogue changes.
 

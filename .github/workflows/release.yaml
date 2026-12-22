@@ -5,8 +5,9 @@ name: Release
 # - A pushed tag `v<version>` on main publishes a GitHub release, not marked as a pre-release. The tag must match the
 #   version in tauri.conf.json, Cargo.toml and package.json, and docs/releases/<version>.md must exist. The release is
 #   made as a draft, gets every file, and is published only then.
-# - Run by hand (Actions > Release > Run workflow), and on a push or pull request that changes this workflow, it builds
-#   the same files as workflow artifacts and publishes nothing: a rehearsal before a tag.
+# - Run by hand (Actions > Release > Run workflow), it builds the same files as workflow artifacts and publishes
+#   nothing: a rehearsal before a tag. A push or pull request that changes this workflow runs the same rehearsal
+#   without the two macOS builds.
 #
 # These are release builds: they trust only the key in installer/catalogue-release-key.txt and read only the catalogue
 # on the suite's GitHub Pages site. They are unsigned until Windows signing is added (SR10).
@@ -35,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
       - id: version
@@ -63,6 +65,23 @@ jobs:
             echo "::warning::installer/catalogue-release-key.txt is missing. This rehearsal builds trust no catalogue key."
           fi
           echo "version=$tauri" >> "$GITHUB_OUTPUT"
+      - id: matrix
+        name: Choose the builds (macOS only for a tag or a manual run)
+        env:
+          WITH_MACOS: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os
+          builds = [
+              {"name": "Windows", "runner": "windows-latest", "target": "x86_64-pc-windows-msvc", "platform": "windows-x86_64", "bundles": "nsis"},
+              {"name": "macOS (Apple silicon)", "runner": "macos-latest", "target": "aarch64-apple-darwin", "platform": "macos-aarch64", "bundles": "app,dmg"},
+              {"name": "macOS (Intel)", "runner": "macos-latest", "target": "x86_64-apple-darwin", "platform": "macos-x86_64", "bundles": "app,dmg"},
+              {"name": "Linux", "runner": "ubuntu-latest", "target": "x86_64-unknown-linux-gnu", "platform": "linux-x86_64", "bundles": "appimage"},
+          ]
+          if os.environ["WITH_MACOS"] != "true":
+              builds = [b for b in builds if b["runner"] != "macos-latest"]
+          print("matrix=" + json.dumps(builds))
+          PY
 
   build:
     name: Build (${{ matrix.name }})
@@ -72,27 +91,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - name: Windows
-            runner: windows-latest
-            target: x86_64-pc-windows-msvc
-            platform: windows-x86_64
-            bundles: nsis
-          - name: macOS (Apple silicon)
-            runner: macos-latest
-            target: aarch64-apple-darwin
-            platform: macos-aarch64
-            bundles: app,dmg
-          - name: macOS (Intel)
-            runner: macos-latest
-            target: x86_64-apple-darwin
-            platform: macos-x86_64
-            bundles: app,dmg
-          - name: Linux
-            runner: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            platform: linux-x86_64
-            bundles: appimage
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       APPIMAGE_EXTRACT_AND_RUN: '1'
     defaults:
