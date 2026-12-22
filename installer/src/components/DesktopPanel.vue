@@ -4,6 +4,7 @@ import { computed, inject, ref, watch } from 'vue';
 import { flowKey } from '../flow.ts';
 import { useMessages } from '../i18n.ts';
 import ActionStatus from './ActionStatus.vue';
+import DocumentationLink from './DocumentationLink.vue';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -93,6 +94,7 @@ const onToggle = () => {
       {{ t('programs.desktopIsNewer') }}
     </p>
     <p class="note">{{ t('programs.desktopOpen') }}</p>
+    <DocumentationLink />
 
     <div v-if="!state.confirmingRemoveDesktop" class="actions">
       <button

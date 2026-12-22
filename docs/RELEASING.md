@@ -31,6 +31,8 @@ Do this after an Engine release, after a Desktop app release, and after a suite 
 3. Commit only `catalogue/catalogue.json`, push the branch and open a pull request. The Catalogue workflow checks the format, the sequence and every file. When the catalogue changed, it also installs, updates and removes the real Engine on Ubuntu, Windows and macOS with a test-signed copy.
 4. After the merge, the Catalogue workflow signs the catalogue, checks the signature with the public key in the code, publishes the catalogue, its signature and the download page in one GitHub Pages deploy, and then downloads the published catalogue and checks it again. GitHub Pages can serve the old catalogue for up to 10 minutes.
 
+The Engine's release files include `docs-site-<version>.zip` from `0.2.0a17` on. `pnpm catalogue:build` lists it like every other file. After the merge, the Catalogue workflow publishes the pages under `/docs/` on the same Pages site, and a pull request that changes the catalogue also checks them (`scripts/docs_site.py`). A catalogue that lists an Engine release before `0.2.0a17` publishes no `/docs/` pages, so the download page's Documentation link and the installer's "Read the documentation" button lead nowhere until a catalogue lists a newer release.
+
 Behind the cloud proxy, `pnpm catalogue:build` and `pnpm catalogue:check` need `NODE_USE_ENV_PROXY=1` and `NODE_EXTRA_CA_CERTS` set to the proxy's certificate bundle.
 
 The suite installer packages for each platform are:

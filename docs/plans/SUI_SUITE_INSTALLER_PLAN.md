@@ -14,8 +14,8 @@
 | SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Complete | 2026-12-17 |
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Complete | 2026-12-19 |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
+| SUI.6 | [Documentation website and installer links](#sui6-documentation-website-and-installer-links) | In progress | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
-| SUI.6 | [Documentation website and installer links](#sui6-documentation-website-and-installer-links) | Planned | |
 
 ## SUI.1 Engine and adapter install
 
@@ -61,9 +61,9 @@
 
 - **Problem:** the user documentation is in the Engine repository, and a person who has installed the suite can read it only by browsing that repository. The download page has no documentation.
 - **Decision:** the project owner approved the Engine's decisions DA1 to DA14 on 2026-12-21 ([Engine plan, Appendix O](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/IMPLEMENTATION_PLAN.md#appendix-o-user-documentation-access-decisions)). This unit carries DA8, DA11 and DA14. The site is on the GitHub Pages site of this repository, under `/docs/`, and it costs nothing.
-- **Scope:** the Pages deploy that publishes the pages the Engine's release workflow builds, the link check over those pages, and the links from the suite installer's finish screen and from each program's entry to the website. The page builder, with its Markdown library, is in the Engine repository (DOC.1c).
-- **Branch:** to be set.
-- **Detail:** ⚠ no slice plan yet.
+- **Scope:** the Pages deploy that publishes the pages the Engine's release workflow builds, the link check over those pages, and the links from the suite installer's finish screen and from each program's entry to the website. The page builder, with its Markdown library, is in the Engine repository (DOC.1c, merged as Engine pull request 465).
+- **Branch:** `feat/sui-6-docs-website`.
+- **Detail:** the build choices are in [Appendix D](#appendix-d-sui6-build-choices). ⚠ no slice plan yet.
 
 ## Scope limits
 
@@ -542,3 +542,13 @@ Unit SUI.4 of the [suite installer plan](https://github.com/PeterPontbriand/inve
 - [Connect to local MCP servers (Claude Desktop)](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
 - [LM Studio: MCP](https://lmstudio.ai/docs/app/mcp)
 - [LM Studio: Add to LM Studio link](https://lmstudio.ai/docs/app/mcp/deeplink)
+
+## Appendix D. SUI.6 build choices
+
+These follow the Engine's decisions DW1 to DW12 (approved on 2026-12-21).
+
+- **Source of the pages.** The Engine release holds `docs-site-<version>.zip`, and the catalogue lists it like every other file of the Engine release, with its address and checksum. `scripts/docs_site.py fetch` takes the zip from the signed catalogue's Engine entry, checks its checksum and unpacks it under `/docs/`. The pages therefore always describe the Engine version that the installer installs. The catalogue format does not change.
+- **Older releases.** An Engine release before `0.2.0a17` holds no zip. For those versions `fetch` prints a notice and the site gets no `/docs/` pages. From `0.2.0a17` on, a missing zip fails the check. A catalogue that lists `0.2.0a17` or later is what makes `/docs/` appear.
+- **Checks.** `scripts/docs_site.py` fails on a page that links to a missing file or anchor and on a missing `index.html`, `search-index.json`, `style.css` or `search.js`. The Catalogue workflow runs it in a pull request and before the Pages deploy. The Links workflow runs the script's tests.
+- **Installer links.** A "Read the documentation" button is in the Engine panel, in the Desktop app panel and in the result after an install or an update. It opens `https://peterpontbriand.github.io/investment-analysis-suite/docs/` through the system's browser, with the open-a-link code that the installer already has for LM Studio. It opens only that fixed address. When the system refuses, the screen shows the address. No dependency is added.
+- **Download page.** `site/index.html` links to `docs/`.

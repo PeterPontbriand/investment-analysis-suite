@@ -101,6 +101,10 @@
     "stopAndRemove": "Stop and remove",
     "later": "Later"
   },
+  "documentation": {
+    "open": "Read the documentation",
+    "notOpened": "The installer could not open your browser. Open this address yourself: {address}"
+  },
   "done": {
     "install": "The Engine is installed (version {version}).",
     "update": "The Engine is updated to version {version}.",

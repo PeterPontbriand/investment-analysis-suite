@@ -525,7 +525,7 @@ pub fn lm_studio_link(entry: &Value) -> String {
 }
 
 /// Opens a link with the program that the system registered for it.
-fn open_link(system: System, link: &str) -> std::io::Result<bool> {
+pub fn open_link(system: System, link: &str) -> std::io::Result<bool> {
     let mut command = match system {
         System::Windows => {
             let mut command = Command::new("rundll32");

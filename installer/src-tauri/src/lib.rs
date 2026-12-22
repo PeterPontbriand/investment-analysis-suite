@@ -217,6 +217,32 @@ fn read_overview(shared: &Shared) -> Overview {
     overview
 }
 
+/// The address of the documentation website: the `docs` folder of the suite's GitHub Pages site.
+const DOCUMENTATION_URL: &str = "https://peterpontbriand.github.io/investment-analysis-suite/docs/";
+
+/// What happened when the installer tried to open the documentation website.
+#[derive(Debug, Clone, Serialize)]
+struct DocumentationOpened {
+    /// False when the system refused to open the address.
+    opened: bool,
+    /// The address, so that the screen can show it when it did not open.
+    url: &'static str,
+}
+
+/// Opens the documentation website with the system's browser. It opens only the fixed address above.
+#[tauri::command]
+async fn open_documentation() -> DocumentationOpened {
+    let opened = tauri::async_runtime::spawn_blocking(|| {
+        adapter::open_link(System::this(), DOCUMENTATION_URL).unwrap_or(false)
+    })
+    .await
+    .unwrap_or(false);
+    DocumentationOpened {
+        opened,
+        url: DOCUMENTATION_URL,
+    }
+}
+
 #[tauri::command]
 async fn adapter_lines(state: State<'_, Arc<Shared>>) -> Result<String, Problem> {
     let shared = Arc::clone(&state);
@@ -374,6 +400,7 @@ pub fn run() {
             start_action,
             cancel_wait,
             log_text,
+            open_documentation,
             close_anyway
         ])
         .run(tauri::generate_context!())
@@ -382,7 +409,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::self_update_failed;
+    use super::{DOCUMENTATION_URL, self_update_failed};
 
     #[test]
     fn an_update_failed_only_when_the_running_program_is_older_than_expected() {
@@ -401,5 +428,13 @@ mod tests {
     fn an_unreadable_expected_version_is_no_failure() {
         assert!(!self_update_failed("", "0.1.0"));
         assert!(!self_update_failed("not a version", "0.1.0"));
+    }
+
+    #[test]
+    fn the_documentation_address_is_the_docs_folder_of_the_suite_pages_site() {
+        assert_eq!(
+            DOCUMENTATION_URL,
+            "https://peterpontbriand.github.io/investment-analysis-suite/docs/"
+        );
     }
 }
