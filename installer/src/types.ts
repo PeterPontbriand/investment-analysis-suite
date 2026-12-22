@@ -95,3 +95,11 @@ export type Finished = {
   path_changed: boolean;
   log: string;
 };
+
+// What happened when the installer tried to open the documentation website.
+export type DocumentationOpened = {
+  // False when the system refused to open the address.
+  opened: boolean;
+  // The address of the website, for the person to open by hand when it did not open.
+  url: string;
+};

@@ -264,6 +264,11 @@ export function createFlow(bridge: Bridge) {
     cancelWait: async () => {
       await bridge.cancelWait();
     },
+    // Opens the documentation website; returns the address to show when the browser did not open, or null.
+    openDocumentation: async (): Promise<string | null> => {
+      const result = await bridge.openDocumentation();
+      return result.opened ? null : result.url;
+    },
     showDetails: async () => {
       state.details = await bridge.logText();
     },

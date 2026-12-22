@@ -1,7 +1,13 @@
 // The one place that talks to the Rust side. Tests give the flow a fake bridge.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { Action, Finished, Overview, Progress } from './types.ts';
+import type {
+  Action,
+  DocumentationOpened,
+  Finished,
+  Overview,
+  Progress,
+} from './types.ts';
 
 export type Bridge = {
   overview(): Promise<Overview>;
@@ -15,6 +21,8 @@ export type Bridge = {
   // The person tried to close the window while an action runs.
   onCloseRequested(handler: () => void): Promise<() => void>;
   closeAnyway(): Promise<void>;
+  // Opens the documentation website in the person's browser.
+  openDocumentation(): Promise<DocumentationOpened>;
 };
 
 export const tauriBridge: Bridge = {
@@ -29,4 +37,5 @@ export const tauriBridge: Bridge = {
     listen<Finished>('finished', (event) => handler(event.payload)),
   onCloseRequested: (handler) => listen('close-requested', () => handler()),
   closeAnyway: () => invoke<void>('close_anyway'),
+  openDocumentation: () => invoke<DocumentationOpened>('open_documentation'),
 };

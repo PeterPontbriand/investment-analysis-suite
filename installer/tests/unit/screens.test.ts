@@ -20,10 +20,15 @@ async function render(bridge: FakeBridge) {
 
 type Wrapper = Awaited<ReturnType<typeof render>>['wrapper'];
 
+// The documentation button is in every panel and has its own tests, so the lists below leave it out.
+const notDocumentation = (button: { text(): string }) =>
+  button.text() !== en.documentation.open;
+
 function buttonTexts(wrapper: Wrapper) {
   return wrapper
     .findAll('button')
     .filter((button) => button.attributes('disabled') === undefined)
+    .filter(notDocumentation)
     .map((button) => button.text());
 }
 
@@ -31,12 +36,16 @@ function disabledTexts(wrapper: Wrapper) {
   return wrapper
     .findAll('button')
     .filter((button) => button.attributes('disabled') !== undefined)
+    .filter(notDocumentation)
     .map((button) => button.text());
 }
 
 // The buttons of one panel: 0 is the Engine panel, 1 the Desktop app panel.
 function buttonsOf(wrapper: Wrapper, panel: number) {
-  return wrapper.findAll('details.program')[panel]!.findAll('button');
+  return wrapper
+    .findAll('details.program')
+    [panel]!.findAll('button')
+    .filter(notDocumentation);
 }
 
 function buttons(wrapper: Wrapper, panel = 0) {
@@ -137,6 +146,7 @@ describe('the screens', () => {
     const enabled = wrapper
       .findAll('button')
       .filter((button) => button.attributes('disabled') === undefined)
+      .filter(notDocumentation)
       .map((button) => button.text());
     expect(enabled).toEqual([en.programs.tryAgain]);
   });
@@ -801,5 +811,68 @@ describe('the adapter panel', () => {
     const { wrapper } = await render(bridge);
 
     expect(wrapper.text()).not.toContain(en.connect.heading);
+  });
+});
+
+describe('the documentation button', () => {
+  function documentationButtons(wrapper: Wrapper) {
+    return wrapper
+      .findAll('button')
+      .filter((button) => button.text() === en.documentation.open);
+  }
+
+  it('is in the Engine panel and the Desktop app panel and opens the website', async () => {
+    const bridge = new FakeBridge();
+    const { wrapper } = await render(bridge);
+    const engine = wrapper.findAll('details.program')[0]!;
+    const desktop = wrapper.findAll('details.program')[1]!;
+    expect(
+      engine
+        .findAll('button')
+        .some((button) => button.text() === en.documentation.open),
+    ).toBe(true);
+    expect(
+      desktop
+        .findAll('button')
+        .some((button) => button.text() === en.documentation.open),
+    ).toBe(true);
+
+    await documentationButtons(wrapper)[0]!.trigger('click');
+    await wrapper.vm.$nextTick();
+
+    expect(bridge.documentationOpened).toBe(1);
+    expect(wrapper.text()).not.toContain('https://example.test/docs/');
+  });
+
+  it('shows the address when the browser does not open', async () => {
+    const bridge = new FakeBridge();
+    bridge.documentationRefused = true;
+    const { wrapper } = await render(bridge);
+
+    await documentationButtons(wrapper)[0]!.trigger('click');
+    await new Promise((resolve) => setTimeout(resolve));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(
+      en.documentation.notOpened.replace(
+        '{address}',
+        'https://example.test/docs/',
+      ),
+    );
+  });
+
+  it('shows once more after an install finishes, and not after a removal', async () => {
+    const bridge = new FakeBridge();
+    const { wrapper, flow } = await render(bridge);
+    const before = documentationButtons(wrapper).length;
+
+    await flow.install();
+    bridge.finish(finished({ action: 'install' }));
+    await wrapper.vm.$nextTick();
+    expect(documentationButtons(wrapper).length).toBe(before + 1);
+
+    bridge.finish(finished({ action: 'remove' }));
+    await wrapper.vm.$nextTick();
+    expect(documentationButtons(wrapper).length).toBe(before);
   });
 });

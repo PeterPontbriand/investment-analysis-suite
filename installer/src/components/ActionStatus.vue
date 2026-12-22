@@ -3,6 +3,7 @@
 import { computed, inject, nextTick, ref, watch } from 'vue';
 import { flowKey } from '../flow.ts';
 import { useMessages, type MessageKey } from '../i18n.ts';
+import DocumentationLink from './DocumentationLink.vue';
 
 // Where this block stands: the Engine's own actions show under the Engine, the adapter's under the adapter.
 const props = defineProps<{
@@ -233,6 +234,12 @@ const problemText = computed(() => {
       <p v-if="finished?.path_changed">
         {{ t('done.newTerminal') }}
       </p>
+      <DocumentationLink
+        v-if="
+          finished?.ok &&
+          ['install', 'update', 'app-install'].includes(finished.action)
+        "
+      />
     </div>
 
     <div v-else-if="state.phase === 'problem'" class="status trouble">

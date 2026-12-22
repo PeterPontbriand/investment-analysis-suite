@@ -5,6 +5,8 @@ name: Catalogue
 # - In a pull request, and on a push to another branch: checks `catalogue/catalogue.json` (format, a higher sequence than on main, every file's
 #   checksum). When the catalogue changed, a test-signed copy of it also runs the real engine install on Ubuntu,
 #   Windows and macOS.
+# - The documentation website (decisions DA8 and DA11): the pages that the catalogue's Engine release holds as
+#   `docs-site-<version>.zip` are checked in a pull request and published under `/docs/` on main (scripts/docs_site.py).
 # - On main: signs the exact bytes of the catalogue with the secret CATALOGUE_SIGNING_KEY of the environment
 #   `catalogue`, checks the signature with the public key in `installer/catalogue-release-key.txt`, and publishes the
 #   catalogue, its signature and the download page (`site/`) on GitHub Pages in one deploy. Then it downloads the
@@ -16,6 +18,7 @@ on:
       - 'catalogue/**'
       - 'site/**'
       - 'installer/tools/catalogue/**'
+      - 'scripts/docs_site.py'
       - '.github/workflows/catalogue.yaml'
   push:
     paths:
@@ -23,6 +26,7 @@ on:
       - 'site/**'
       - 'installer/catalogue-release-key.txt'
       - 'installer/tools/catalogue/**'
+      - 'scripts/docs_site.py'
       - '.github/workflows/catalogue.yaml'
   workflow_dispatch:
 
@@ -82,6 +86,8 @@ jobs:
           fi
       - name: Check the format, the sequence and every file
         run: pnpm -s catalogue:check ../catalogue/catalogue.json --newer-than "$RUNNER_TEMP/main-catalogue.json"
+      - name: Check the documentation pages of the catalogue's Engine release
+        run: python3 ../scripts/docs_site.py fetch --catalogue ../catalogue/catalogue.json --out "$RUNNER_TEMP/docs"
 
   install:
     name: Real install (${{ matrix.name }})
@@ -169,6 +175,7 @@ jobs:
           site="$GITHUB_WORKSPACE/_site"
           mkdir -p "$site"
           cp -R ../site/. "$site/"
+          python3 ../scripts/docs_site.py fetch --catalogue ../catalogue/catalogue.json --out "$site/docs"
           cp ../catalogue/catalogue.json "$site/catalogue.json"
           key="$RUNNER_TEMP/signing-key"
           (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$key")

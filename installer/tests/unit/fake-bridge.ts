@@ -1,5 +1,11 @@
 import type { Bridge } from '../../src/bridge.ts';
-import type { Action, Finished, Overview, Progress } from '../../src/types.ts';
+import type {
+  Action,
+  DocumentationOpened,
+  Finished,
+  Overview,
+  Progress,
+} from '../../src/types.ts';
 
 export function overview(change: Partial<Overview> = {}): Overview {
   return {
@@ -81,6 +87,15 @@ export class FakeBridge implements Bridge {
   };
   closeAnyway = async () => {
     this.closed += 1;
+  };
+  documentationOpened = 0;
+  documentationRefused = false;
+  openDocumentation = async (): Promise<DocumentationOpened> => {
+    this.documentationOpened += 1;
+    return {
+      opened: !this.documentationRefused,
+      url: 'https://example.test/docs/',
+    };
   };
 
   askToClose(): void {

@@ -5,6 +5,7 @@ import { useMessages } from '../i18n.ts';
 import ActionStatus from './ActionStatus.vue';
 import AdapterConnect from './AdapterConnect.vue';
 import DesktopPanel from './DesktopPanel.vue';
+import DocumentationLink from './DocumentationLink.vue';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -146,6 +147,7 @@ const onToggle = () => {
         {{ t(installed ? 'programs.engineAbout' : 'programs.engineAboutNew') }}
       </p>
       <p v-if="versions" class="versions">{{ versions }}</p>
+      <DocumentationLink />
 
       <template v-if="!installed && listed">
         <label class="choice">
