@@ -93,6 +93,52 @@
         </div>
       </section>
 
+      <section aria-labelledby="code-signing-policy">
+        <h2 id="code-signing-policy">Code signing policy</h2>
+        <p>
+          No installer is signed yet. The project plans to apply for free code
+          signing from SignPath.io before release 1.0.0. The policy below
+          states what will apply once the project has signed builds.
+        </p>
+        <p>
+          Free code signing provided by
+          <a href="https://signpath.io">SignPath.io</a>, certificate by
+          <a href="https://signpath.org">SignPath Foundation</a>.
+        </p>
+        <ul>
+          <li>
+            <strong>Authors, reviewers and approvers:</strong> the project
+            owner,
+            <a href="https://github.com/PeterPontbriand">PeterPontbriand</a>.
+            The project owner changes the source code, reviews each proposed
+            change and approves each signing request. Each release needs a
+            separate manual approval.
+          </li>
+          <li>
+            <strong>What is signed:</strong> only the Windows setup program
+            that the project's release workflow builds from the project's
+            source code. The signed files carry the product name "Investment
+            Analysis Suite Installer" and one product version per build. macOS
+            and Linux builds stay unsigned.
+          </li>
+          <li>
+            <strong>Accounts:</strong> everyone with access to the signing
+            service or to the source repository uses multi-factor
+            authentication.
+          </li>
+          <li>
+            <strong>Privacy:</strong> the suite installer sends no information
+            about you to other networked systems on its own. It downloads its
+            list of available programs, and the programs themselves, from
+            GitHub, and it talks to the Engine on the same computer.
+          </li>
+          <li>
+            <strong>Removal:</strong> the Windows setup program includes an
+            uninstaller.
+          </li>
+        </ul>
+      </section>
+
       <footer>
         <ul class="links">
           <li>
