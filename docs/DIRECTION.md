@@ -100,6 +100,15 @@ When the Portfolio API is built, the Assistant may request a named portfolio ana
 
 This amends the rule that names the Engine API as the only route between applications. The Portfolio API's shape belongs in the Portfolio plan when that plan is needed.
 
+## Investment Analysis Portfolio repository created (2026-12-23)
+
+On 2026-12-23, the project owner approved the first plan of Investment Analysis Portfolio. The plan is in `docs/PLAN.md` of the new [`investment-analysis-portfolio`](https://github.com/PeterPontbriand/investment-analysis-portfolio) repository. This record amends the "does not yet exist" statements in [Investment Analysis Portfolio named (2026-12-15)](DIRECTION.md#investment-analysis-portfolio-named-2026-12-15) and in [Product boundaries](PRODUCT_BOUNDARIES.md#investment-analysis-portfolio).
+
+- **Repository.** It is private. It has no license file. Its notice says "All rights reserved" and names the project owner. The license is chosen before the repository goes public or the application is offered to anyone else, and no code is public before then.
+- **Interface.** The Portfolio app is a separate desktop application on the Desktop application's stack (Tauri, Vue and TypeScript). It is not a part of the Desktop application.
+- **Route.** It reaches the Engine only through the Engine's versioned local HTTP API, as an Engine client of its own.
+- **Order.** The order of the Portfolio units, and the Engine items that they wait on, are recorded in the Portfolio plan and in Engine issues. This record is the only suite change that version 1 of the Portfolio app plans.
+
 ## Rules that bind every application
 
 - Applications reach each other only through a stated API route.

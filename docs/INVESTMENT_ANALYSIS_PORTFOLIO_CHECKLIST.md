@@ -1,6 +1,6 @@
 # Investment Analysis Portfolio setup checklist
 
-Use this checklist to track Suite updates and repository setup for Investment Analysis Portfolio (`investment-analysis-portfolio`). The repository does not yet exist. This checklist records accepted decisions and pending work while the application remains unscheduled. The [Investment Analysis Assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) is an example of an early planning repository. Reuse only the parts that fit Investment Analysis Portfolio.
+Use this checklist to track Suite updates and repository setup for Investment Analysis Portfolio (`investment-analysis-portfolio`). The repository exists and is private (see [Direction](DIRECTION.md#investment-analysis-portfolio-repository-created-2026-12-23)). This checklist records accepted decisions and pending work. The [Investment Analysis Assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) is an example of an early planning repository. Reuse only the parts that fit Investment Analysis Portfolio.
 
 ## Accepted working scope
 
@@ -76,18 +76,18 @@ Use this checklist to track Suite updates and repository setup for Investment An
 
 Create this repository when the Portfolio app's own plan is needed and before implementation starts.
 
-- [ ] Choose the repository's visibility and create it under the project owner's account.
-- [ ] Record how the Suite's licensing ruling applies to this application.
+- [x] Choose the repository's visibility and create it under the project owner's account.
+- [x] Record how the Suite's licensing ruling applies to this application.
 - [ ] Choose the application's code license before adding new code.
-- [ ] Add the required license and copyright notice for the material in the repository.
+- [x] Add the required license and copyright notice for the material in the repository.
 - [ ] Publish the contributor license agreement before accepting code pull requests.
-- [ ] Add an `AGENTS.md` with the application-specific rules and the applicable Suite rules.
-- [ ] Add a `README.md` that states the application's job, status and Suite link.
-- [ ] Add `docs/PLAN.md` for the application's own decisions, sequence, open questions and first work.
-- [ ] Record the source and license of any inherited or copied material.
-- [ ] Mark reference material that is not part of a build.
-- [ ] Keep other applications' internal plans out of this repository.
-- [ ] Keep the initial population within the approved scope and release order.
+- [x] Add an `AGENTS.md` with the application-specific rules and the applicable Suite rules.
+- [x] Add a `README.md` that states the application's job, status and Suite link.
+- [x] Add `docs/PLAN.md` for the application's own decisions, sequence, open questions and first work.
+- [x] Record the source and license of any inherited or copied material.
+- [x] Mark reference material that is not part of a build.
+- [x] Keep other applications' internal plans out of this repository.
+- [x] Keep the initial population within the approved scope and release order.
 
 ## Review the result
 
