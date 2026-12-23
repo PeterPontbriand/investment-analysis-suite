@@ -84,7 +84,7 @@ These move to the evaluator's own repository when it gets one.
 
 ## Investment Analysis Portfolio
 
-Investment Analysis Portfolio is a planned application. It is unscheduled. Its repository, `investment-analysis-portfolio`, does not yet exist. Three rules bind it:
+Investment Analysis Portfolio is a planned application. Its private repository, [`investment-analysis-portfolio`](https://github.com/PeterPontbriand/investment-analysis-portfolio), exists and holds its plan. It is a separate desktop application ([Direction](DIRECTION.md#investment-analysis-portfolio-repository-created-2026-12-23)). Three rules bind it:
 
 1. Its only route into IAN is the versioned local HTTP API: no database reads and no Python imports.
 2. Holdings stay with it. IAN keeps no record of an investor's holdings or transactions. It receives holdings only as input to a request, for evidence that depends on them, such as look-through aggregation or concentration.
@@ -92,7 +92,6 @@ Investment Analysis Portfolio is a planned application. It is unscheduled. Its r
 
 Open questions, each decided when the work that needs it starts:
 
-- **Its user interface.** The Investment Analysis Desktop extended to cover it, or a separate GUI application. Both remain options until that decision is taken.
 - **Holdings in saved runs.** Whether a saved Analysis Run of evidence computed from holdings keeps those holdings as its input. Decided when the first such analysis is specified.
 - **Assistant requests.** The API operations and documents for named portfolio-analysis requests. Decided in the Portfolio plan before this interface is built.
 
