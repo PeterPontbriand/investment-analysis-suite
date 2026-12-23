@@ -54,4 +54,4 @@ wording, since they are squashed.
 These rules apply to every screen of every application with a graphical interface.
 
 - **Sorting.** A sortable column's header is a button. A click sorts by that column, and a repeated click on the same header reverses the direction. The header shows the direction with an arrow and sets `aria-sort`. A form never holds a field for the sort column or the sort direction.
-- **Form actions.** An action on a form that needs no OK or Cancel button, such as clearing filters, is an icon button in the row of the form's title, beside the title. It does not take a row at the bottom of the form. The icon button has a tooltip and an accessible name.
+- **Form actions.** An action on a form that needs no OK or Cancel button, such as clearing filters, is an icon button in the row of the form's title, beside the title. It does not take a row at the bottom of the form. The icon button has a tooltip and an accessible name. Actions that act on the form as a whole, such as Save, Cancel, Delete and the confirmation of a delete, stay in the usual row at the bottom of the form.
