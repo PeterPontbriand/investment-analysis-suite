@@ -1,6 +1,6 @@
 # Product boundaries
 
-> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
+> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. On 2026-12-23, it updated the Assistant subsection with the private repository and the direct API route. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
 
 The rows and sections below that say "future" describe applications that do not exist yet. Section "Future MCP adapter" and the "Open question" are the project owner's open items as of the date above; later rulings are in the [direction record](DIRECTION.md).
 
@@ -35,7 +35,7 @@ Separate applications divide the work. Each does one job and talks to the others
 
 - **Job:** Answer plain-English questions from Engine evidence. Later, do multi-step work.
 - **Must not:** Calculate a number. State a number that does not come from Engine evidence. Read another application's database.
-- **Route to the others:** It reads Engine evidence through the Engine's versioned local HTTP API. When the Portfolio API is built, it may request named portfolio analyses through that API. The Portfolio app sends the required holdings to the Engine and returns the Engine's result.
+- **Route to the others:** It reads Engine evidence through the Engine's versioned local HTTP API, called directly and not through the MCP adapter. It is a separate desktop application with a command-line program, in its own private repository ([Direction](DIRECTION.md#investment-analysis-assistant-repository-created-2026-12-23)). When the Portfolio API is built, it may request named portfolio analyses through that API. The Portfolio app sends the required holdings to the Engine and returns the Engine's result.
 
 ### Future predictive evaluator
 

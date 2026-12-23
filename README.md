@@ -6,7 +6,7 @@ The applications:
 
 - [Investment Analysis Engine](https://github.com/PeterPontbriand/investment-analysis-engine): deterministic, point-in-time investment evidence, served through a versioned local HTTP API and a command line.
 - [Investment Analysis Desktop](https://github.com/PeterPontbriand/investment-analysis-desktop): a desktop application for investors that shows the Engine's results and starts its actions.
-- [Investment Analysis Assistant](https://github.com/PeterPontbriand/investment-analysis-assistant): planning for a local assistant that answers plain-English questions from the Engine's evidence.
+- [Investment Analysis Assistant](docs/PRODUCT_BOUNDARIES.md#investment-analysis-assistant-iaa): a planned local assistant that answers plain-English questions from the Engine's evidence. Its code repository is private. The earlier planning documents and reference code stay in the public [investment-analysis-assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) repository.
 - [Investment Analysis Portfolio](docs/PRODUCT_BOUNDARIES.md#investment-analysis-portfolio): a planned application for holdings, valuation, performance tracking and rebalancing toward investor targets. Its repository is private.
 
 Download the suite installer from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/). Start with the [documentation index](docs/README.md). Releases follow [`RELEASING.md`](docs/RELEASING.md).

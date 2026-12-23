@@ -19,7 +19,7 @@ Consequences ruled on the same day:
 | :--- | :--- | :--- |
 | Investment Analysis Engine (IAN) | [investment-analysis-engine](https://github.com/PeterPontbriand/investment-analysis-engine) | Built |
 | Investment Analysis Desktop (IAD) | [investment-analysis-desktop](https://github.com/PeterPontbriand/investment-analysis-desktop) | Built |
-| Investment Analysis Assistant (IAA) | [investment-analysis-assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) | Planning only |
+| Investment Analysis Assistant (IAA) | Code and plan: private `investment-analysis-assistant-app` ([2026-12-23 record](#investment-analysis-assistant-repository-created-2026-12-23)). Earlier planning and reference code: [investment-analysis-assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) | Planned |
 | Investment Analysis Evaluator (IAE) | None yet | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
 | Portfolio application | None yet; named by the [2026-12-15 record](#investment-analysis-portfolio-named-2026-12-15) | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
 
@@ -73,7 +73,7 @@ The project owner approved these rules on 2026-12-12. They amend the [shared-ser
 - **Order.** First, the Engine ships release 1.0.0 with no more strategies than it has, except one that a simulated contributor run adds before the first release candidate. Second, the Desktop application catches up with the Engine before the Engine's API freezes, and both release 1.0.0 together. Third, serious work on the Assistant starts.
 - **Engine 1.0.0.** It is the first Engine release that is not a pre-release. Every rule that started at the Engine's `v0.2.0` now starts at `v1.0.0`. From then on, `/v1` takes only additive changes.
 - **Desktop 1.0.0.** The Desktop application releases as 1.0.0 together with Engine 1.0.0. Windows code signing must be complete before it ships. macOS builds stay unsigned.
-- **The MCP adapter.** It is built before Engine 1.0.0. It lives in the Engine repository as a separate package with its own release file, built by the Engine's release tag. It imports nothing from the Engine's package and reaches the Engine only through the HTTP API, as an ordinary client with its own token, so the Engine itself still has no interaction with a model. It is open source under Apache-2.0, like the Engine, so any MCP host can use it. The Assistant uses it as a client.
+- **The MCP adapter.** It is built before Engine 1.0.0. It lives in the Engine repository as a separate package with its own release file, built by the Engine's release tag. It imports nothing from the Engine's package and reaches the Engine only through the HTTP API, as an ordinary client with its own token, so the Engine itself still has no interaction with a model. It is open source under Apache-2.0, like the Engine, so any MCP host can use it. Suite applications, the Assistant included, do not use the adapter: they call the HTTP API directly ([WP21 of the Engine's price lookup fixes](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/IMPLEMENTATION_PLAN.md#appendix-p-price-lookup-fixes), approved 2026-12-22, and the [2026-12-23 record](#investment-analysis-assistant-repository-created-2026-12-23)).
 - **Strategies after 1.0.0.** New strategies come in `1.x` releases of the Engine, and the Assistant's real use sets their order.
 - **The Assistant.** Before its coding starts, the project owner chooses its license, as the licensing record requires.
 
@@ -108,6 +108,17 @@ On 2026-12-23, the project owner approved the first plan of Investment Analysis 
 - **Interface.** The Portfolio app is a separate desktop application on the Desktop application's stack (Tauri, Vue and TypeScript). It is not a part of the Desktop application.
 - **Route.** It reaches the Engine only through the Engine's versioned local HTTP API, as an Engine client of its own.
 - **Order.** The order of the Portfolio units, and the Engine items that they wait on, are recorded in the Portfolio plan and in Engine issues. This record is the only suite change that version 1 of the Portfolio app plans.
+
+## Investment Analysis Assistant repository created (2026-12-23)
+
+On 2026-12-23, the project owner approved the first plan of Investment Analysis Assistant. The plan is in `docs/PLAN.md` of the new private `investment-analysis-assistant-app` repository. This record applies the [2026-12-12 rule](#engine-10-the-desktop-release-and-the-mcp-adapter-2026-12-12-project-owner) that the project owner chooses the Assistant's license before its coding starts.
+
+- **Repository.** The code and the working plan live in the private `investment-analysis-assistant-app` repository. The public [`investment-analysis-assistant`](https://github.com/PeterPontbriand/investment-analysis-assistant) repository stays public. It keeps the earlier planning documents and the reference code under Apache-2.0, because other documents link to them.
+- **License.** The choice made now is "all rights reserved". The private repository has no license file, and its notice names the project owner. The open or paid decision comes before the code goes public or the application is offered to anyone else, together with the data-terms decision for a paid application. No reference code is copied into the private repository. A part that a later unit ports keeps its Apache-2.0 notice.
+- **Interface.** The Assistant is a separate desktop application plus a command-line program, built from one core library on the Desktop application's stack (Tauri, Vue and TypeScript). The Desktop application hosts no plug-in for it.
+- **Route.** The Assistant calls the Engine's versioned local HTTP API directly, as an Engine client of its own. It does not go through the MCP adapter.
+- **Models.** Version 1 uses local models only.
+- **Order.** The order of the Assistant units is recorded in its plan. This record is the only suite change that version 1 of the Assistant plans.
 
 ## Rules that bind every application
 
