@@ -137,6 +137,27 @@ describe('the catalogue tools', () => {
       ],
     };
     expect(parseCatalogue(JSON.stringify(good)).sequence).toBe(1);
+    for (const version of ['1.0.0rc2', '1.0.0-rc.1', '1.0.0-beta.2']) {
+      const spelled = {
+        ...good,
+        programs: [{ ...good.programs[0]!, version }],
+      };
+      expect(parseCatalogue(JSON.stringify(spelled)).programs[0]!.version).toBe(
+        version,
+      );
+    }
+    for (const version of [
+      '1.0.0-rc',
+      '1.0.0-rc.',
+      '1.0.0-gamma.1',
+      '1.0.0-rc.1.2',
+    ]) {
+      const spelled = {
+        ...good,
+        programs: [{ ...good.programs[0]!, version }],
+      };
+      expect(() => parseCatalogue(JSON.stringify(spelled))).toThrow(FormatStop);
+    }
     for (const change of [
       { format: 2 },
       { programs: [{ ...good.programs[0]!, version: 'newest' }] },
