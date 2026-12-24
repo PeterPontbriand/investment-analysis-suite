@@ -39,7 +39,8 @@ export class FormatStop extends Error {
   }
 }
 
-const VERSION = /^\d+(\.\d+)*((a|b|rc)\d+)?$/;
+// The short spelling of a pre-release (`1.0.0rc1`) and the semantic-version spelling (`1.0.0-rc.1`) that Tauri requires.
+const VERSION = /^\d+(\.\d+)*((a|b|rc)\d+|-(alpha|beta|rc)\.\d+)?$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 
 export function isSafeFileName(name: string): boolean {
