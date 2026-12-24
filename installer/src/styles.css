@@ -71,6 +71,7 @@ h4 {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  justify-content: flex-end;
   margin-block-start: 1rem;
 }
 

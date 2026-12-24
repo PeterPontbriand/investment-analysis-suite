@@ -140,11 +140,11 @@ const problemText = computed(() => {
         }}</strong>
       </p>
       <div class="actions">
-        <button type="button" @click="flow.keepOpen()">
-          {{ t('confirmClose.keepOpen') }}
-        </button>
         <button type="button" @click="flow.closeAnyway()">
           {{ t('confirmClose.close') }}
+        </button>
+        <button type="button" @click="flow.keepOpen()">
+          {{ t('confirmClose.keepOpen') }}
         </button>
       </div>
     </div>

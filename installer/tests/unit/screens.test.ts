@@ -245,8 +245,8 @@ describe('the screens', () => {
     await wrapper.vm.$nextTick();
     expect(panel.text()).toContain(en.confirmClose.engine);
     expect(buttons(wrapper)).toEqual([
-      en.confirmClose.keepOpen,
       en.confirmClose.close,
+      en.confirmClose.keepOpen,
     ]);
     flow.keepOpen();
 

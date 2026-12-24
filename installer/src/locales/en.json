@@ -174,14 +174,14 @@
     "adapter": "The MCP Adapter is still being changed. Closing now can leave it unusable. Close anyway?",
     "desktop": "The Desktop app is still being changed. Closing now can leave it unusable. Close anyway?",
     "installer": "The installer is still being changed. Closing now can leave it unusable. Close anyway?",
-    "keepOpen": "Keep open",
+    "keepOpen": "Cancel",
     "close": "Close"
   },
   "confirmRemoveAll": {
     "question": "Remove the Engine and the Desktop app?",
     "reason": "The Desktop app needs the Engine, so removing the Engine removes the Desktop app too.",
     "kept": "Your databases, backups, settings, and log stay on this computer.",
-    "remove": "Remove everything",
+    "remove": "Remove",
     "keep": "Cancel"
   },
   "confirmRemoveDesktop": {
@@ -236,8 +236,8 @@
     "dataWithhold": "AI apps get all your data except data whose provider allows personal use only (for example Yahoo Finance prices). Use this when your AI app sends data to an online service.",
     "dataShare": "AI apps get all your data, including data for personal use only. Use this only when your AI app runs its model on your own computer.",
     "dataChange": "Change",
-    "dataToShare": "Share all data",
-    "dataToWithhold": "Withhold personal-use data",
+    "dataToShare": "Share",
+    "dataToWithhold": "Withhold",
     "dataCancel": "Cancel"
   }
 }
