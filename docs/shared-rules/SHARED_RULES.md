@@ -1,6 +1,6 @@
-# Shared rules, version 1
+# Shared rules, version 2
 
-These are the working rules the Investment Analysis applications follow in common. Version 1 is the text of section 11 of the Engine's AGENTS.md as of commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/AGENTS.md), unchanged apart from link targets. Each application keeps a working copy in its own repository, because an agent reads only its own checkout, and its copy opens with a line naming the version it follows. Rules that are particular to one application stay in that application's AGENTS.md.
+These are the working rules the Investment Analysis applications follow in common. Version 2 adds the screen conventions below to version 1 (2026-12-23, project owner). Version 1 is the text of section 11 of the Engine's AGENTS.md as of commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/AGENTS.md), unchanged apart from link targets. Each application keeps a working copy in its own repository, because an agent reads only its own checkout, and its copy opens with a line naming the version it follows. Rules that are particular to one application stay in that application's AGENTS.md.
 
 The Desktop's AGENTS.md carries the same escalation table and PR rules in its own wording. Which differences are intended and which are drift is settled when the Desktop's copy gets its version line.
 
@@ -49,4 +49,9 @@ An escalation names the table row, the step, and what was found. The spec author
 Example: `feat(step-3.5): annual period fields and the depreciation evidence (3.5.1c)`. Commits on a branch may use any
 wording, since they are squashed.
 
+## Screen conventions
 
+These rules apply to every screen of every application with a graphical interface.
+
+- **Sorting.** A sortable column's header is a button. A click sorts by that column, and a repeated click on the same header reverses the direction. The header shows the direction with an arrow and sets `aria-sort`. A form never holds a field for the sort column or the sort direction.
+- **Form actions.** An action on a form that needs no OK or Cancel button, such as clearing filters, is an icon button in the row of the form's title, beside the title. It does not take a row at the bottom of the form. The icon button has a tooltip and an accessible name. Actions that act on the form as a whole, such as Save, Cancel, Delete and the confirmation of a delete, stay in the usual row at the bottom of the form.
