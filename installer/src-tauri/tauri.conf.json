@@ -47,8 +47,13 @@
       "binaries/uv"
     ],
     "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
       "nsis": {
         "installMode": "currentUser",
+        "installerHooks": "./windows/hooks.nsh",
         "customLanguageFiles": {
           "English": "./windows/English.nsh"
         }
