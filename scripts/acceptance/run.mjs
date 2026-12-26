@@ -143,6 +143,7 @@ class Page {
       await sleep(2000);
     }
     await this.shot(`${label}-timeout`).catch(() => {});
+    if (this.diagnose) await this.diagnose();
     throw new Error(`The window did not show ${pattern} within ${seconds} seconds. It shows: ${last.replace(/\s+/g, ' ').slice(0, 400)}`);
   }
   // Presses the button of a panel: `panel` has the heading's id and its text.
@@ -304,6 +305,29 @@ end tell`);
   }
   async text() {
     return this.windows('texts');
+  }
+  // What the accessibility interface sees, when a window shows nothing.
+  async diagnose() {
+    try {
+      if (PLATFORM === 'windows') console.log(`---- window elements ----\n${await this.windows('dump')}\n----`);
+      else {
+        const probe = await osa(`tell application "System Events"
+  set info to "processes: " & (name of every application process whose background only is false as text) & linefeed
+  try
+    set p to (first application process whose bundle identifier is "${this.bundle}")
+    set info to info & "found " & (name of p) & ", windows: " & (count of windows of p) & linefeed
+    set info to info & "elements: " & (count of (entire contents of window 1 of p)) & linefeed
+    set info to info & "ui elements of window 1: " & (name of every UI element of window 1 of p as text) & linefeed
+  on error message
+    set info to info & "error: " & message & linefeed
+  end try
+  return info
+end tell`);
+        console.log(`---- accessibility probe ----\n${probe}\n----`);
+      }
+    } catch (error) {
+      console.log(`accessibility probe failed: ${String(error.message).slice(0, 600)}`);
+    }
   }
   async press(panel, name, seconds) {
     const end = Date.now() + seconds * 1000;
