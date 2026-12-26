@@ -4,7 +4,8 @@
 //
 //   texts   the name, value and description of every element of the front window, one per line
 //   dump    the role, name and state of every element, with its depth, to find out what a window holds
-//   click   presses the enabled button called name; answers "clicked", or "none" when there is none
+//   click   presses the first enabled button called name that comes after the panel heading whose name holds argv[4]
+//           (all of the window when that is empty); answers "clicked", or "none" when there is none
 //   expand  presses the button whose name holds name (the heading of a closed panel)
 
 function walk(element, depth, out) {
@@ -98,7 +99,13 @@ function run(argv) {
   if (action === 'dump') {
     return entries.map((e) => `${' '.repeat(e.depth)}${e.role} | ${e.name} | ${e.value.slice(0, 60)} | ${e.description} | enabled=${e.enabled}`).join('\n');
   }
+  const after = argv[4] || '';
+  let started = after === '';
   for (const entry of entries) {
+    if (!started) {
+      if (['AXButton', 'AXDisclosureTriangle'].includes(entry.role) && entry.name.includes(after)) started = true;
+      continue;
+    }
     const label = [entry.name, entry.description, entry.value];
     // The heading of a panel is a button whose name holds the title and the state.
     // A heading that already shows the triangle of an open panel is left alone, so a repeated call never closes it.

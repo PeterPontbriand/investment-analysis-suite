@@ -6,7 +6,8 @@
 #
 #   texts            the name of every element of the window, one per line
 #   dump             the type, name, state and place of every element, to find out what a window holds
-#   click<TAB>name   invokes the enabled button called name; answers "clicked", or "none" when there is none
+#   click<TAB>name<TAB>after   invokes the first enabled button called name that comes after the panel heading whose
+#                    name holds "after" (all of the window when "after" is empty); answers "clicked", or "none" 
 #   expand<TAB>name  invokes the button whose name holds name (the heading of a closed panel)
 param(
     [Parameter(Mandatory = $true)][string]$Process
@@ -47,6 +48,7 @@ function Invoke-Command-Line([string]$Line) {
     $parts = $Line.Split("`t")
     $action = $parts[0]
     $name = if ($parts.Count -gt 1) { $parts[1] } else { '' }
+    $after = if ($parts.Count -gt 2) { $parts[2] } else { '' }
     $all = Get-Elements
     if ($null -eq $all) { Write-Output 'NOWINDOW'; return }
     if ($action -eq 'texts') {
@@ -65,8 +67,13 @@ function Invoke-Command-Line([string]$Line) {
         }
         return
     }
+    $started = ($after -eq '')
     foreach ($element in $all) {
         $current = $element.Current
+        if (-not $started) {
+            if ($current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $current.Name.Contains($after)) { $started = $true }
+            continue
+        }
         $isButton = $current.ControlType.ProgrammaticName -eq 'ControlType.Button'
         # The heading of a panel is the button that opens it. Its name holds the title and a triangle: pointing right
         # while the panel is closed, so a heading that is already open is left alone.
