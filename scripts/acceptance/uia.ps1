@@ -68,19 +68,42 @@ function Invoke-Command-Line([string]$Line) {
     foreach ($element in $all) {
         $current = $element.Current
         $isButton = $current.ControlType.ProgrammaticName -eq 'ControlType.Button'
-        # The heading of a panel is the button that opens it; its name holds the title and the state.
-        $matches = if ($action -eq 'expand') { $current.Name.Contains($name) } else { $current.Name -eq $name }
+        # The heading of a panel is the button that opens it. Its name holds the title and a triangle: pointing right
+        # while the panel is closed, so a heading that is already open is left alone.
+        $closed = [string][char]0x25B8
+        $matches = if ($action -eq 'expand') { $current.Name.Contains($name) -and $current.Name.Contains($closed) } else { $current.Name -eq $name }
         if (-not $matches -or -not $isButton -or -not $current.IsEnabled) { continue }
-        # A button below the visible part of the window still works through its pattern, but not with the mouse.
+        $how = ''
+        # A button below the visible part of the window needs a pattern or the keyboard, not the mouse.
         try {
-            $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            if ($action -eq 'expand') {
+                $element.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+                $how = 'expand pattern'
+            }
         }
-        catch {
-            $box = $current.BoundingRectangle
-            if ([double]::IsInfinity($box.Width)) { continue }
-            [Mouse]::Click([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2))
+        catch { $how = '' }
+        if (-not $how) {
+            try {
+                if ($action -eq 'expand') {
+                    $element.SetFocus()
+                    Start-Sleep -Milliseconds 300
+                    Add-Type -AssemblyName System.Windows.Forms
+                    [System.Windows.Forms.SendKeys]::SendWait(' ')
+                    $how = 'space key'
+                }
+                else {
+                    $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                    $how = 'invoke pattern'
+                }
+            }
+            catch {
+                $box = $current.BoundingRectangle
+                if ([double]::IsInfinity($box.Width)) { continue }
+                [Mouse]::Click([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2))
+                $how = 'mouse'
+            }
         }
-        Write-Output 'clicked'
+        Write-Output "clicked ($how)"
         return
     }
     Write-Output 'none'

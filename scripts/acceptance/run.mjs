@@ -316,19 +316,19 @@ class Ax extends Page {
   }
   async press(panel, name, seconds) {
     const end = Date.now() + seconds * 1000;
-    let expanded = false;
     while (Date.now() < end) {
       const result = (await this.windows('click', name).catch((error) => {
         log(`accessibility click failed: ${String(error.message).slice(0, 300)}`);
         return 'none';
       })).trim();
       if (result.endsWith('clicked')) return;
-      // A closed panel hides its buttons. Its heading opens it.
-      if (!expanded && Date.now() - end + seconds * 1000 > 15000) {
-        log(`expand "${panel.title}": ${(await this.windows('expand', panel.title).catch((e) => String(e.message))).trim()}`);
-        expanded = true;
-        await sleep(3000);
-        if (PLATFORM === 'windows') console.log(`---- window elements after the expand ----\n${(await this.windows('dump').catch((e) => String(e.message))).split('\n').slice(0, 120).join('\n')}\n----`);
+      // A closed panel hides its buttons. Its heading opens it; a heading that is open is left alone.
+      if (Date.now() - end + seconds * 1000 > 5000) {
+        const opened = (await this.windows('expand', panel.title).catch((e) => String(e.message))).trim();
+        if (opened.startsWith('clicked')) {
+          log(`opened the panel "${panel.title}": ${opened}`);
+          await sleep(2000);
+        }
       }
       await sleep(2000);
     }
