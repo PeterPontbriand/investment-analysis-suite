@@ -346,6 +346,16 @@ async function main() {
       await run(installerFile, ['/S'], { timeout: 300000 });
       installerProgram = findFile(process.env.LOCALAPPDATA, (n) => n === 'investment-analysis-suite.exe', 2);
       if (!installerProgram) throw new Error('The setup program ended, but investment-analysis-suite.exe is not under LOCALAPPDATA.');
+      await endSuiteProcesses();
+      // The installed program must start and stay open, as a user would open it.
+      const child = spawn(installerProgram, [], { stdio: 'ignore' });
+      let ended = null;
+      child.on('exit', (code) => (ended = code));
+      await sleep(15000);
+      await screen('installer-start');
+      if (ended !== null) throw new Error(`The installed program ended at once with code ${ended}.`);
+      child.kill();
+      await endSuiteProcesses();
     } else if (PLATFORM === 'linux') {
       await fs.chmod(installerFile, 0o755);
       // The real AppImage must start. It is opened for a few seconds, as a user would open it.
