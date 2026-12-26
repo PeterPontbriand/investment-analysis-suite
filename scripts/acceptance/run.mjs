@@ -342,6 +342,8 @@ end tell`);
       if (!expanded && Date.now() - end + seconds * 1000 > 15000) {
         log(`expand "${panel.title}": ${(await this.windows('expand', panel.title).catch((e) => String(e.message))).trim()}`);
         expanded = true;
+        await sleep(3000);
+        if (PLATFORM === 'windows') console.log(`---- window elements after the expand ----\n${(await this.windows('dump').catch((e) => String(e.message))).split('\n').slice(0, 120).join('\n')}\n----`);
       }
       await sleep(2000);
     }
