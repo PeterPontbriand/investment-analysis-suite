@@ -13,6 +13,9 @@ mod places;
 mod problem;
 mod source;
 mod version;
+// The fallback runs only on Windows; the tests also run elsewhere.
+#[cfg(any(windows, test))]
+mod webview2;
 
 #[cfg(test)]
 mod real_install;
@@ -381,6 +384,8 @@ fn action_running(shared: &Shared) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    webview2::apply();
     let shared = Arc::new(Shared::default());
     let watched = Arc::clone(&shared);
     tauri::Builder::default()
