@@ -2,8 +2,8 @@
 //
 // It does what the manual acceptance guide does, on the runner it runs on: it downloads the installer from the public
 // download page, installs it, installs the Engine and the Desktop app through it, starts the Desktop app, and keeps
-// screenshots and logs. Windows and Linux drive the real windows with tauri-driver (WebDriver). macOS has no
-// WebDriver, so it drives them with the accessibility interface (osascript).
+// screenshots and logs. Linux drives the real windows with tauri-driver (WebDriver). Windows drives them through the
+// debugging port of WebView2. macOS has neither, so it drives them with the accessibility interface (osascript).
 //
 // Usage: node scripts/acceptance/run.mjs <output folder>
 // Every check ends as Pass or Fail in <output folder>/results.json and in the job summary. The exit code is 1 when a
@@ -112,50 +112,17 @@ async function screen(label) {
 
 // ------------------------------------------------------------------------------------------------------- WebDriver
 
-class Driver {
-  constructor(base) {
-    this.base = base;
-    this.session = null;
-  }
-  async call(method, url, body) {
-    const response = await fetch(`${this.base}${url}`, {
-      method,
-      headers: { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const json = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(`${method} ${url}: ${JSON.stringify(json.value ?? json)}`);
-    return json.value;
-  }
-  async start(application) {
-    const value = await this.call('POST', '/session', {
-      capabilities: { alwaysMatch: { browserName: 'wry', 'tauri:options': { application } } },
-    });
-    this.session = value.sessionId;
-  }
-  s(url) {
-    return `/session/${this.session}${url}`;
-  }
-  async text() {
-    return this.call('POST', this.s('/execute/sync'), { script: 'return document.body ? document.body.innerText : ""', args: [] });
-  }
-  async title() {
-    return this.call('GET', this.s('/title'));
-  }
-  async find(xpath) {
-    const found = await this.call('POST', this.s('/elements'), { using: 'xpath', value: xpath });
-    return found.length ? Object.values(found[0])[0] : null;
-  }
+// One window of an app. A subclass says how to run a script in the page and how to take a screenshot.
+class Page {
   async shot(label) {
     shotNumber += 1;
-    const data = await this.call('GET', this.s('/screenshot'));
-    await fs.writeFile(path.join(SHOTS, `${String(shotNumber).padStart(2, '0')}-${label}.png`), Buffer.from(data, 'base64'));
+    await fs.writeFile(path.join(SHOTS, `${String(shotNumber).padStart(2, '0')}-${label}.png`), await this.screenshot());
+  }
+  async text() {
+    return this.evalJs('document.body ? document.body.innerText : ""');
   }
   async openPanel(id) {
-    await this.call('POST', this.s('/execute/sync'), {
-      script: 'const h = document.getElementById(arguments[0]); const d = h && h.closest("details"); if (d) d.open = true;',
-      args: [id],
-    });
+    await this.evalJs(`(() => { const h = document.getElementById(${JSON.stringify(id)}); const d = h && h.closest("details"); if (d) d.open = true; return true; })()`);
   }
   // Waits until the text of the window matches. A problem text fails at once.
   async waitText(pattern, seconds, label) {
@@ -165,50 +132,160 @@ class Driver {
       last = await this.text().catch(() => last);
       if (pattern.test(last)) return last;
       if (/There is a problem/.test(last)) {
-        await this.shot(`${label}-problem`);
+        await this.shot(`${label}-problem`).catch(() => {});
         throw new Error(`The window shows a problem: ${last.replace(/\s+/g, ' ').slice(0, 400)}`);
       }
       await sleep(2000);
     }
-    await this.shot(`${label}-timeout`);
+    await this.shot(`${label}-timeout`).catch(() => {});
     throw new Error(`The window did not show ${pattern} within ${seconds} seconds. It shows: ${last.replace(/\s+/g, ' ').slice(0, 400)}`);
   }
   // Clicks the button as soon as it exists and is enabled.
   async clickButton(xpath, seconds) {
+    const script = `(() => {
+      const found = document.evaluate(${JSON.stringify(xpath)}, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+      if (!found || found.disabled) return false;
+      found.click();
+      return true;
+    })()`;
     const end = Date.now() + seconds * 1000;
     while (Date.now() < end) {
-      const element = await this.find(xpath).catch(() => null);
-      if (element && (await this.call('GET', this.s(`/element/${element}/enabled`)))) {
-        await this.call('POST', this.s(`/element/${element}/click`), {});
-        return;
-      }
+      if (await this.evalJs(script).catch(() => false)) return;
       await sleep(1000);
     }
     throw new Error(`The button ${xpath} did not become available within ${seconds} seconds.`);
   }
+}
+
+// WebDriver through tauri-driver (WebKitWebDriver on Linux).
+class Driver extends Page {
+  constructor(port) {
+    super();
+    this.port = port;
+    this.base = `http://127.0.0.1:${port}`;
+    this.session = null;
+    this.process = null;
+  }
+  async call(method, url, body) {
+    const response = await fetch(`${this.base}${url}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(180000),
+    });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(`${method} ${url}: ${JSON.stringify(json.value ?? json)}`);
+    return json.value;
+  }
+  // The AppImage's program looks for its WebKit helper programs relative to the folder "usr" that it was unpacked into,
+  // so tauri-driver starts in that folder, as the AppImage's own start script does.
+  async start(application) {
+    const args = ['--port', String(this.port)];
+    this.process = spawn('tauri-driver', args, { cwd: path.dirname(path.dirname(application)), stdio: ['ignore', 'pipe', 'pipe'] });
+    this.process.stdout.on('data', (d) => appendFileSync(path.join(LOGS, 'tauri-driver.log'), d));
+    this.process.stderr.on('data', (d) => appendFileSync(path.join(LOGS, 'tauri-driver.log'), d));
+    for (let i = 0; i < 30; i += 1) {
+      try {
+        await fetch(`${this.base}/status`);
+        break;
+      } catch {
+        await sleep(1000);
+      }
+    }
+    const value = await this.call('POST', '/session', {
+      capabilities: { alwaysMatch: { browserName: 'wry', 'tauri:options': { application } } },
+    });
+    this.session = value.sessionId;
+  }
+  s(url) {
+    return `/session/${this.session}${url}`;
+  }
+  async evalJs(expression) {
+    return this.call('POST', this.s('/execute/sync'), { script: `return ${expression}`, args: [] });
+  }
+  async title() {
+    return this.call('GET', this.s('/title'));
+  }
+  async screenshot() {
+    return Buffer.from(await this.call('GET', this.s('/screenshot')), 'base64');
+  }
   async stop() {
     if (this.session) await this.call('DELETE', this.s('')).catch(() => {});
     this.session = null;
+    this.process?.kill();
+    await run('pkill', ['-f', 'WebKitWebDriver']).catch(() => {});
   }
 }
 
-let driverProcess = null;
-async function startDriver() {
-  const args = ['--port', String(DRIVER_PORT)];
-  if (process.env.NATIVE_DRIVER) args.push('--native-driver', process.env.NATIVE_DRIVER);
-  driverProcess = spawn('tauri-driver', args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, APPIMAGE_EXTRACT_AND_RUN: '1' } });
-  driverProcess.stdout.on('data', (d) => appendFileSync(path.join(LOGS, 'tauri-driver.log'), d));
-  driverProcess.stderr.on('data', (d) => appendFileSync(path.join(LOGS, 'tauri-driver.log'), d));
-  const base = `http://127.0.0.1:${DRIVER_PORT}`;
-  for (let i = 0; i < 30; i += 1) {
-    try {
-      await fetch(`${base}/status`);
-      return new Driver(base);
-    } catch {
-      await sleep(1000);
-    }
+// The Chrome DevTools protocol of WebView2, which Windows apps expose when the environment variable below is set. This
+// avoids an Edge driver that has to match the WebView2 version exactly.
+class Cdp extends Page {
+  constructor(port) {
+    super();
+    this.port = port;
+    this.child = null;
+    this.socket = null;
+    this.next = 1;
+    this.waiting = new Map();
   }
-  throw new Error('tauri-driver did not start.');
+  async start(application) {
+    this.child = spawn(application, [], {
+      stdio: 'ignore',
+      env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${this.port}` },
+    });
+    this.child.on('exit', (code) => log(`${path.basename(application)} ended with code ${code}`));
+    let target = null;
+    for (let i = 0; i < 90 && !target; i += 1) {
+      try {
+        const list = await (await fetch(`http://127.0.0.1:${this.port}/json`)).json();
+        target = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+      } catch {
+        // The port opens a moment after the window.
+      }
+      if (!target) await sleep(1000);
+    }
+    if (!target) throw new Error(`The window of ${path.basename(application)} did not open a debugging port within 90 seconds.`);
+    this.target = target;
+    this.socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      this.socket.addEventListener('open', resolve, { once: true });
+      this.socket.addEventListener('error', () => reject(new Error('The debugging socket did not open.')), { once: true });
+    });
+    this.socket.addEventListener('message', (event) => {
+      const message = JSON.parse(event.data);
+      const entry = this.waiting.get(message.id);
+      if (!entry) return;
+      this.waiting.delete(message.id);
+      if (message.error) entry.reject(new Error(JSON.stringify(message.error)));
+      else entry.resolve(message.result);
+    });
+  }
+  send(method, params = {}) {
+    const id = this.next++;
+    return new Promise((resolve, reject) => {
+      this.waiting.set(id, { resolve, reject });
+      this.socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async evalJs(expression) {
+    const result = await this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails.exception ?? result.exceptionDetails).slice(0, 300));
+    return result.result.value;
+  }
+  async title() {
+    return this.target.title;
+  }
+  async screenshot() {
+    return Buffer.from((await this.send('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+  }
+  async stop() {
+    try {
+      this.socket?.close();
+    } catch {
+      // Closing is best effort.
+    }
+    await endSuiteProcesses();
+  }
 }
 
 // ------------------------------------------------------------------------------------------------------------ macOS
@@ -389,7 +466,9 @@ async function main() {
   await endSuiteProcesses();
   let driver = null;
   let macApp = null;
-  if (PLATFORM !== 'macos') driver = await startDriver();
+  // The page of one app: the Windows apps are driven through WebView2's debugging port, the Linux apps through tauri-driver.
+  const newPage = (port) => (PLATFORM === 'windows' ? new Cdp(port) : PLATFORM === 'linux' ? new Driver(port + 1000) : null);
+  driver = newPage(9222);
 
   const waitFor = async (pattern, seconds, label) => (driver ? driver.waitText(pattern, seconds, label) : macWait(pattern, seconds, label));
 
@@ -461,7 +540,7 @@ async function main() {
 
   await check('Desktop app starts and shows its window', async () => {
     if (driver) {
-      const desktop = new Driver(driver.base);
+      const desktop = newPage(9223);
       try {
         await desktop.start(apps.desktop);
         const text = await desktop.waitText(/\S{3,}/, 180, 'desktop');
@@ -498,7 +577,6 @@ try {
     log(`ERROR ${error?.stack ?? error}`);
   }
 } finally {
-  if (driverProcess) driverProcess.kill();
   await writeResults();
 }
 process.exit(results.every((r) => r.ok) ? 0 : 1);

@@ -4,8 +4,8 @@ name: Acceptance
 #
 # On a clean Windows, Ubuntu and macOS runner, each job downloads the suite installer from the public download page
 # (the file a user gets), installs it, installs the Engine and the Desktop app through it, starts the Desktop app and
-# keeps screenshots and logs. Windows and Ubuntu click the real windows with tauri-driver. macOS has no WebDriver, so
-# it clicks through the accessibility interface.
+# keeps screenshots and logs. Ubuntu clicks the real windows with tauri-driver, Windows through the debugging port of
+# WebView2, and macOS through the accessibility interface.
 #
 # Start it by hand: Actions > Acceptance > Run workflow. A change to this workflow or its script also runs it, so that
 # a branch proves itself before it merges. The result of each job is the table in its run summary. The artifact
@@ -60,20 +60,15 @@ jobs:
           which WebKitWebDriver || ls /usr/lib/*/webkit2gtk-4.1/WebKitWebDriver
 
       - name: Cache tauri-driver
-        if: runner.os != 'macOS'
+        if: runner.os == 'Linux'
         id: driver-cache
         uses: actions/cache@v4
         with:
-          path: ~/.cargo/bin/tauri-driver${{ runner.os == 'Windows' && '.exe' || '' }}
+          path: ~/.cargo/bin/tauri-driver
           key: tauri-driver-${{ env.TAURI_DRIVER_VERSION }}-${{ runner.os }}
       - name: Build tauri-driver
-        if: runner.os != 'macOS' && steps.driver-cache.outputs.cache-hit != 'true'
+        if: runner.os == 'Linux' && steps.driver-cache.outputs.cache-hit != 'true'
         run: cargo install tauri-driver --version ${{ env.TAURI_DRIVER_VERSION }} --locked
-
-      - name: Fetch the Edge driver that matches WebView2
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./scripts/acceptance/fetch-edgedriver.ps1
 
       - name: Run the acceptance check
         if: runner.os != 'Linux'
