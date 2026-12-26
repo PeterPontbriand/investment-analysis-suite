@@ -140,6 +140,11 @@ class Page {
     await this.shot(`${label}-timeout`).catch(() => {});
     throw new Error(`The window did not show ${pattern} within ${seconds} seconds. It shows: ${last.replace(/\s+/g, ' ').slice(0, 400)}`);
   }
+  // Presses the button of a panel: `panel` has the heading's id and its text.
+  async press(panel, name, seconds) {
+    await this.openPanel(panel.id);
+    await this.clickButton(`//*[@id='${panel.id}']/ancestor::details[1]//button[normalize-space(.)='${name}']`, seconds);
+  }
   // Clicks the button as soon as it exists and is enabled.
   async clickButton(xpath, seconds) {
     const script = `(() => {
@@ -217,115 +222,72 @@ class Driver extends Page {
   }
 }
 
-// The Chrome DevTools protocol of WebView2, which Windows apps expose when the environment variable below is set. This
-// avoids an Edge driver that has to match the WebView2 version exactly.
-class Cdp extends Page {
-  constructor(port) {
-    super();
-    this.port = port;
-    this.child = null;
-    this.socket = null;
-    this.next = 1;
-    this.waiting = new Map();
-  }
-  async start(application) {
-    this.child = spawn(application, [], {
-      stdio: 'ignore',
-      env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${this.port}` },
-    });
-    this.child.on('exit', (code) => log(`${path.basename(application)} ended with code ${code}`));
-    let target = null;
-    for (let i = 0; i < 90 && !target; i += 1) {
-      try {
-        const list = await (await fetch(`http://127.0.0.1:${this.port}/json`)).json();
-        target = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
-      } catch {
-        // The port opens a moment after the window.
-      }
-      if (!target) await sleep(1000);
-    }
-    if (!target) {
-      const lines = await run('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'webview2|investment' } | ForEach-Object { \"$($_.ProcessId) $($_.Name) $($_.CommandLine)\" }"]).then((r) => r.stdout, (e) => String(e.message));
-      const ports = await run('netstat', ['-ano']).then((r) => r.stdout.split('\n').filter((l) => /LISTENING/.test(l) && /127\.0\.0\.1|\[::1\]/.test(l)).join('\n'), (e) => String(e.message));
-      const found = findFile(process.env.LOCALAPPDATA, (n) => n === 'DevToolsActivePort', 4);
-      console.log(`---- webview processes ----\n${lines.slice(0, 6000)}\n---- listening ----\n${ports}\n---- DevToolsActivePort: ${found}\n----`);
-      throw new Error(`The window of ${path.basename(application)} did not open a debugging port within 90 seconds.`);
-    }
-    this.target = target;
-    this.socket = new WebSocket(target.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      this.socket.addEventListener('open', resolve, { once: true });
-      this.socket.addEventListener('error', () => reject(new Error('The debugging socket did not open.')), { once: true });
-    });
-    this.socket.addEventListener('message', (event) => {
-      const message = JSON.parse(event.data);
-      const entry = this.waiting.get(message.id);
-      if (!entry) return;
-      this.waiting.delete(message.id);
-      if (message.error) entry.reject(new Error(JSON.stringify(message.error)));
-      else entry.resolve(message.result);
-    });
-  }
-  send(method, params = {}) {
-    const id = this.next++;
-    return new Promise((resolve, reject) => {
-      this.waiting.set(id, { resolve, reject });
-      this.socket.send(JSON.stringify({ id, method, params }));
-    });
-  }
-  async evalJs(expression) {
-    const result = await this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails.exception ?? result.exceptionDetails).slice(0, 300));
-    return result.result.value;
-  }
-  async title() {
-    return this.target.title;
-  }
-  async screenshot() {
-    return Buffer.from((await this.send('Page.captureScreenshot', { format: 'png' })).data, 'base64');
-  }
-  async stop() {
-    try {
-      this.socket?.close();
-    } catch {
-      // Closing is best effort.
-    }
-    await endSuiteProcesses();
-  }
-}
+// ----------------------------------------------------------------------------------------- accessibility (Windows, macOS)
 
-// ------------------------------------------------------------------------------------------------------------ macOS
+const UIA = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'uia.ps1');
 
-// Reads every text in the front window of a macOS app, and clicks a button by its name. Both go through the
-// accessibility tree, because the window is a web view without WebDriver.
 async function osa(script) {
   const { stdout } = await run('osascript', ['-e', script], { maxBuffer: 16 * 1024 * 1024, timeout: 120000 });
   return stdout.trim();
 }
-const macProcess = 'investment-analysis-suite';
-async function macTexts() {
-  return osa(`tell application "System Events"
-  tell process "${macProcess}"
+
+// A window that is read and clicked through the accessibility interface: UI Automation on Windows, the accessibility
+// tree of System Events on macOS. Neither has a WebDriver for a release build, so this is how a person's tools see it.
+class Ax extends Page {
+  // `program` names the app: its process on Windows, its bundle identifier on macOS.
+  constructor(program) {
+    super();
+    this.processName = program.windows;
+    this.bundle = program.bundle;
+    this.child = null;
+  }
+  async start(application) {
+    if (PLATFORM === 'windows') this.child = spawn(application, [], { stdio: 'ignore' });
+    else await run('open', ['-a', application]);
+    this.application = application;
+  }
+  async evalJs() {
+    throw new Error('A window read through accessibility runs no scripts.');
+  }
+  async title() {
+    return this.processName;
+  }
+  async shot(label) {
+    await screen(label);
+  }
+  async windows(action, name = '') {
+    if (PLATFORM === 'windows') {
+      const { stdout } = await run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', UIA, '-Action', action, '-Process', this.processName, '-Name', name], { maxBuffer: 16 * 1024 * 1024, timeout: 120000 }).catch((error) => ({ stdout: String(error.stdout ?? '') }));
+      return stdout;
+    }
+    const process = `(first application process whose bundle identifier is "${this.bundle}")`;
+    if (action === 'texts') {
+      return osa(`tell application "System Events"
+  tell ${process}
     set found to ""
     repeat with e in (entire contents of window 1)
       try
-        set found to found & (value of e as text) & linefeed
+        set found to found & (name of e as text) & linefeed
       end try
       try
-        set found to found & (description of e as text) & linefeed
+        set found to found & (value of e as text) & linefeed
       end try
     end repeat
     return found
   end tell
 end tell`);
-}
-async function macClick(name) {
-  return osa(`tell application "System Events"
-  tell process "${macProcess}"
+    }
+    return osa(`tell application "System Events"
+  tell ${process}
     set frontmost to true
     repeat with e in (entire contents of window 1)
       try
-        if (role of e is "AXButton") and (name of e is "${name}") then
+        if "${action}" is "click" then
+          if (role of e is "AXButton") and (name of e is "${name}") and (enabled of e) then
+            click e
+            return "clicked"
+          end if
+        else if (name of e is "${name}") then
           click e
           return "clicked"
         end if
@@ -334,32 +296,31 @@ async function macClick(name) {
     return "none"
   end tell
 end tell`);
-}
-async function macWait(pattern, seconds, label) {
-  const end = Date.now() + seconds * 1000;
-  let last = '';
-  while (Date.now() < end) {
-    last = await macTexts().catch((error) => {
-      log(`accessibility read failed: ${String(error.message).slice(0, 300)}`);
-      return last;
-    });
-    if (pattern.test(last)) return last;
-    if (/There is a problem/.test(last)) {
-      await screen(`${label}-problem`);
-      throw new Error(`The window shows a problem: ${last.replace(/\s+/g, ' ').slice(0, 400)}`);
+  }
+  async text() {
+    return this.windows('texts');
+  }
+  async press(panel, name, seconds) {
+    const end = Date.now() + seconds * 1000;
+    let expanded = false;
+    while (Date.now() < end) {
+      const result = (await this.windows('click', name).catch((error) => {
+        log(`accessibility click failed: ${String(error.message).slice(0, 300)}`);
+        return 'none';
+      })).trim();
+      if (result.endsWith('clicked')) return;
+      // A closed panel hides its buttons. Its heading opens it.
+      if (!expanded && Date.now() - end + seconds * 1000 > 15000) {
+        await this.windows('expand', panel.title).catch(() => {});
+        expanded = true;
+      }
+      await sleep(2000);
     }
-    await sleep(3000);
+    throw new Error(`The button "${name}" was not found within ${seconds} seconds.`);
   }
-  await screen(`${label}-timeout`);
-  throw new Error(`The window did not show ${pattern} within ${seconds} seconds. It shows: ${last.replace(/\s+/g, ' ').slice(0, 400)}`);
-}
-async function macClickWhenThere(name, seconds) {
-  const end = Date.now() + seconds * 1000;
-  while (Date.now() < end) {
-    if ((await macClick(name).catch(() => 'none')) === 'clicked') return;
-    await sleep(2000);
+  async stop() {
+    await endSuiteProcesses();
   }
-  throw new Error(`The button "${name}" was not found within ${seconds} seconds.`);
 }
 
 // --------------------------------------------------------------------------------------------------------- helpers
@@ -470,39 +431,26 @@ async function main() {
   });
 
   await endSuiteProcesses();
-  let driver = null;
-  let macApp = null;
-  // The page of one app: the Windows apps are driven through WebView2's debugging port, the Linux apps through tauri-driver.
-  const newPage = (port) => (PLATFORM === 'windows' ? new Cdp(port) : PLATFORM === 'linux' ? new Driver(port + 1000) : null);
-  driver = newPage(9222);
-
-  const waitFor = async (pattern, seconds, label) => (driver ? driver.waitText(pattern, seconds, label) : macWait(pattern, seconds, label));
+  // The window of one app. Linux apps are driven through tauri-driver, Windows and macOS apps through accessibility.
+  const newPage = (program, port) => (PLATFORM === 'linux' ? new Driver(port) : new Ax(program));
+  const SUITE = { windows: 'investment-analysis-suite', bundle: 'io.github.peterpontbriand.investment-analysis-suite' };
+  const DESKTOP_APP = { windows: 'investment-analysis-desktop', bundle: 'io.github.peterpontbriand.investment-analysis-desktop' };
+  const page = newPage(SUITE, 5222);
+  const ENGINE = { id: 'engine-name', title: 'Investment Analysis Engine' };
+  const DESKTOP = { id: 'desktop-name', title: 'Investment Analysis Desktop' };
 
   try {
     await check('Suite installer shows the list of apps', async () => {
-      if (driver) await driver.start(installerProgram);
-      else {
-        macApp = spawn('open', ['-a', installerProgram]);
-        await sleep(5000);
-      }
-      await waitFor(/Investment Analysis Engine/, 120, 'installer-list');
-      if (driver) {
-        await driver.shot('installer-list');
-        return `window title "${await driver.title()}"`;
-      }
-      await screen('installer-list');
-      return 'list shown';
+      await page.start(installerProgram);
+      await page.waitText(/Investment Analysis Engine/, 120, 'installer-list');
+      await page.shot('installer-list');
+      return `window "${await page.title()}"`;
     });
-    await screen('installer-list');
 
     await check('Engine installs through the suite installer', async () => {
-      if (driver) {
-        await driver.openPanel('engine-name');
-        await driver.clickButton("//*[@id='engine-name']/ancestor::details[1]//button[normalize-space(.)='Install']", 60);
-      } else await macClickWhenThere('Install', 60);
-      const text = await waitFor(/The Engine is installed \(version [^)]+\)/, 900, 'engine-install');
-      if (driver) await driver.shot('engine-installed');
-      await screen('engine-installed');
+      await page.press(ENGINE, 'Install', 60);
+      const text = await page.waitText(/The Engine is installed \(version [^)]+\)/, 900, 'engine-install');
+      await page.shot('engine-installed');
       return text.match(/The Engine is installed \(version [^)]+\)/)[0];
     });
 
@@ -513,18 +461,13 @@ async function main() {
     });
 
     await check('Desktop app installs through the suite installer', async () => {
-      if (driver) {
-        await driver.openPanel('desktop-name');
-        await driver.clickButton("//*[@id='desktop-name']/ancestor::details[1]//button[normalize-space(.)='Install']", 120);
-      } else await macClickWhenThere('Install', 120);
-      const text = await waitFor(/The Desktop app is installed \(version [^)]+\)/, 600, 'desktop-install');
-      if (driver) await driver.shot('desktop-installed');
-      await screen('desktop-installed');
+      await page.press(DESKTOP, 'Install', 120);
+      const text = await page.waitText(/The Desktop app is installed \(version [^)]+\)/, 600, 'desktop-install');
+      await page.shot('desktop-installed');
       return text.match(/The Desktop app is installed \(version [^)]+\)/)[0];
     });
   } finally {
-    if (driver) await driver.stop();
-    if (macApp) await run('pkill', ['-x', macProcess]).catch(() => {});
+    await page.stop();
   }
 
   await check('Desktop app file is where the installer says', async () => {
@@ -545,27 +488,18 @@ async function main() {
   });
 
   await check('Desktop app starts and shows its window', async () => {
-    if (driver) {
-      const desktop = newPage(9223);
-      try {
-        await desktop.start(apps.desktop);
-        const text = await desktop.waitText(/\S{3,}/, 180, 'desktop');
-        await sleep(10000);
-        await desktop.shot('desktop-window');
-        await fs.writeFile(path.join(LOGS, 'desktop-window-text.txt'), await desktop.text());
-        await screen('desktop-window');
-        if (/There is a problem|could not|Could not/.test(text) && !/Engine/.test(text)) throw new Error(`The window shows: ${text.slice(0, 300)}`);
-        return `window title "${await desktop.title()}"`;
-      } finally {
-        await desktop.stop();
-      }
+    const desktop = newPage(DESKTOP_APP, 5223);
+    try {
+      await desktop.start(apps.desktop);
+      const text = await desktop.waitText(/\S{3,}/, 180, 'desktop');
+      await sleep(10000);
+      await desktop.shot('desktop-window');
+      await fs.writeFile(path.join(LOGS, 'desktop-window-text.txt'), await desktop.text());
+      if (/There is a problem/.test(text)) throw new Error(`The window shows: ${text.replace(/\s+/g, ' ').slice(0, 300)}`);
+      return `window "${await desktop.title()}"`;
+    } finally {
+      await desktop.stop();
     }
-    await run('open', ['-a', apps.desktop]);
-    await sleep(25000);
-    await screen('desktop-window');
-    const { stdout } = await run('pgrep', ['-fl', 'investment-analysis-desktop']).catch(() => ({ stdout: '' }));
-    if (!stdout.trim()) throw new Error('The Desktop app process is not running.');
-    return 'process running';
   }, { stop: false });
 
   await check('Engine still answers while the Desktop app has run', async () => {
