@@ -516,7 +516,8 @@ async function main() {
       await desktop.shot('desktop-window');
       await fs.writeFile(path.join(LOGS, 'desktop-window-text.txt'), await desktop.text());
       if (/There is a problem/.test(text)) throw new Error(`The window shows: ${text.replace(/\s+/g, ' ').slice(0, 300)}`);
-      return `window "${await desktop.title()}"`;
+      const excerpt = (await desktop.text()).replace(/\s+/g, ' ').trim().slice(0, 200);
+      return `window "${await desktop.title()}" shows: ${excerpt}`;
     } finally {
       await desktop.stop();
     }

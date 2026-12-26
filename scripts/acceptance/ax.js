@@ -45,7 +45,19 @@ function walk(element, depth, out) {
   for (const child of children) walk(child, depth + 1, out);
 }
 
-function press(entry) {
+function press(entry, action) {
+  if (action === 'expand') {
+    // The web view ignores a press on the heading of a panel. A real click does open it, and the heading may be below
+    // the visible part of the window, so it is scrolled into view first.
+    try {
+      entry.element.actions.byName('AXScrollToVisible').perform();
+      delay(0.5);
+    } catch (error) {
+      // A heading that is already visible needs no scrolling.
+    }
+    entry.element.click();
+    return;
+  }
   try {
     entry.element.actions.byName('AXPress').perform();
   } catch (error) {
@@ -81,7 +93,7 @@ function run(argv) {
     const matches = action === 'expand' ? label.some((text) => text.includes(name) && !text.includes('\u25BE')) : label.includes(name);
     const role = action === 'expand' ? ['AXButton', 'AXDisclosureTriangle'] : ['AXButton'];
     if (!matches || !role.includes(entry.role) || !entry.enabled) continue;
-    press(entry);
+    press(entry, action);
     return 'clicked';
   }
   return 'none';
