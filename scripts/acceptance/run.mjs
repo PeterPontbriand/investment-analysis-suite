@@ -321,7 +321,7 @@ class Ax extends Page {
         log(`accessibility click failed: ${String(error.message).slice(0, 300)}`);
         return 'none';
       })).trim();
-      if (result.endsWith('clicked')) return;
+      if (result.startsWith('clicked')) return;
       // A closed panel hides its buttons. Its heading opens it; a heading that is open is left alone.
       if (Date.now() - end + seconds * 1000 > 5000) {
         const opened = (await this.windows('expand', panel.title).catch((e) => String(e.message))).trim();
