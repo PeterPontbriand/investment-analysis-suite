@@ -28,4 +28,4 @@ LangString webview2Downloading ${LANG_ENGLISH} "Downloading WebView2 bootstrappe
 LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $1"
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 installed successfully"
 LangString deleteAppData ${LANG_ENGLISH} "Delete the application data"
-LangString webview2Missing ${LANG_ENGLISH} "Setup could not install Microsoft WebView2, which ${PRODUCTNAME} needs to open its window.$\nTo install it, open Windows Terminal and run:$\nwinget install --id Microsoft.EdgeWebView2Runtime -e$\nThen open ${PRODUCTNAME} again."
+LangString webview2Missing ${LANG_ENGLISH} "Setup could not make Microsoft WebView2 available, and ${PRODUCTNAME} needs it to open its window.$\nTo install it, open https://developer.microsoft.com/microsoft-edge/webview2 in a browser, download the Evergreen Standalone Installer, and run it.$\nThen open ${PRODUCTNAME} again.$\n"
