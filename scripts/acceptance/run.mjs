@@ -244,7 +244,13 @@ class Cdp extends Page {
       }
       if (!target) await sleep(1000);
     }
-    if (!target) throw new Error(`The window of ${path.basename(application)} did not open a debugging port within 90 seconds.`);
+    if (!target) {
+      const lines = await run('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'webview2|investment' } | ForEach-Object { \"$($_.ProcessId) $($_.Name) $($_.CommandLine)\" }"]).then((r) => r.stdout, (e) => String(e.message));
+      const ports = await run('netstat', ['-ano']).then((r) => r.stdout.split('\n').filter((l) => /LISTENING/.test(l) && /127\.0\.0\.1|\[::1\]/.test(l)).join('\n'), (e) => String(e.message));
+      const found = findFile(process.env.LOCALAPPDATA, (n) => n === 'DevToolsActivePort', 4);
+      console.log(`---- webview processes ----\n${lines.slice(0, 6000)}\n---- listening ----\n${ports}\n---- DevToolsActivePort: ${found}\n----`);
+      throw new Error(`The window of ${path.basename(application)} did not open a debugging port within 90 seconds.`);
+    }
     this.target = target;
     this.socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
