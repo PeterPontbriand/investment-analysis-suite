@@ -297,9 +297,9 @@ class Ax extends Page {
       this.server.stdin.write(`${line}\n`);
     });
   }
-  async windows(action, name = '') {
+  async windows(action, name = '', attempt = 0) {
     if (PLATFORM === 'windows') return this.helper(name ? `${action}\t${name}` : action);
-    const { stdout } = await run('osascript', ['-l', 'JavaScript', AX, action, this.bundle, name], { maxBuffer: 16 * 1024 * 1024, timeout: 180000 });
+    const { stdout } = await run('osascript', ['-l', 'JavaScript', AX, action, this.bundle, name, String(attempt)], { maxBuffer: 16 * 1024 * 1024, timeout: 180000 });
     return stdout;
   }
   async text() {
@@ -316,6 +316,7 @@ class Ax extends Page {
   }
   async press(panel, name, seconds) {
     const end = Date.now() + seconds * 1000;
+    let attempt = 0;
     while (Date.now() < end) {
       const result = (await this.windows('click', name).catch((error) => {
         log(`accessibility click failed: ${String(error.message).slice(0, 300)}`);
@@ -324,7 +325,8 @@ class Ax extends Page {
       if (result.startsWith('clicked')) return;
       // A closed panel hides its buttons. Its heading opens it; a heading that is open is left alone.
       if (Date.now() - end + seconds * 1000 > 5000) {
-        const opened = (await this.windows('expand', panel.title).catch((e) => String(e.message))).trim();
+        const opened = (await this.windows('expand', panel.title, attempt).catch((e) => String(e.message))).trim();
+        attempt += 1;
         if (opened.startsWith('clicked')) {
           log(`opened the panel "${panel.title}": ${opened}`);
           await sleep(2000);

@@ -1,6 +1,6 @@
 // Reads and clicks the window of a macOS program through the accessibility interface, with JavaScript for Automation.
 //
-//   osascript -l JavaScript ax.js <action> <bundle identifier> [name]
+//   osascript -l JavaScript ax.js <action> <bundle identifier> [name] [attempt]
 //
 //   texts   the name, value and description of every element of the front window, one per line
 //   dump    the role, name and state of every element, with its depth, to find out what a window holds
@@ -45,19 +45,31 @@ function walk(element, depth, out) {
   for (const child of children) walk(child, depth + 1, out);
 }
 
-function press(entry, action) {
-  if (action === 'expand') {
-    // The web view ignores a press on the heading of a panel. A real click does open it, and the heading may be below
-    // the visible part of the window, so it is scrolled into view first.
+// Opens the panel of a closed heading. The ways to do it are tried in turn, one for each call, because the web view
+// accepts only some of them and a heading that is open is skipped before this runs.
+function expand(entry, attempt) {
+  const way = attempt % 4;
+  if (way === 0 || way === 1) {
+    // A real click, after scrolling to the heading, which may be below the visible part of the window.
     try {
       entry.element.actions.byName('AXScrollToVisible').perform();
       delay(0.5);
     } catch (error) {
       // A heading that is already visible needs no scrolling.
     }
-    entry.element.click();
-    return;
+    if (way === 0) entry.element.click();
+    else entry.element.actions.byName('AXPress').perform();
+  } else if (way === 2) {
+    // The keyboard: focus the heading and press the space key.
+    entry.element.focused = true;
+    delay(0.3);
+    Application('System Events').keyCode(49);
+  } else {
+    entry.element.value = true;
   }
+}
+
+function press(entry) {
   try {
     entry.element.actions.byName('AXPress').perform();
   } catch (error) {
@@ -93,7 +105,8 @@ function run(argv) {
     const matches = action === 'expand' ? label.some((text) => text.includes(name) && !text.includes('\u25BE')) : label.includes(name);
     const role = action === 'expand' ? ['AXButton', 'AXDisclosureTriangle'] : ['AXButton'];
     if (!matches || !role.includes(entry.role) || !entry.enabled) continue;
-    press(entry, action);
+    if (action === 'expand') expand(entry, Number(argv[3] || 0));
+    else press(entry);
     return 'clicked';
   }
   return 'none';
