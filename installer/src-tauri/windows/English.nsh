@@ -1,6 +1,6 @@
-; The setup program's English texts: Tauri's own file for tauri-cli 2.12.4, with two changes.
-; appRunningOkKill and failedToKillApp say "stop", not "kill". Tauri uses this whole file in place of its own,
-; so a newer tauri-cli that adds a text needs it here too.
+; The setup program's English texts: Tauri's own file for tauri-cli 2.12.4, with three changes.
+; appRunningOkKill and failedToKillApp say "stop", not "kill". webview2Missing is a text of our own, used by
+; hooks.nsh. Tauri uses this whole file in place of its own, so a newer tauri-cli that adds a text needs it here too.
 LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall components"
 LangString alreadyInstalled ${LANG_ENGLISH} "Already Installed"
 LangString alreadyInstalledLong ${LANG_ENGLISH} "${PRODUCTNAME} ${VERSION} is already installed. Select the operation you want to perform and click Next to continue."
@@ -28,3 +28,4 @@ LangString webview2Downloading ${LANG_ENGLISH} "Downloading WebView2 bootstrappe
 LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $1"
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 installed successfully"
 LangString deleteAppData ${LANG_ENGLISH} "Delete the application data"
+LangString webview2Missing ${LANG_ENGLISH} "Setup could not install Microsoft WebView2, which ${PRODUCTNAME} needs to open its window.$\nTo install it, open Windows Terminal and run:$\nwinget install --id Microsoft.EdgeWebView2Runtime -e$\nThen open ${PRODUCTNAME} again."
