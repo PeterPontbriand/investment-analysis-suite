@@ -11,7 +11,7 @@
 
 import { spawn, execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { promises as fs, existsSync, readdirSync, statSync, appendFileSync, writeFileSync } from 'node:fs';
+import { promises as fs, existsSync, readdirSync, readFileSync, appendFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -28,6 +28,37 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const results = [];
 let shotNumber = 0;
+
+// Ends every program of the suite that a setup program or an earlier step left running, so that the next window starts
+// with the debugging port that the driver adds.
+async function endSuiteProcesses() {
+  if (PLATFORM === 'windows') {
+    for (const name of ['investment-analysis-suite.exe', 'investment-analysis-desktop.exe', 'msedgewebview2.exe']) {
+      await run('taskkill', ['/F', '/T', '/IM', name]).catch(() => {});
+    }
+  } else {
+    await run('pkill', ['-f', 'investment-analysis-(suite|desktop)']).catch(() => {});
+  }
+  await sleep(2000);
+}
+
+async function processList() {
+  try {
+    if (PLATFORM === 'windows') return (await run('tasklist', [])).stdout;
+    return (await run('ps', ['-eo', 'pid,args'])).stdout;
+  } catch (error) {
+    return String(error.message);
+  }
+}
+
+function dumpDriverLog() {
+  try {
+    const file = path.join(LOGS, 'tauri-driver.log');
+    if (existsSync(file)) console.log(`---- tauri-driver.log ----\n${readFileSync(file, 'utf8').slice(-4000)}\n----`);
+  } catch {
+    // The log is a help only.
+  }
+}
 
 function log(text) {
   const line = `${new Date().toISOString()} ${text}`;
@@ -46,6 +77,8 @@ async function check(name, body, { stop = true } = {}) {
   } catch (error) {
     results.push({ name, ok: false, detail: String(error?.message ?? error) });
     log(`FAIL ${name}: ${error?.stack ?? error}`);
+    dumpDriverLog();
+    console.log(`---- processes ----\n${(await processList()).split('\n').filter((l) => /investment|webview|msedge|webkit|tauri/i.test(l)).join('\n')}\n----`);
     if (stop) throw new Stop();
     return false;
   }
@@ -343,6 +376,7 @@ async function main() {
     return installerProgram;
   });
 
+  await endSuiteProcesses();
   let driver = null;
   let macApp = null;
   if (PLATFORM !== 'macos') driver = await startDriver();
