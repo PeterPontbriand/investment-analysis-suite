@@ -4,8 +4,8 @@ name: Acceptance
 #
 # On a clean Windows, Ubuntu and macOS runner, each job downloads the suite installer from the public download page
 # (the file a user gets), installs it, installs the Engine and the Desktop app through it, starts the Desktop app and
-# keeps screenshots and logs. Ubuntu clicks the real windows with tauri-driver, Windows through the debugging port of
-# WebView2, and macOS through the accessibility interface.
+# keeps screenshots and logs. Ubuntu clicks the real windows with tauri-driver. Windows and macOS have no driver for a
+# release build, so they click through the accessibility interface, as a screen reader does.
 #
 # Start it by hand: Actions > Acceptance > Run workflow. With no input it tests what a user gets: the published installer,
 # Engine and Desktop app. With a Package run number (RA5) it tests a candidate: that run's check build with a test list
