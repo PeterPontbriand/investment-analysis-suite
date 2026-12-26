@@ -232,6 +232,8 @@ class Driver extends Page {
 
 const UIA = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'uia.ps1');
 
+const AX = path.join(path.dirname(new URL(import.meta.url).pathname), 'ax.js');
+
 async function osa(script) {
   const { stdout } = await run('osascript', ['-e', script], { maxBuffer: 16 * 1024 * 1024, timeout: 120000 });
   return stdout.trim();
@@ -297,42 +299,8 @@ class Ax extends Page {
   }
   async windows(action, name = '') {
     if (PLATFORM === 'windows') return this.helper(name ? `${action}\t${name}` : action);
-    const process = `(first application process whose bundle identifier is "${this.bundle}")`;
-    if (action === 'texts') {
-      return osa(`tell application "System Events"
-  tell ${process}
-    set found to ""
-    repeat with e in (entire contents of window 1)
-      try
-        set found to found & (name of e as text) & linefeed
-      end try
-      try
-        set found to found & (value of e as text) & linefeed
-      end try
-    end repeat
-    return found
-  end tell
-end tell`);
-    }
-    return osa(`tell application "System Events"
-  tell ${process}
-    set frontmost to true
-    repeat with e in (entire contents of window 1)
-      try
-        if "${action}" is "click" then
-          if (role of e is "AXButton") and (name of e is "${name}") and (enabled of e) then
-            click e
-            return "clicked"
-          end if
-        else if (name of e is "${name}") then
-          click e
-          return "clicked"
-        end if
-      end try
-    end repeat
-    return "none"
-  end tell
-end tell`);
+    const { stdout } = await run('osascript', ['-l', 'JavaScript', AX, action, this.bundle, name], { maxBuffer: 16 * 1024 * 1024, timeout: 180000 });
+    return stdout;
   }
   async text() {
     return this.windows('texts');
@@ -341,21 +309,7 @@ end tell`);
   async diagnose() {
     try {
       if (PLATFORM === 'windows') console.log(`---- window elements ----\n${await this.windows('dump')}\n----`);
-      else {
-        const probe = await osa(`tell application "System Events"
-  set info to "processes: " & (name of every application process whose background only is false as text) & linefeed
-  try
-    set p to (first application process whose bundle identifier is "${this.bundle}")
-    set info to info & "found " & (name of p) & ", windows: " & (count of windows of p) & linefeed
-    set info to info & "elements: " & (count of (entire contents of window 1 of p)) & linefeed
-    set info to info & "ui elements of window 1: " & (name of every UI element of window 1 of p as text) & linefeed
-  on error message
-    set info to info & "error: " & message & linefeed
-  end try
-  return info
-end tell`);
-        console.log(`---- accessibility probe ----\n${probe}\n----`);
-      }
+      else console.log(`---- accessibility tree ----\n${(await this.windows('dump')).split('\n').slice(0, 150).join('\n')}\n----`);
     } catch (error) {
       console.log(`accessibility probe failed: ${String(error.message).slice(0, 600)}`);
     }
@@ -379,7 +333,7 @@ end tell`);
       await sleep(2000);
     }
     await this.shot(`${name}-not-found`);
-    if (PLATFORM === 'windows') console.log(`---- window elements ----\n${await this.windows('dump').catch((e) => String(e.message))}\n----`);
+    console.log(`---- window elements ----\n${await this.windows('dump').catch((e) => String(e.message))}\n----`);
     throw new Error(`The button "${name}" was not found within ${seconds} seconds.`);
   }
   async stop() {

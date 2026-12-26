@@ -1,0 +1,86 @@
+// Reads and clicks the window of a macOS program through the accessibility interface, with JavaScript for Automation.
+//
+//   osascript -l JavaScript ax.js <action> <bundle identifier> [name]
+//
+//   texts   the name, value and description of every element of the front window, one per line
+//   dump    the role, name and state of every element, with its depth, to find out what a window holds
+//   click   presses the enabled button called name; answers "clicked", or "none" when there is none
+//   expand  presses the button whose name holds name (the heading of a closed panel)
+
+function walk(element, depth, out) {
+  const entry = { depth, role: '', name: '', value: '', description: '', enabled: true, element };
+  try {
+    entry.role = String(element.role());
+  } catch (error) {
+    // A property that an element lacks stays empty.
+  }
+  try {
+    entry.name = String(element.name() || '');
+  } catch (error) {
+    // Same.
+  }
+  try {
+    entry.value = String(element.value() || '');
+  } catch (error) {
+    // Same.
+  }
+  try {
+    entry.description = String(element.description() || '');
+  } catch (error) {
+    // Same.
+  }
+  try {
+    entry.enabled = Boolean(element.enabled());
+  } catch (error) {
+    // Same.
+  }
+  out.push(entry);
+  if (depth > 14) return;
+  let children = [];
+  try {
+    children = element.uiElements();
+  } catch (error) {
+    children = [];
+  }
+  for (const child of children) walk(child, depth + 1, out);
+}
+
+function press(entry) {
+  try {
+    entry.element.actions.byName('AXPress').perform();
+  } catch (error) {
+    entry.element.click();
+  }
+}
+
+function run(argv) {
+  const action = argv[0];
+  const bundle = argv[1];
+  const name = argv[2] || '';
+  const events = Application('System Events');
+  const found = events.applicationProcesses.whose({ bundleIdentifier: bundle });
+  if (found.length === 0) return 'NOPROCESS';
+  const program = found[0];
+  program.frontmost = true;
+  if (program.windows.length === 0) return 'NOWINDOW';
+  const entries = [];
+  walk(program.windows[0], 0, entries);
+  if (action === 'texts') {
+    return entries
+      .flatMap((e) => [e.name, e.value, e.description])
+      .filter((text) => text && text !== 'missing value')
+      .join('\n');
+  }
+  if (action === 'dump') {
+    return entries.map((e) => `${' '.repeat(e.depth)}${e.role} | ${e.name} | ${e.value.slice(0, 60)} | ${e.description} | enabled=${e.enabled}`).join('\n');
+  }
+  for (const entry of entries) {
+    const label = [entry.name, entry.description, entry.value];
+    // The heading of a panel is a button whose name holds the title and the state.
+    const matches = action === 'expand' ? label.some((text) => text.includes(name)) : label.includes(name);
+    if (!matches || entry.role !== 'AXButton' || !entry.enabled) continue;
+    press(entry);
+    return 'clicked';
+  }
+  return 'none';
+}

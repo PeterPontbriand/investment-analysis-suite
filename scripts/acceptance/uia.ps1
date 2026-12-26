@@ -7,7 +7,7 @@
 #   texts            the name of every element of the window, one per line
 #   dump             the type, name, state and place of every element, to find out what a window holds
 #   click<TAB>name   invokes the enabled button called name; answers "clicked", or "none" when there is none
-#   expand<TAB>name  clicks, with the mouse, the element called name (the heading of a closed panel)
+#   expand<TAB>name  invokes the button whose name holds name (the heading of a closed panel)
 param(
     [Parameter(Mandatory = $true)][string]$Process
 )
@@ -67,27 +67,21 @@ function Invoke-Command-Line([string]$Line) {
     }
     foreach ($element in $all) {
         $current = $element.Current
-        if ($current.Name -ne $name) { continue }
-        if ($action -eq 'click') {
-            if ($current.ControlType.ProgrammaticName -ne 'ControlType.Button' -or -not $current.IsEnabled) { continue }
-            try {
-                $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-            }
-            catch {
-                $box = $current.BoundingRectangle
-                if ([double]::IsInfinity($box.Width)) { continue }
-                [Mouse]::Click([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2))
-            }
-            Write-Output 'clicked'
-            return
+        $isButton = $current.ControlType.ProgrammaticName -eq 'ControlType.Button'
+        # The heading of a panel is the button that opens it; its name holds the title and the state.
+        $matches = if ($action -eq 'expand') { $current.Name.Contains($name) } else { $current.Name -eq $name }
+        if (-not $matches -or -not $isButton -or -not $current.IsEnabled) { continue }
+        # A button below the visible part of the window still works through its pattern, but not with the mouse.
+        try {
+            $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
         }
-        if ($action -eq 'expand') {
+        catch {
             $box = $current.BoundingRectangle
-            if ([double]::IsInfinity($box.Width) -or $box.Width -le 0) { continue }
+            if ([double]::IsInfinity($box.Width)) { continue }
             [Mouse]::Click([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2))
-            Write-Output 'clicked'
-            return
         }
+        Write-Output 'clicked'
+        return
     }
     Write-Output 'none'
 }
