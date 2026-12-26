@@ -223,7 +223,10 @@ async function macWait(pattern, seconds, label) {
   const end = Date.now() + seconds * 1000;
   let last = '';
   while (Date.now() < end) {
-    last = await macTexts().catch(() => last);
+    last = await macTexts().catch((error) => {
+      log(`accessibility read failed: ${String(error.message).slice(0, 300)}`);
+      return last;
+    });
     if (pattern.test(last)) return last;
     if (/There is a problem/.test(last)) {
       await screen(`${label}-problem`);

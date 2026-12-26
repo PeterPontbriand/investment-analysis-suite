@@ -54,7 +54,10 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install --yes xvfb webkit2gtk-driver libwebkit2gtk-4.1-0 imagemagick libfuse2t64 xdg-utils
+          # The WebKit driver package is named webkitgtk-webdriver from Ubuntu 26.04 and webkit2gtk-driver before.
+          sudo apt-get install --yes xvfb libwebkit2gtk-4.1-0 imagemagick xdg-utils
+          sudo apt-get install --yes webkitgtk-webdriver || sudo apt-get install --yes webkit2gtk-driver
+          which WebKitWebDriver || ls /usr/lib/*/webkit2gtk-4.1/WebKitWebDriver
 
       - name: Cache tauri-driver
         if: runner.os != 'macOS'
@@ -70,24 +73,7 @@ jobs:
       - name: Fetch the Edge driver that matches WebView2
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          $version = (Get-ItemProperty $key).pv
-          Write-Host "WebView2 Runtime $version"
-          $folder = Join-Path $env:RUNNER_TEMP 'edgedriver'
-          New-Item -ItemType Directory -Force $folder | Out-Null
-          $zip = Join-Path $folder 'edgedriver.zip'
-          try {
-            Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile $zip
-          } catch {
-            $major = $version.Split('.')[0]
-            Write-Host "No driver for $version; using the latest for major $major"
-            $latest = (Invoke-WebRequest "https://msedgedriver.microsoft.com/LATEST_RELEASE_${major}_WINDOWS" -UseBasicParsing).Content
-            $latest = [System.Text.Encoding]::Unicode.GetString($latest.ToCharArray() | ForEach-Object { [byte]$_ }) -replace '[^\d\.]', ''
-            Invoke-WebRequest "https://msedgedriver.microsoft.com/$latest/edgedriver_win64.zip" -OutFile $zip
-          }
-          Expand-Archive $zip -DestinationPath $folder -Force
-          "NATIVE_DRIVER=$(Join-Path $folder 'msedgedriver.exe')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        run: ./scripts/acceptance/fetch-edgedriver.ps1
 
       - name: Run the acceptance check
         if: runner.os != 'Linux'
