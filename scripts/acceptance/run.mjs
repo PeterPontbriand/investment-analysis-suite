@@ -128,8 +128,13 @@ class Page {
   async waitText(pattern, seconds, label) {
     const end = Date.now() + seconds * 1000;
     let last = '';
+    let reported = false;
     while (Date.now() < end) {
-      last = await this.text().catch(() => last);
+      last = await this.text().catch((error) => {
+        if (!reported) log(`reading the window failed: ${String(error.message).slice(0, 400)}`);
+        reported = true;
+        return last;
+      });
       if (pattern.test(last)) return last;
       if (/There is a problem/.test(last)) {
         await this.shot(`${label}-problem`).catch(() => {});
