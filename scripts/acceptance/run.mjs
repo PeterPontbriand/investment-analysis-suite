@@ -261,11 +261,42 @@ class Ax extends Page {
   async shot(label) {
     await screen(label);
   }
-  async windows(action, name = '') {
-    if (PLATFORM === 'windows') {
-      const { stdout } = await run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', UIA, '-Action', action, '-Process', this.processName, '-Name', name], { maxBuffer: 16 * 1024 * 1024, timeout: 120000 }).catch((error) => ({ stdout: String(error.stdout ?? '') }));
-      return stdout;
+  // Runs one command in the Windows helper, which stays open between commands.
+  async helper(line) {
+    if (!this.server) {
+      this.server = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', UIA, '-Process', this.processName], { stdio: ['pipe', 'pipe', 'pipe'] });
+      this.pending = null;
+      this.buffer = '';
+      this.server.stdout.on('data', (data) => {
+        this.buffer += data.toString();
+        const end = this.buffer.indexOf('<<END>>');
+        if (end >= 0 && this.pending) {
+          const answer = this.buffer.slice(0, end).replace(/\r/g, '').trim();
+          this.buffer = this.buffer.slice(end + '<<END>>'.length);
+          const done = this.pending;
+          this.pending = null;
+          done(answer);
+        }
+      });
+      this.server.stderr.on('data', (data) => log(`uia helper: ${data.toString().slice(0, 300)}`));
+      await new Promise((resolve) => {
+        this.pending = resolve;
+      });
     }
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending = null;
+        reject(new Error(`The helper did not answer "${line.split('\t')[0]}" within 120 seconds.`));
+      }, 120000);
+      this.pending = (answer) => {
+        clearTimeout(timer);
+        resolve(answer);
+      };
+      this.server.stdin.write(`${line}\n`);
+    });
+  }
+  async windows(action, name = '') {
+    if (PLATFORM === 'windows') return this.helper(name ? `${action}\t${name}` : action);
     const process = `(first application process whose bundle identifier is "${this.bundle}")`;
     if (action === 'texts') {
       return osa(`tell application "System Events"
@@ -352,6 +383,8 @@ end tell`);
     throw new Error(`The button "${name}" was not found within ${seconds} seconds.`);
   }
   async stop() {
+    this.server?.kill();
+    this.server = null;
     await endSuiteProcesses();
   }
 }
