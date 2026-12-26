@@ -311,11 +311,13 @@ end tell`);
       if (result.endsWith('clicked')) return;
       // A closed panel hides its buttons. Its heading opens it.
       if (!expanded && Date.now() - end + seconds * 1000 > 15000) {
-        await this.windows('expand', panel.title).catch(() => {});
+        log(`expand "${panel.title}": ${(await this.windows('expand', panel.title).catch((e) => String(e.message))).trim()}`);
         expanded = true;
       }
       await sleep(2000);
     }
+    await this.shot(`${name}-not-found`);
+    if (PLATFORM === 'windows') console.log(`---- window elements ----\n${await this.windows('dump').catch((e) => String(e.message))}\n----`);
     throw new Error(`The button "${name}" was not found within ${seconds} seconds.`);
   }
   async stop() {

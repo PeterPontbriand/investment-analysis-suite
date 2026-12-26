@@ -1,6 +1,7 @@
 # Reads and clicks the window of a Windows program through UI Automation, the accessibility interface that screen
 # readers use. It needs no driver, so it works on the exact program that a user gets.
 #
+#   -Action dump     writes the type, name, state and place of every element, to find out what a window holds
 #   -Action texts    writes the name of every element of the window, one per line
 #   -Action click    invokes the enabled button called -Name; writes "clicked", or "none" when there is none
 #   -Action expand   clicks, with the mouse, the element called -Name (the heading of a closed panel); writes "clicked" or "none"
@@ -37,6 +38,15 @@ if ($Action -eq 'texts') {
     foreach ($element in $all) {
         $text = $element.Current.Name
         if ($text) { Write-Output $text }
+    }
+    exit 0
+}
+
+if ($Action -eq 'dump') {
+    foreach ($element in $all) {
+        $current = $element.Current
+        $box = $current.BoundingRectangle
+        Write-Output ("{0} | {1} | enabled={2} | {3},{4} {5}x{6}" -f $current.ControlType.ProgrammaticName, $current.Name, $current.IsEnabled, [int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)
     }
     exit 0
 }
