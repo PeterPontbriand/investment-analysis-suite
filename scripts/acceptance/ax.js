@@ -77,7 +77,8 @@ function run(argv) {
   for (const entry of entries) {
     const label = [entry.name, entry.description, entry.value];
     // The heading of a panel is a button whose name holds the title and the state.
-    const matches = action === 'expand' ? label.some((text) => text.includes(name)) : label.includes(name);
+    // A heading that already shows the triangle of an open panel is left alone, so a repeated call never closes it.
+    const matches = action === 'expand' ? label.some((text) => text.includes(name) && !text.includes('\u25BE')) : label.includes(name);
     if (!matches || entry.role !== 'AXButton' || !entry.enabled) continue;
     press(entry);
     return 'clicked';
