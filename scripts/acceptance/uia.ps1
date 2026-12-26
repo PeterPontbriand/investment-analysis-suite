@@ -60,7 +60,8 @@ function Invoke-Command-Line([string]$Line) {
         foreach ($element in $all) {
             $current = $element.Current
             $box = $current.BoundingRectangle
-            Write-Output ("{0} | {1} | enabled={2} | {3},{4} {5}x{6}" -f $current.ControlType.ProgrammaticName, $current.Name, $current.IsEnabled, [int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)
+            $place = if ([double]::IsInfinity($box.Width) -or [double]::IsInfinity($box.X)) { 'no place' } else { '{0},{1} {2}x{3}' -f [int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height }
+            Write-Output ("{0} | {1} | enabled={2} | {3}" -f $current.ControlType.ProgrammaticName, $current.Name, $current.IsEnabled, $place)
         }
         return
     }
@@ -74,6 +75,7 @@ function Invoke-Command-Line([string]$Line) {
             }
             catch {
                 $box = $current.BoundingRectangle
+                if ([double]::IsInfinity($box.Width)) { continue }
                 [Mouse]::Click([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2))
             }
             Write-Output 'clicked'
@@ -81,7 +83,7 @@ function Invoke-Command-Line([string]$Line) {
         }
         if ($action -eq 'expand') {
             $box = $current.BoundingRectangle
-            if ($box.Width -le 0) { continue }
+            if ([double]::IsInfinity($box.Width) -or $box.Width -le 0) { continue }
             [Mouse]::Click([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2))
             Write-Output 'clicked'
             return
