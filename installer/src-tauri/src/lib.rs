@@ -13,6 +13,8 @@ mod places;
 mod problem;
 mod source;
 mod version;
+// The fallback runs only on Windows; the tests also run elsewhere.
+#[cfg(any(windows, test))]
 mod webview2;
 
 #[cfg(test)]
