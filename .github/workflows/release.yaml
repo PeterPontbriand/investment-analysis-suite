@@ -4,7 +4,14 @@ name: Release
 #
 # - A pushed tag `v<version>` on main publishes a GitHub release, not marked as a pre-release. The tag must match the
 #   version in tauri.conf.json, Cargo.toml and package.json, and docs/releases/<version>.md must exist. The release is
-#   made as a draft, gets every file, and is published only then.
+#   made as a draft, gets the Windows and Linux files, and is published only then.
+# - The two macOS builds are their own jobs (build-mac). The release does not wait for them, because GitHub sometimes
+#   gives no macOS runner for a long time. The add-mac job adds the macOS files to the published release when both
+#   builds pass. When they fail or are cancelled, re-run the failed jobs of the run: only the macOS jobs and add-mac
+#   run again, and the release is not published twice.
+# - Run by hand with `attach_mac_to_tag` set to a published tag, it builds only the macOS files from that tag and adds
+#   them to its release. Use it when the macOS builds of the tag's own run cannot be re-run, for example after a fix to
+#   this workflow, because a re-run uses the workflow file of the tag's commit.
 # - Run by hand (Actions > Release > Run workflow), it builds the same files as workflow artifacts and publishes
 #   nothing: a rehearsal before a tag. A push or pull request that changes this workflow runs the same rehearsal
 #   without the two macOS builds.
@@ -18,10 +25,18 @@ on:
     branches-ignore: [main]
     paths:
       - '.github/workflows/release.yaml'
+      - '.github/actions/build-release/action.yaml'
   pull_request:
     paths:
       - '.github/workflows/release.yaml'
+      - '.github/actions/build-release/action.yaml'
   workflow_dispatch:
+    inputs:
+      attach_mac_to_tag:
+        description: 'A published release tag (for example v0.1.4): build only the macOS files from that tag and add them to its release'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -39,6 +54,8 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.attach_mac_to_tag || github.ref }}
       - id: version
         name: Compare the tag, the version files, the release text and the key
         run: |
@@ -66,26 +83,22 @@ jobs:
           fi
           echo "version=$tauri" >> "$GITHUB_OUTPUT"
       - id: matrix
-        name: Choose the builds (macOS only for a tag or a manual run)
-        env:
-          WITH_MACOS: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+        name: Choose the builds (the macOS builds are separate jobs)
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'
-          import json, os
+          import json
           builds = [
               {"name": "Windows", "runner": "windows-latest", "target": "x86_64-pc-windows-msvc", "platform": "windows-x86_64", "bundles": "nsis"},
-              {"name": "macOS (Apple silicon)", "runner": "macos-latest", "target": "aarch64-apple-darwin", "platform": "macos-aarch64", "bundles": "app,dmg"},
-              {"name": "macOS (Intel)", "runner": "macos-latest", "target": "x86_64-apple-darwin", "platform": "macos-x86_64", "bundles": "app,dmg"},
               {"name": "Linux", "runner": "ubuntu-latest", "target": "x86_64-unknown-linux-gnu", "platform": "linux-x86_64", "bundles": "appimage"},
           ]
-          if os.environ["WITH_MACOS"] != "true":
-              builds = [b for b in builds if b["runner"] != "macos-latest"]
           print("matrix=" + json.dumps(builds))
           PY
 
+  # The Windows and Linux builds. The release is published as soon as both pass.
   build:
     name: Build (${{ matrix.name }})
     needs: prepare
+    if: inputs.attach_mac_to_tag == ''
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -94,64 +107,37 @@ jobs:
         include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       APPIMAGE_EXTRACT_AND_RUN: '1'
-    defaults:
-      run:
-        working-directory: installer
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: ./.github/actions/build-release
         with:
-          package_json_file: installer/package.json
-      - uses: actions/setup-node@v7
+          target: ${{ matrix.target }}
+          platform: ${{ matrix.platform }}
+          bundles: ${{ matrix.bundles }}
+
+  # The macOS builds wait for a GitHub macOS runner, which is sometimes not given for a long time. They are separate
+  # jobs so that the release does not wait for them.
+  build-mac:
+    name: Build (${{ matrix.name }})
+    needs: prepare
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: 'macOS (Apple silicon)', target: aarch64-apple-darwin, platform: macos-aarch64}
+          - {name: 'macOS (Intel)', target: x86_64-apple-darwin, platform: macos-x86_64}
+    steps:
+      - uses: actions/checkout@v7
         with:
-          node-version-file: installer/.node-version
-          cache: pnpm
-          cache-dependency-path: installer/pnpm-lock.yaml
-      - name: Add the macOS target
-        if: runner.os == 'macOS'
-        run: rustup target add ${{ matrix.target }}
-      - name: Install the Linux build libraries
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes build-essential curl file libayatana-appindicator3-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf xdg-utils
-      - run: pnpm install --frozen-lockfile
-      - name: Fetch the pinned uv for this target
-        run: pnpm uv:fetch --target ${{ matrix.target }}
-      - name: Build the release build
-        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked
-      - name: Give the files their release names
-        shell: bash
-        run: |
-          bundle="src-tauri/target/${{ matrix.target }}/release/bundle"
-          out="$GITHUB_WORKSPACE/release-files"
-          mkdir -p "$out"
-          one() {
-            local found=("$@")
-            if [ "${#found[@]}" -ne 1 ] || [ ! -e "${found[0]}" ]; then
-              echo "::error::Expected one file, found: ${found[*]}"
-              exit 1
-            fi
-            printf '%s' "${found[0]}"
-          }
-          case "${{ matrix.platform }}" in
-            windows-*)
-              cp "$(one "$bundle"/nsis/*-setup.exe)" "$out/$FILE_PREFIX-${{ matrix.platform }}-setup.exe"
-              ;;
-            macos-*)
-              cp "$(one "$bundle"/dmg/*.dmg)" "$out/$FILE_PREFIX-${{ matrix.platform }}.dmg"
-              tar -czf "$out/$FILE_PREFIX-${{ matrix.platform }}.app.tar.gz" -C "$bundle/macos" "$APP_NAME.app"
-              ;;
-            linux-*)
-              cp "$(one "$bundle"/appimage/*.AppImage)" "$out/$FILE_PREFIX-${{ matrix.platform }}.AppImage"
-              ;;
-          esac
-          ls -l "$out"
-      - uses: actions/upload-artifact@v7
+          ref: ${{ inputs.attach_mac_to_tag || github.ref }}
+      - uses: ./.github/actions/build-release
         with:
-          name: release-${{ matrix.platform }}
-          path: release-files/*
-          if-no-files-found: error
+          target: ${{ matrix.target }}
+          platform: ${{ matrix.platform }}
+          bundles: app,dmg
 
   publish:
     name: Publish the release
@@ -175,7 +161,7 @@ jobs:
         run: |
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
-      - name: Make a draft release, attach every file, then publish it
+      - name: Make a draft release, attach the files, then publish it
         run: |
           tag="${{ github.ref_name }}"
           gh release create "$tag" --repo "${{ github.repository }}" --draft --verify-tag \
@@ -183,3 +169,28 @@ jobs:
             --notes-file "docs/releases/$VERSION.md"
           gh release upload "$tag" --repo "${{ github.repository }}" release-files/*
           gh release edit "$tag" --repo "${{ github.repository }}" --draft=false --latest
+
+  add-mac:
+    name: Add the macOS files to the release
+    needs: [prepare, publish, build-mac]
+    if: ${{ !cancelled() && needs.build-mac.result == 'success' && (needs.publish.result == 'success' || inputs.attach_mac_to_tag != '') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-macos-*
+          path: mac-files
+          merge-multiple: true
+      - name: Attach the macOS files and extend SHA256SUMS
+        run: |
+          tag="${{ inputs.attach_mac_to_tag || github.ref_name }}"
+          repo="${{ github.repository }}"
+          gh release download "$tag" --repo "$repo" --pattern SHA256SUMS --dir sums
+          (cd mac-files && sha256sum -- *) >> sums/SHA256SUMS
+          sort -k2 -o sums/SHA256SUMS sums/SHA256SUMS
+          cat sums/SHA256SUMS
+          gh release upload "$tag" --repo "$repo" --clobber mac-files/* sums/SHA256SUMS
