@@ -1,6 +1,6 @@
 # Product boundaries
 
-> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. On 2026-12-23, it updated the Assistant subsection with the private repository and the direct API route. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
+> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. On 2026-12-23, it updated the Assistant subsection with the private repository and the direct API route. On 2026-12-26, it added the Evaluator planning notes. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
 
 The rows and sections below that say "future" describe applications that do not exist yet. Section "Future MCP adapter" and the "Open question" are the project owner's open items as of the date above; later rulings are in the [direction record](DIRECTION.md).
 
@@ -81,6 +81,29 @@ These move to the evaluator's own repository when it gets one.
 - Each hypothesis's test period is reserved before its first run, and every run is recorded in an append-only log.
 - Historical results depend on point-in-time data quality, including delisted companies; survivorship-biased universes are reported as a limitation.
 - A model-generated hypothesis is tested only on data after that model's training cutoff.
+
+### Future predictive evaluator: planning notes
+
+Recorded on 2026-12-26. Read these notes when the Evaluator's first plan is written. They are reference material, not decisions. They move to the evaluator's own repository when it gets one.
+
+**Reference: the basket backtest in gs-quant.** [gs-quant](https://github.com/goldmansachs/gs-quant) is Goldman Sachs' open-source Python library (Apache-2.0). Its function [`backtest_basket`](https://github.com/goldmansachs/gs-quant/blob/3c41af62822a5aea08e9ccb6c6fa04306d3ee165/gs_quant/timeseries/backtesting.py) is a short example of a basket backtest with weights, trading costs, and daily, weekly or monthly rebalancing. It runs without a Goldman Sachs account.
+
+Limits found in that function:
+
+- It charges no cost for the first purchase. Costs start at the first rebalance.
+- It keeps only the dates that every price series has. When one series ends early, for example after a delisting, the whole result ends there. The evaluator must handle delisted companies, so it cannot copy this behaviour.
+
+Reasons not to make gs-quant a dependency:
+
+- A clean install added almost 50 packages and used about 300 MB.
+- Its data and pricing services need credentials that Goldman Sachs gives to institutional clients. Some calculations need them too, for example `sharpe_ratio`.
+
+Questions for the Evaluator's first plan:
+
+- Does the evaluator need a portfolio simulation, or only a comparison of each claim with its later outcome?
+- If it needs a simulation, does it use its own small calculation or a library? A library must meet the [dependency rule](DIRECTION.md#licensing-and-the-openpaid-line-2026-12-09-project-owner).
+- How does it treat the first purchase cost, a delisted company, and dates on which only some instruments have a price?
+- Are the larger backtest engines in gs-quant (`gs_quant/backtests`) useful as a reference? The review of 2026-12-26 did not test them.
 
 ## Investment Analysis Portfolio
 
