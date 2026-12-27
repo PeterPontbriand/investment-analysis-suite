@@ -1,0 +1,85 @@
+name: Acceptance
+
+# The clean-machine acceptance check of a release (decisions RA1 and RA2 of the release acceptance plan).
+#
+# On a clean Windows, Ubuntu and macOS runner, each job downloads the suite installer from the public download page
+# (the file a user gets), installs it, installs the Engine and the Desktop app through it, starts the Desktop app and
+# keeps screenshots and logs. Ubuntu clicks the real windows with tauri-driver, Windows through the debugging port of
+# WebView2, and macOS through the accessibility interface.
+#
+# Start it by hand: Actions > Acceptance > Run workflow. A change to this workflow or its script also runs it, so that
+# a branch proves itself before it merges. The result of each job is the table in its run summary. The artifact
+# "acceptance-<system>" holds the screenshots (screenshots/), the logs (logs/), results.json and summary.md.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/acceptance.yaml'
+      - 'scripts/acceptance/**'
+  push:
+    paths:
+      - '.github/workflows/acceptance.yaml'
+      - 'scripts/acceptance/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acceptance-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  TAURI_DRIVER_VERSION: '2.2.0'
+
+jobs:
+  acceptance:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, runner: windows-latest, slug: windows }
+          - { name: Ubuntu, runner: ubuntu-latest, slug: ubuntu }
+          - { name: macOS, runner: macos-latest, slug: macos }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+
+      - name: Install the Linux libraries (virtual display, WebKit driver, screenshots)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          # The WebKit driver package is named webkitgtk-webdriver from Ubuntu 26.04 and webkit2gtk-driver before.
+          sudo apt-get install --yes xvfb libwebkit2gtk-4.1-0 imagemagick xdg-utils
+          sudo apt-get install --yes webkitgtk-webdriver || sudo apt-get install --yes webkit2gtk-driver
+          which WebKitWebDriver || ls /usr/lib/*/webkit2gtk-4.1/WebKitWebDriver
+
+      - name: Cache tauri-driver
+        if: runner.os == 'Linux'
+        id: driver-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-${{ env.TAURI_DRIVER_VERSION }}-${{ runner.os }}
+      - name: Build tauri-driver
+        if: runner.os == 'Linux' && steps.driver-cache.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --version ${{ env.TAURI_DRIVER_VERSION }} --locked
+
+      - name: Run the acceptance check
+        if: runner.os != 'Linux'
+        run: node scripts/acceptance/run.mjs acceptance-out
+      - name: Run the acceptance check (virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" node scripts/acceptance/run.mjs acceptance-out
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: acceptance-${{ matrix.slug }}
+          path: acceptance-out
+          if-no-files-found: warn
