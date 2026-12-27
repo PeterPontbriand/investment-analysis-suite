@@ -106,9 +106,13 @@ jobs:
 
       - name: Run the acceptance check
         if: runner.os != 'Linux'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/acceptance/run.mjs acceptance-out
       - name: Run the acceptance check (virtual display)
         if: runner.os == 'Linux'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" node scripts/acceptance/run.mjs acceptance-out
 
       - uses: actions/upload-artifact@v7

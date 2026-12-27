@@ -572,7 +572,12 @@ async function main() {
   }
 
   await check('Previous Desktop release is installed by its public address', async () => {
-    const releases = await (await fetch('https://api.github.com/repos/PeterPontbriand/investment-analysis-desktop/releases?per_page=30', { headers: { accept: 'application/vnd.github+json' } })).json();
+    const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+    const answer = await fetch('https://api.github.com/repos/PeterPontbriand/investment-analysis-desktop/releases?per_page=30', {
+      headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    });
+    const releases = await answer.json();
+    if (!Array.isArray(releases)) throw new Error(`GitHub did not list the Desktop releases (${answer.status}): ${JSON.stringify(releases).slice(0, 200)}`);
     const tags = releases.filter((r) => !r.draft).map((r) => r.tag_name);
     const current = process.env.ACCEPT_DESKTOP_TAG || (await catalogueDesktopTag());
     const at = tags.indexOf(current);
