@@ -26,6 +26,8 @@ runs:
     - name: Add the macOS target
       if: runner.os == 'macOS'
       shell: bash
+      # The installer folder pins the Rust toolchain, so the target is added to that toolchain from there.
+      working-directory: installer
       run: rustup target add ${{ inputs.target }}
     - name: Install the Linux build libraries
       if: runner.os == 'Linux'
