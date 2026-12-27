@@ -1,0 +1,79 @@
+name: Build a suite installer release file
+description: Builds one release build of the suite installer, gives its files their release names and uploads them as a workflow artifact.
+
+inputs:
+  target:
+    description: The Rust target triple to build for.
+    required: true
+  platform:
+    description: The platform name used in the file names, for example windows-x86_64.
+    required: true
+  bundles:
+    description: The Tauri bundle types to build.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: installer/package.json
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: installer/.node-version
+        cache: pnpm
+        cache-dependency-path: installer/pnpm-lock.yaml
+    - name: Add the macOS target
+      if: runner.os == 'macOS'
+      shell: bash
+      run: rustup target add ${{ inputs.target }}
+    - name: Install the Linux build libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes build-essential curl file libayatana-appindicator3-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf xdg-utils
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+      working-directory: installer
+    - name: Fetch the pinned uv for this target
+      shell: bash
+      working-directory: installer
+      run: pnpm uv:fetch --target ${{ inputs.target }}
+    - name: Build the release build
+      shell: bash
+      working-directory: installer
+      run: pnpm tauri build --target ${{ inputs.target }} --bundles ${{ inputs.bundles }} -- --locked
+    - name: Give the files their release names
+      shell: bash
+      working-directory: installer
+      run: |
+        bundle="src-tauri/target/${{ inputs.target }}/release/bundle"
+        out="$GITHUB_WORKSPACE/release-files"
+        mkdir -p "$out"
+        one() {
+          local found=("$@")
+          if [ "${#found[@]}" -ne 1 ] || [ ! -e "${found[0]}" ]; then
+            echo "::error::Expected one file, found: ${found[*]}"
+            exit 1
+          fi
+          printf '%s' "${found[0]}"
+        }
+        case "${{ inputs.platform }}" in
+          windows-*)
+            cp "$(one "$bundle"/nsis/*-setup.exe)" "$out/$FILE_PREFIX-${{ inputs.platform }}-setup.exe"
+            ;;
+          macos-*)
+            cp "$(one "$bundle"/dmg/*.dmg)" "$out/$FILE_PREFIX-${{ inputs.platform }}.dmg"
+            tar -czf "$out/$FILE_PREFIX-${{ inputs.platform }}.app.tar.gz" -C "$bundle/macos" "$APP_NAME.app"
+            ;;
+          linux-*)
+            cp "$(one "$bundle"/appimage/*.AppImage)" "$out/$FILE_PREFIX-${{ inputs.platform }}.AppImage"
+            ;;
+        esac
+        ls -l "$out"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: release-${{ inputs.platform }}
+        path: release-files/*
+        if-no-files-found: error
