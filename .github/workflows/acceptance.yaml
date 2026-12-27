@@ -4,11 +4,16 @@ name: Acceptance
 #
 # On a clean Windows, Ubuntu and macOS runner, each job downloads the suite installer from the public download page
 # (the file a user gets), installs it, installs the Engine and the Desktop app through it, starts the Desktop app and
-# keeps screenshots and logs. Ubuntu clicks the real windows with tauri-driver, Windows through the debugging port of
-# WebView2, and macOS through the accessibility interface.
+# keeps screenshots and logs. Ubuntu clicks the real windows with tauri-driver. Windows and macOS have no driver for a
+# release build, so they click through the accessibility interface, as a screen reader does.
 #
-# Start it by hand: Actions > Acceptance > Run workflow. A change to this workflow or its script also runs it, so that
-# a branch proves itself before it merges. The result of each job is the table in its run summary. The artifact
+# Start it by hand: Actions > Acceptance > Run workflow. With no input it tests what a user gets: the published installer,
+# Engine and Desktop app. With a Package run number (RA5) it tests a candidate: that run's check build with a test list
+# that names the Desktop release and the Engine release to install. After the install checks, every run also does the
+# update check (RA4): it installs the Desktop release before the one under test, then updates through the installer.
+#
+# A change to this workflow or its scripts also runs it with no input, so that a branch proves itself before it
+# merges. The result of each job is the table in its run summary. The artifact
 # "acceptance-<system>" holds the screenshots (screenshots/), the logs (logs/), results.json and summary.md.
 
 on:
@@ -21,9 +26,27 @@ on:
       - '.github/workflows/acceptance.yaml'
       - 'scripts/acceptance/**'
   workflow_dispatch:
+    inputs:
+      package_run:
+        description: 'Candidate: the number of a Package run whose check build is the installer under test. Leave empty to test the published installer.'
+        type: string
+        default: ''
+      desktop_tag:
+        description: 'Candidate: the tag of the Desktop release to install, such as v1.0.0-rc.3 or test-build-5. Empty for the published one.'
+        type: string
+        default: ''
+      desktop_version:
+        description: 'Candidate: the Desktop version, when the tag is not a version. Empty to take it from the tag.'
+        type: string
+        default: ''
+      engine_version:
+        description: 'Candidate: the Engine release to install, such as 1.0.0rc3. Empty for the published one.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: acceptance-${{ github.ref }}
@@ -70,11 +93,26 @@ jobs:
         if: runner.os == 'Linux' && steps.driver-cache.outputs.cache-hit != 'true'
         run: cargo install tauri-driver --version ${{ env.TAURI_DRIVER_VERSION }} --locked
 
+      - name: Prepare the candidate (check build and test list)
+        if: inputs.package_run != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN: ${{ inputs.package_run }}
+          DESKTOP_TAG: ${{ inputs.desktop_tag }}
+          DESKTOP_VERSION: ${{ inputs.desktop_version }}
+          ENGINE_VERSION: ${{ inputs.engine_version }}
+        run: node scripts/acceptance/candidate.mjs
+
       - name: Run the acceptance check
         if: runner.os != 'Linux'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/acceptance/run.mjs acceptance-out
       - name: Run the acceptance check (virtual display)
         if: runner.os == 'Linux'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" node scripts/acceptance/run.mjs acceptance-out
 
       - uses: actions/upload-artifact@v7

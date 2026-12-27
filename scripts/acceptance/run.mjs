@@ -251,7 +251,7 @@ class Ax extends Page {
   }
   async start(application) {
     if (PLATFORM === 'windows') this.child = spawn(application, [], { stdio: 'ignore' });
-    else await run('open', ['-a', application]);
+    else await run('open', [...(process.env.IAS_CATALOGUE_URL ? ['--env', `IAS_CATALOGUE_URL=${process.env.IAS_CATALOGUE_URL}`] : []), '-a', application]);
     this.application = application;
   }
   async evalJs() {
@@ -297,9 +297,9 @@ class Ax extends Page {
       this.server.stdin.write(`${line}\n`);
     });
   }
-  async windows(action, name = '', attempt = 0) {
-    if (PLATFORM === 'windows') return this.helper(name ? `${action}\t${name}` : action);
-    const { stdout } = await run('osascript', ['-l', 'JavaScript', AX, action, this.bundle, name, String(attempt)], { maxBuffer: 16 * 1024 * 1024, timeout: 180000 });
+  async windows(action, name = '', attempt = 0, after = '') {
+    if (PLATFORM === 'windows') return this.helper(after ? `${action}\t${name}\t${after}` : name ? `${action}\t${name}` : action);
+    const { stdout } = await run('osascript', ['-l', 'JavaScript', AX, action, this.bundle, name, String(attempt), after], { maxBuffer: 16 * 1024 * 1024, timeout: 180000 });
     return stdout;
   }
   async text() {
@@ -318,7 +318,7 @@ class Ax extends Page {
     const end = Date.now() + seconds * 1000;
     let attempt = 0;
     while (Date.now() < end) {
-      const result = (await this.windows('click', name).catch((error) => {
+      const result = (await this.windows('click', name, 0, panel.title).catch((error) => {
         log(`accessibility click failed: ${String(error.message).slice(0, 300)}`);
         return 'none';
       })).trim();
@@ -368,6 +368,15 @@ async function download(url, file) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+// The release tag of the Desktop app that the published list names.
+async function catalogueDesktopTag() {
+  const list = await (await fetch(`${PAGE}catalogue.json`)).json();
+  const desktop = list.programs.find((p) => p.id === 'desktop');
+  const match = /\/download\/([^/]+)\//.exec(desktop?.files?.[0]?.url ?? '');
+  if (!match) throw new Error('The published list names no Desktop release.');
+  return match[1];
+}
+
 function runtimeFolder() {
   if (PLATFORM === 'windows') return path.join(process.env.LOCALAPPDATA, 'investment-analysis-engine-runtime');
   if (PLATFORM === 'macos') return path.join(os.homedir(), 'Library', 'Application Support', 'investment-analysis-engine-runtime');
@@ -393,7 +402,12 @@ async function main() {
   let installerProgram = null;
   const apps = {};
 
-  await check('Download page offers the installer, and the file is the published one', async () => {
+  await check(process.env.ACCEPT_INSTALLER_FILE ? 'Candidate installer build is present' : 'Download page offers the installer, and the file is the published one', async () => {
+    if (process.env.ACCEPT_INSTALLER_FILE) {
+      installerFile = process.env.ACCEPT_INSTALLER_FILE;
+      if (!existsSync(installerFile)) throw new Error(`${installerFile} does not exist.`);
+      return `${path.basename(installerFile)}, catalogue ${process.env.IAS_CATALOGUE_URL}`;
+    }
     const page = await (await fetch(PAGE)).text();
     const suffix = { windows: 'windows-x86_64-setup.exe', linux: 'linux-x86_64.AppImage', macos: `macos-${ARCH}.dmg` }[PLATFORM];
     const link = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).find((href) => href.endsWith(suffix));
@@ -529,6 +543,106 @@ async function main() {
     const status = JSON.parse(await ian('service', 'status', '--json'));
     if (!status.running) throw new Error(`The service does not run: ${JSON.stringify(status)}`);
     return 'service running';
+  }, { stop: false });
+
+  // ------------------------------------------------------------------------------------------ the update (item 7)
+  // The Desktop app is removed through the installer, the release before it is installed by its public address, the
+  // installer is opened again and updates the app. The Engine's data must survive.
+  let previousVersion = null;
+  const stillOk = results.every((r) => r.ok);
+  if (!stillOk) {
+    log('The install checks failed, so the update check is skipped.');
+    return;
+  }
+
+  const updatePage = PLATFORM === 'linux' ? new Driver(5224) : new Ax(SUITE);
+  try {
+    await check('Desktop app is removed through the suite installer', async () => {
+      await endSuiteProcesses();
+      await updatePage.start(installerProgram);
+      await updatePage.waitText(/Investment Analysis Desktop/, 120, 'update-list');
+      await updatePage.press(DESKTOP, 'Remove', 60);
+      await updatePage.press(DESKTOP, 'Remove', 60);
+      await updatePage.waitText(/The Desktop app is removed/, 300, 'desktop-remove');
+      await updatePage.shot('desktop-removed');
+      return 'removed';
+    });
+  } finally {
+    await updatePage.stop();
+  }
+
+  await check('Previous Desktop release is installed by its public address', async () => {
+    const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+    const answer = await fetch('https://api.github.com/repos/PeterPontbriand/investment-analysis-desktop/releases?per_page=30', {
+      headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    });
+    const releases = await answer.json();
+    if (!Array.isArray(releases)) throw new Error(`GitHub did not list the Desktop releases (${answer.status}): ${JSON.stringify(releases).slice(0, 200)}`);
+    const tags = releases.filter((r) => !r.draft).map((r) => r.tag_name);
+    const current = process.env.ACCEPT_DESKTOP_TAG || (await catalogueDesktopTag());
+    const at = tags.indexOf(current);
+    const previous = tags[at >= 0 ? at + 1 : 0];
+    if (!previous) throw new Error(`There is no release before ${current} in ${tags.join(', ')}.`);
+    previousVersion = previous.replace(/^v/, '');
+    const release = releases.find((r) => r.tag_name === previous);
+    const suffix = { windows: 'windows-x86_64-setup.exe', linux: 'linux-x86_64.AppImage', macos: 'macos-aarch64.app.tar.gz' }[PLATFORM];
+    const asset = release.assets.find((a) => a.name.endsWith(suffix));
+    if (!asset) throw new Error(`The release ${previous} has no file that ends with ${suffix}.`);
+    const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'desktop-previous-'));
+    const file = path.join(folder, asset.name);
+    await download(asset.browser_download_url, file);
+    if (PLATFORM === 'windows') {
+      await run(file, ['/S'], { timeout: 300000 });
+    } else if (PLATFORM === 'macos') {
+      const target = path.join(os.homedir(), 'Applications');
+      await fs.mkdir(target, { recursive: true });
+      await run('tar', ['-xzf', file, '-C', target]);
+    } else {
+      const suite = path.join(os.homedir(), '.local', 'share', 'investment-analysis-suite');
+      const apps = path.join(suite, 'apps');
+      await fs.mkdir(apps, { recursive: true });
+      const target = path.join(apps, 'investment-analysis-desktop.AppImage');
+      await fs.copyFile(file, target);
+      await fs.chmod(target, 0o755);
+      const record = path.join(suite, 'apps.json');
+      const held = existsSync(record) ? JSON.parse(await fs.readFile(record, 'utf8')) : {};
+      held.desktop = { version: previousVersion, file: target };
+      await fs.writeFile(record, JSON.stringify(held));
+    }
+    return `${previous} from ${asset.browser_download_url}`;
+  });
+
+  await check('Engine keeps a name and a watchlist that the update must not lose', async () => {
+    await ian('user', 'set', '--name', 'Acceptance Check', '--email', 'acceptance-check@example.com');
+    await ian('watchlist', 'create', 'Acceptance update check');
+    const lists = await ian('watchlist', 'list');
+    if (!lists.includes('Acceptance update check')) throw new Error(`The watchlist is not listed: ${lists.slice(0, 300)}`);
+    return 'name and watchlist saved';
+  });
+
+  const again = PLATFORM === 'linux' ? new Driver(5225) : new Ax(SUITE);
+  try {
+    await check('Suite installer updates the Desktop app', async () => {
+      await endSuiteProcesses();
+      await again.start(installerProgram);
+      await again.waitText(/Investment Analysis Desktop/, 120, 'update-again');
+      await again.press(DESKTOP, 'Update', 120);
+      const text = await again.waitText(/The Desktop app is installed \(version [^)]+\)/, 600, 'desktop-update');
+      await again.shot('desktop-updated');
+      const version = text.match(/The Desktop app is installed \(version ([^)]+)\)/)[1];
+      if (version === previousVersion) throw new Error(`The version is still ${previousVersion}.`);
+      return `updated from ${previousVersion} to ${version}`;
+    });
+  } finally {
+    await again.stop();
+  }
+
+  await check('Name and watchlist survive the update', async () => {
+    const user = await ian('user', 'show', '--json');
+    if (!user.includes('acceptance-check@example.com')) throw new Error(`The name and email are gone: ${user.slice(0, 300)}`);
+    const lists = await ian('watchlist', 'list');
+    if (!lists.includes('Acceptance update check')) throw new Error(`The watchlist is gone: ${lists.slice(0, 300)}`);
+    return 'both kept';
   }, { stop: false });
 }
 
