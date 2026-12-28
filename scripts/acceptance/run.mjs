@@ -383,6 +383,14 @@ function runtimeFolder() {
   return path.join(os.homedir(), '.local', 'share', 'investment-analysis-engine-runtime');
 }
 
+async function appRunning() {
+  try {
+    return (await run('pgrep', ['-f', 'Investment Analysis Desktop.app/Contents/MacOS'])).stdout.trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function ian(...args) {
   const runtime = runtimeFolder();
   const current = JSON.parse(await fs.readFile(path.join(runtime, 'current.json'), 'utf8'));
@@ -544,6 +552,50 @@ async function main() {
     if (!status.running) throw new Error(`The service does not run: ${JSON.stringify(status)}`);
     return 'service running';
   }, { stop: false });
+
+  // -------------------------------------------------------------------------------------- macOS-only checks (preview tier)
+  // macOS is a preview: a runner checks what a person on a Mac would otherwise check by hand. A failure here is a Fail
+  // in the table, and it does not stop the other checks.
+  if (PLATFORM === 'macos') {
+    await check('Desktop app quits when the system asks it to quit, as the Dock does', async () => {
+      const desktop = new Ax(DESKTOP_APP);
+      try {
+        await desktop.start(apps.desktop);
+        await desktop.waitText(/\S{3,}/, 180, 'desktop-before-quit');
+        await sleep(5000);
+        if (!(await appRunning())) throw new Error('The Desktop app does not run before the quit.');
+        // The Dock's Quit sends the same Apple event.
+        await osa(`tell application id "${DESKTOP_APP.bundle}" to quit`);
+        const end = Date.now() + 60000;
+        while (Date.now() < end && (await appRunning())) await sleep(1000);
+        await desktop.shot('after-quit');
+        if (await appRunning()) throw new Error('The Desktop app still runs 60 seconds after the quit event.');
+        return 'the app exited after the quit event';
+      } finally {
+        await desktop.stop();
+      }
+    }, { stop: false });
+
+    await check('Engine service is registered for login and restarts', async () => {
+      const agents = path.join(os.homedir(), 'Library', 'LaunchAgents');
+      const names = existsSync(agents) ? (await fs.readdir(agents)).filter((n) => /investment-analysis/i.test(n) && n.endsWith('.plist')) : [];
+      if (names.length === 0) throw new Error(`No Investment Analysis launch agent is in ${agents}.`);
+      const label = names[0].replace(/\.plist$/, '');
+      const uid = (await run('id', ['-u'])).stdout.trim();
+      await run('launchctl', ['print', `gui/${uid}/${label}`]);
+      await run('launchctl', ['kickstart', '-k', `gui/${uid}/${label}`]);
+      const end = Date.now() + 90000;
+      while (Date.now() < end) {
+        await sleep(3000);
+        try {
+          if (JSON.parse(await ian('service', 'status', '--json')).running) return `${label} registered, restarted and running`;
+        } catch {
+          // The service is still starting.
+        }
+      }
+      throw new Error(`The service does not run 90 seconds after the restart of ${label}.`);
+    }, { stop: false });
+  }
 
   // ------------------------------------------------------------------------------------------ the update (item 7)
   // The Desktop app is removed through the installer, the release before it is installed by its public address, the
