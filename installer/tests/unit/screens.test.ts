@@ -61,6 +61,16 @@ function disabled(wrapper: Wrapper, panel = 0) {
 }
 
 describe('the screens', () => {
+  it('show the suite icon beside the installer title', async () => {
+    const { wrapper } = await render(new FakeBridge());
+    const heading = wrapper.get('h1');
+    const icon = heading.get('img');
+    expect(icon.attributes('src')).toBeTruthy();
+    expect(icon.attributes('width')).toBe('40');
+    expect(icon.attributes('height')).toBe('40');
+    expect(heading.text()).toBe(en.app.title);
+  });
+
   it('offer the install, and no adapter, when no engine is installed', async () => {
     const { wrapper } = await render(new FakeBridge());
 
