@@ -416,8 +416,8 @@ async function main() {
     installerFile = path.join(folder, path.basename(link));
     const sha = await download(link, installerFile);
     const sums = await (await fetch(new URL('SHA256SUMS', link))).text();
-    const line = sums.split('\n').find((l) => l.includes(path.basename(link)));
-    if (!line || !line.startsWith(sha)) throw new Error(`The checksum of ${path.basename(link)} is not in SHA256SUMS (got ${sha}).`);
+    const lines = sums.split('\n').filter((l) => l.trim().endsWith(path.basename(link)));
+    if (!lines.some((l) => l.startsWith(sha))) throw new Error(`The checksum of ${path.basename(link)} is not in SHA256SUMS (got ${sha}).`);
     return `${path.basename(link)} ${sha.slice(0, 12)}`;
   });
 

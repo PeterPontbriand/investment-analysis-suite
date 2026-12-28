@@ -197,6 +197,11 @@ jobs:
           tag="${{ inputs.attach_mac_to_tag || github.ref_name }}"
           repo="${{ github.repository }}"
           gh release download "$tag" --repo "$repo" --pattern SHA256SUMS --dir sums
+          # Drop old lines for these file names, so each file has one line.
+          for f in mac-files/*; do
+            grep -v -F -- "  $(basename "$f")" sums/SHA256SUMS > sums/tmp || true
+            mv sums/tmp sums/SHA256SUMS
+          done
           (cd mac-files && sha256sum -- *) >> sums/SHA256SUMS
           sort -k2 -o sums/SHA256SUMS sums/SHA256SUMS
           cat sums/SHA256SUMS
