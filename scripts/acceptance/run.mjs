@@ -151,6 +151,31 @@ class Page {
     await this.openPanel(panel.id);
     await this.clickButton(`//*[@id='${panel.id}']/ancestor::details[1]//button[normalize-space(.)='${name}']`, seconds);
   }
+  // Presses the control (button, link, box to tick, tab) that is called `name`, as soon as it exists.
+  async clickControl(name, seconds = 30, options = {}) {
+    const end = Date.now() + seconds * 1000;
+    while (Date.now() < end) {
+      if (await this.tryClick(name, options).catch((error) => {
+        log(`click "${name}" failed: ${String(error.message).slice(0, 200)}`);
+        return false;
+      })) return;
+      await sleep(1500);
+    }
+    await this.shot(`${name}-not-found`).catch(() => {});
+    if (this.diagnose) await this.diagnose();
+    throw new Error(`The control "${name}" was not found within ${seconds} seconds. The window shows: ${(await this.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300)}`);
+  }
+  // Types `value` into the text box that is labelled `label`.
+  async fill(label, value, seconds = 30) {
+    const end = Date.now() + seconds * 1000;
+    while (Date.now() < end) {
+      if (await this.tryFill(label, value).catch(() => false)) return;
+      await sleep(1500);
+    }
+    await this.shot(`${label}-not-found`).catch(() => {});
+    if (this.diagnose) await this.diagnose();
+    throw new Error(`The text box "${label}" was not found within ${seconds} seconds.`);
+  }
   // Clicks the button as soon as it exists and is enabled.
   async clickButton(xpath, seconds) {
     const script = `(() => {
@@ -213,6 +238,42 @@ class Driver extends Page {
   }
   async evalJs(expression) {
     return this.call('POST', this.s('/execute/sync'), { script: `return ${expression}`, args: [] });
+  }
+  // Opens the panel (a details element) whose heading holds `title`.
+  async openPanelByTitle(title) {
+    return this.evalJs(`(() => {
+      const heading = [...document.querySelectorAll('summary')].find((el) => el.innerText.includes(${JSON.stringify(title)}));
+      if (!heading) return false;
+      const panel = heading.closest('details');
+      if (panel) panel.open = true;
+      return true;
+    })()`);
+  }
+  async tryClick(name, { last = false } = {}) {
+    return this.evalJs(`(() => {
+      const want = ${JSON.stringify(name)};
+      const label = (el) => (el.getAttribute('aria-label') || el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
+      const items = [...document.querySelectorAll('a, button, summary, label, [role=button], [role=link], [role=tab], [role=checkbox], [role=radio], [role=menuitem]')]
+        .filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length > 0);
+      let found = items.filter((el) => label(el) === want);
+      if (found.length === 0) found = items.filter((el) => label(el).includes(want));
+      if (found.length === 0) return false;
+      found[${last ? 'found.length - 1' : '0'}].click();
+      return true;
+    })()`);
+  }
+  async tryFill(label, value) {
+    return this.evalJs(`(() => {
+      const want = ${JSON.stringify(label)};
+      const named = (el) => [...(el.labels || [])].map((l) => l.innerText).concat([el.getAttribute('aria-label') || '']).join(' ');
+      const box = [...document.querySelectorAll('input, textarea')].find((el) => el.getClientRects().length > 0 && named(el).includes(want));
+      if (!box) return false;
+      const proto = box.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(box, ${JSON.stringify(value)});
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
   }
   async title() {
     return this.call('GET', this.s('/title'));
@@ -314,6 +375,31 @@ class Ax extends Page {
       console.log(`accessibility probe failed: ${String(error.message).slice(0, 600)}`);
     }
   }
+  async tryClick(name, { last = false } = {}) {
+    const answer = (await this.windows(last ? 'clicklast' : 'clickany', name)).trim();
+    if (answer.startsWith('clicked')) log(`pressed "${name}": ${answer}`);
+    return answer.startsWith('clicked');
+  }
+  async tryFill(label, value) {
+    if (PLATFORM !== 'windows') throw new Error('Typing is done on Windows and Linux only.');
+    return (await this.windows('fill', label, 0, value)).trim() === 'filled';
+  }
+  // Opens a closed panel whose heading holds `title`; a panel that is already open is left alone.
+  async openPanelByTitle(title, seconds = 20) {
+    const end = Date.now() + seconds * 1000;
+    let attempt = 0;
+    while (Date.now() < end) {
+      const answer = (await this.windows('expand', title, attempt).catch((e) => String(e.message))).trim();
+      attempt += 1;
+      if (answer.startsWith('clicked')) {
+        await sleep(1500);
+        return true;
+      }
+      if ((await this.text().catch(() => '')).includes(`▾ ${title}`)) return true;
+      await sleep(1500);
+    }
+    return false;
+  }
   async press(panel, name, seconds) {
     const end = Date.now() + seconds * 1000;
     let attempt = 0;
@@ -387,7 +473,7 @@ async function ian(...args) {
   const runtime = runtimeFolder();
   const current = JSON.parse(await fs.readFile(path.join(runtime, 'current.json'), 'utf8'));
   const program = path.join(runtime, 'installs', current.install, 'venv', PLATFORM === 'windows' ? 'Scripts/ian.exe' : 'bin/ian');
-  const { stdout } = await run(program, args, { timeout: 120000 });
+  const { stdout } = await run(program, args, { timeout: 600000 });
   return stdout;
 }
 
@@ -545,12 +631,14 @@ async function main() {
     return 'service running';
   }, { stop: false });
 
+  const installOk = results.every((r) => r.ok);
+  if (installOk && PLATFORM !== 'macos') await desktopChecks(apps, DESKTOP_APP, newPage);
+
   // ------------------------------------------------------------------------------------------ the update (item 7)
   // The Desktop app is removed through the installer, the release before it is installed by its public address, the
   // installer is opened again and updates the app. The Engine's data must survive.
   let previousVersion = null;
-  const stillOk = results.every((r) => r.ok);
-  if (!stillOk) {
+  if (!installOk) {
     log('The install checks failed, so the update check is skipped.');
     return;
   }
@@ -644,6 +732,142 @@ async function main() {
     if (!lists.includes('Acceptance update check')) throw new Error(`The watchlist is gone: ${lists.slice(0, 300)}`);
     return 'both kept';
   }, { stop: false });
+}
+
+// ------------------------------------------------------------------------------- the Desktop app's screens (items 3 to 6)
+// The Desktop app runs in one window for all of these checks, as a person's session does. The checks read the screens and
+// press what a person presses. The machine types only where a person types: the SEC identity and the ticker. Windows and
+// Linux only: the macOS runner does not repeat these items.
+
+const RAW_ERROR = /Traceback|TypeError|ReferenceError|undefined|\[object|"detail"|HTTP 5\d\d|Internal Server Error/;
+
+async function desktopChecks(apps, DESKTOP_APP, newPage) {
+  const ui = newPage(DESKTOP_APP, 5226);
+  const notProblem = async (label) => {
+    const text = await ui.text();
+    if (/There is a problem/.test(text)) {
+      await ui.shot(`${label}-problem`);
+      throw new Error(`The window shows a problem: ${text.replace(/\s+/g, ' ').slice(0, 300)}`);
+    }
+    return text;
+  };
+  const excerpt = (text) => text.replace(/\s+/g, ' ').trim().slice(0, 240);
+  // The Desktop app asks before it opens or leaves the sample workspace. The confirmation button has the page button's name.
+  const confirmed = async (name, title) => {
+    await ui.clickControl(name, 30);
+    await ui.waitText(title, 30, 'confirm');
+    await ui.clickControl(name, 30, { last: true });
+  };
+
+  try {
+    await endSuiteProcesses();
+    const identified = await check('Desktop app asks for the SEC identity and keeps it', async () => {
+      await ui.start(apps.desktop);
+      await ui.waitText(/Welcome/, 180, 'first-run');
+      await sleep(3000);
+      await ui.shot('first-run');
+      await ui.fill('Your name', 'Acceptance Check');
+      await ui.fill('Your email address', 'acceptance-check@example.com');
+      await ui.clickControl('Save', 30);
+      await ui.waitText(/Saved as: Acceptance Check, acceptance-check@example\.com/, 60, 'identity-saved');
+      await ui.shot('identity-saved');
+      const user = await ian('user', 'show', '--json');
+      if (!user.includes('acceptance-check@example.com')) throw new Error(`The Engine does not hold the identity: ${user.slice(0, 300)}`);
+      await ui.clickControl('Continue', 30);
+      await ui.waitText(/What you can do here/, 60, 'getting-started');
+      await ui.shot('getting-started');
+      return 'saved as Acceptance Check';
+    }, { stop: false });
+    if (!identified) return;
+
+    await check('Sample workspace opens, the Try it steps show, and it closes again', async () => {
+      await confirmed('Open sample workspace', /Open the sample workspace\?/);
+      await ui.waitText(/You are in the sample workspace|anything you add here is not permanent/, 120, 'sample-open');
+      await ui.clickControl('Try it', 30);
+      const steps = await ui.waitText(/Follow these steps in the sample workspace/, 60, 'try-it');
+      await ui.shot('try-it');
+      await ui.clickControl('Watchlists', 30);
+      await ui.waitText(/New watchlist/, 60, 'sample-watchlists');
+      await ui.shot('sample-watchlists');
+      await confirmed('Back to my workspace', /Go back to your own workspace\?/);
+      await ui.waitText(/What you can do here|Try it with a sample/, 120, 'sample-closed');
+      return excerpt(steps);
+    }, { stop: false });
+
+    await check('A watchlist with a US ticker and a linked Canadian ticker refreshes and shows its results', async () => {
+      await ian('watchlist', 'create', 'Acceptance');
+      await ian('watchlist', 'add-selection', 'momentum', 'Acceptance', 'AAPL', 'NTR.TO');
+      const summary = await ian('refresh', 'Acceptance', '--json');
+      await ui.clickControl('Watchlists', 30);
+      await ui.waitText(/Acceptance/, 60, 'watchlists');
+      await ui.clickControl('Acceptance', 30);
+      await ui.waitText(/AAPL/, 60, 'watchlist');
+      const text = await notProblem('watchlist');
+      if (!/NTR\.TO/.test(text)) throw new Error(`The watchlist does not show NTR.TO: ${excerpt(text)}`);
+      await ui.shot('watchlist-results');
+      await ui.clickControl('Overview', 30);
+      await ui.waitText(/Recent refreshes/, 60, 'overview');
+      const overview = await notProblem('overview');
+      await ui.shot('overview');
+      await ui.clickControl('Saved runs', 30);
+      await ui.waitText(/AAPL/, 60, 'saved-runs');
+      await notProblem('saved-runs');
+      await ui.shot('saved-runs');
+      await ui.clickControl('AAPL', 30);
+      await sleep(5000);
+      const run = await notProblem('run');
+      await ui.shot('run-view');
+      return `refresh answered ${summary.length} characters; overview: ${excerpt(overview)}; run: ${excerpt(run)}`;
+    }, { stop: false });
+
+    await check('An unknown ticker gets a plain answer and the Desktop app stays usable', async () => {
+      await ui.clickControl('Watchlists', 30);
+      await ui.clickControl('Acceptance', 30);
+      await ui.clickControl('Add entries', 30);
+      await ui.waitText(/Separate tickers with commas or spaces/, 60, 'add-entries');
+      await ui.fill('Tickers', 'ZZZZ9');
+      await ui.clickControl('Momentum', 30);
+      await ui.clickControl('Add', 30);
+      await sleep(4000);
+      const end = Date.now() + 180000;
+      let text = '';
+      while (Date.now() < end) {
+        text = await ui.text();
+        if (!/Adding \d/.test(text)) break;
+        await sleep(3000);
+      }
+      await ui.shot('unknown-ticker');
+      if (/There is a problem/.test(text)) throw new Error(`The window shows a problem: ${excerpt(text)}`);
+      if (RAW_ERROR.test(text)) throw new Error(`The answer shows raw error text: ${excerpt(text)}`);
+      if (!/Add entries/.test(text)) throw new Error(`The Add entries screen is gone: ${excerpt(text)}`);
+      return excerpt(text);
+    }, { stop: false });
+
+    await check('Engine stops and starts again from the Desktop app, and a diagnostic report is made', async () => {
+      await ui.clickControl('Settings', 30);
+      await ui.waitText(/Engine settings/, 60, 'settings');
+      await ui.clickControl('Engine settings', 30);
+      await ui.waitText(/Engine status and controls/, 60, 'engine-settings');
+      await ui.openPanelByTitle('Engine status and controls');
+      await ui.clickControl('Stop the Engine', 60);
+      await ui.waitText(/The Engine is stopped/, 90, 'engine-stopped');
+      await ui.shot('engine-stopped');
+      let status = JSON.parse(await ian('service', 'status', '--json'));
+      if (status.running) throw new Error('The Desktop app says the Engine is stopped, but the service runs.');
+      await ui.clickControl('Start the Engine', 60);
+      await ui.waitText(/Running since/, 120, 'engine-started');
+      await ui.shot('engine-started');
+      status = JSON.parse(await ian('service', 'status', '--json'));
+      if (!status.running) throw new Error('The Desktop app started the Engine, but the service does not run.');
+      await ui.openPanelByTitle('Engine status and controls');
+      await ui.clickControl('Make a diagnostic report', 60);
+      const report = await ui.waitText(/The report is saved in/, 180, 'diagnostic-report');
+      await ui.shot('diagnostic-report');
+      return excerpt(report.slice(report.indexOf('The report is saved in')));
+    }, { stop: false });
+  } finally {
+    await ui.stop();
+  }
 }
 
 try {
