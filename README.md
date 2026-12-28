@@ -15,7 +15,7 @@ Download the suite installer from the [download page](https://peterpontbriand.gi
 
 ## Code signing policy
 
-No installer is signed yet. The project plans to apply for free code signing from SignPath.io before release 1.0.0. The policy below states what will apply once the project has signed builds.
+No installer is signed yet. The project plans to apply for free code signing from SignPath.io. The policy below states what will apply once the project has signed builds.
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
