@@ -5,8 +5,10 @@ import { useMessages } from './i18n.ts';
 import ListProblem from './components/ListProblem.vue';
 import InstallerUpdateScreen from './components/InstallerUpdateScreen.vue';
 import ProgramsScreen from './components/ProgramsScreen.vue';
+import suiteIcon from './assets/suite-icon.png';
 
 const flow = inject(flowKey)!;
+
 const { t } = useMessages();
 
 onMounted(async () => {
@@ -17,7 +19,10 @@ onMounted(async () => {
 
 <template>
   <main>
-    <h1>{{ t('app.title') }}</h1>
+    <h1 class="app-heading">
+      <img class="app-icon" :src="suiteIcon" alt="" width="40" height="40" />
+      {{ t('app.title') }}
+    </h1>
     <p v-if="flow.state.screen === 'loading'" role="status">
       {{ t('loading') }}
     </p>

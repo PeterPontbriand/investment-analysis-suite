@@ -25,6 +25,18 @@ h1 {
   margin-block: 0 1rem;
 }
 
+h1.app-heading {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.app-icon {
+  block-size: 40px;
+  flex: none;
+  inline-size: 40px;
+}
+
 h2 {
   font-size: 1.1rem;
 }
