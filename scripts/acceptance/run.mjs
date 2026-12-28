@@ -787,10 +787,15 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
       const steps = await ui.waitText(/Follow these steps in the sample workspace/, 60, 'try-it');
       await ui.shot('try-it');
       await ui.clickControl('Watchlists', 30);
-      await ui.waitText(/New watchlist/, 60, 'sample-watchlists');
+      await ui.waitText(/Sample: well-known/, 60, 'sample-watchlists');
       await ui.shot('sample-watchlists');
       await confirmed('Back to my workspace', /Go back to your own workspace\?/);
-      await ui.waitText(/What you can do here|Try it with a sample/, 120, 'sample-closed');
+      const end = Date.now() + 120000;
+      while (/anything you add here is not permanent/.test(await ui.text())) {
+        if (Date.now() > end) throw new Error('The sample workspace banner is still shown after going back.');
+        await sleep(2000);
+      }
+      await ui.shot('sample-closed');
       return excerpt(steps);
     }, { stop: false });
 
@@ -845,9 +850,7 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
 
     await check('Engine stops and starts again from the Desktop app, and a diagnostic report is made', async () => {
       await ui.clickControl('Settings', 30);
-      await ui.waitText(/Engine settings/, 60, 'settings');
-      await ui.clickControl('Engine settings', 30);
-      await ui.waitText(/Engine status and controls/, 60, 'engine-settings');
+      await ui.waitText(/Engine status and controls/, 60, 'settings');
       await ui.openPanelByTitle('Engine status and controls');
       await ui.clickControl('Stop the Engine', 60);
       await ui.waitText(/The Engine is stopped/, 90, 'engine-stopped');
