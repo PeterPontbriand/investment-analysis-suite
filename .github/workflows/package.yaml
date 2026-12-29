@@ -2,7 +2,7 @@ name: Package
 
 # Builds the suite installer's setup programs for a check on a PC, and keeps them as workflow artifacts. It runs on
 # every push to a branch other than main that changes the installer, and when started by hand (Actions > Package >
-# Run workflow). A push builds Windows and Linux. A manual run with "full" also builds the two macOS builds. These are check builds: they are unsigned, they trust only
+# Run workflow). A push builds Windows and Linux. A manual run with "full" also builds the macOS build (Apple silicon). These are check builds: they are unsigned, they trust only
 # the test catalogue key, and they read the test catalogue of the commit they were built from. Releases come with
 # the release workflow.
 
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: Also build the two macOS builds
+        description: Also build the macOS build
         type: boolean
         default: false
 
@@ -43,7 +43,6 @@ jobs:
           builds = [
               {"name": "Windows", "runner": "windows-latest", "target": "x86_64-pc-windows-msvc", "bundles": "nsis", "bundle_folder": "nsis", "pattern": "*.exe"},
               {"name": "macOS (Apple silicon)", "runner": "macos-latest", "target": "aarch64-apple-darwin", "bundles": "dmg", "bundle_folder": "dmg", "pattern": "*.dmg"},
-              {"name": "macOS (Intel)", "runner": "macos-latest", "target": "x86_64-apple-darwin", "bundles": "dmg", "bundle_folder": "dmg", "pattern": "*.dmg"},
               {"name": "Linux", "runner": "ubuntu-latest", "target": "x86_64-unknown-linux-gnu", "bundles": "appimage", "bundle_folder": "appimage", "pattern": "*.AppImage"},
           ]
           if os.environ["WITH_MACOS"] != "true":

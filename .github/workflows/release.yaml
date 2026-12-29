@@ -5,16 +5,16 @@ name: Release
 # - A pushed tag `v<version>` on main publishes a GitHub release, not marked as a pre-release. The tag must match the
 #   version in tauri.conf.json, Cargo.toml and package.json, and docs/releases/<version>.md must exist. The release is
 #   made as a draft, gets the Windows and Linux files, and is published only then.
-# - The two macOS builds are their own jobs (build-mac). The release does not wait for them, because GitHub sometimes
-#   gives no macOS runner for a long time. The add-mac job adds the macOS files to the published release when both
-#   builds pass. When they fail or are cancelled, re-run the failed jobs of the run: only the macOS jobs and add-mac
+# - The macOS build (Apple silicon only; there is no Intel Mac build) is its own job (build-mac). The release does not wait for them, because GitHub sometimes
+#   gives no macOS runner for a long time. The add-mac job adds the macOS files to the published release when the
+#   build passes. When they fail or are cancelled, re-run the failed jobs of the run: only the macOS jobs and add-mac
 #   run again, and the release is not published twice.
 # - Run by hand with `attach_mac_to_tag` set to a published tag, it builds only the macOS files from that tag and adds
 #   them to its release. Use it when the macOS builds of the tag's own run cannot be re-run, for example after a fix to
 #   this workflow, because a re-run uses the workflow file of the tag's commit.
 # - Run by hand (Actions > Release > Run workflow), it builds the same files as workflow artifacts and publishes
 #   nothing: a rehearsal before a tag. A push or pull request that changes this workflow runs the same rehearsal
-#   without the two macOS builds.
+#   without the macOS build.
 #
 # These are release builds: they trust only the key in installer/catalogue-release-key.txt and read only the catalogue
 # on the suite's GitHub Pages site. They are unsigned until Windows signing is added (SR10).
@@ -115,8 +115,8 @@ jobs:
           platform: ${{ matrix.platform }}
           bundles: ${{ matrix.bundles }}
 
-  # The macOS builds wait for a GitHub macOS runner, which is sometimes not given for a long time. They are separate
-  # jobs so that the release does not wait for them.
+  # The macOS build waits for a GitHub macOS runner, which is sometimes not given for a long time. It is a separate
+  # job so that the release does not wait for it.
   build-mac:
     name: Build (${{ matrix.name }})
     needs: prepare
@@ -128,7 +128,6 @@ jobs:
       matrix:
         include:
           - {name: 'macOS (Apple silicon)', target: aarch64-apple-darwin, platform: macos-aarch64}
-          - {name: 'macOS (Intel)', target: x86_64-apple-darwin, platform: macos-x86_64}
     steps:
       - uses: actions/checkout@v7
         with:

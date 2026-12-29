@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "sequence": 13,
-  "published": "2026-12-29T04:04:25Z",
+  "sequence": 14,
+  "published": "2026-12-29T13:55:34Z",
   "programs": [
     {
       "id": "engine",
@@ -107,14 +107,6 @@
           "sha256": "a4792f1482f8de73fbcd348b96f831db5999bb185d3db9395fb431c8e233b8ef",
           "platforms": [
             "macos-aarch64"
-          ]
-        },
-        {
-          "name": "Investment-Analysis-Suite-Installer-macos-x86_64.app.tar.gz",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-suite/releases/download/v0.1.4/Investment-Analysis-Suite-Installer-macos-x86_64.app.tar.gz",
-          "sha256": "b54ddbe68da49fcf4e794a0831825e4ba8c7453aa1cb606fdf2914eb1dc7d6f1",
-          "platforms": [
-            "macos-x86_64"
           ]
         },
         {
