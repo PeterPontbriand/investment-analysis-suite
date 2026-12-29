@@ -1,5 +1,7 @@
 # Investment Analysis Suite
 
+**To install the Engine and the Desktop app, get the suite installer from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/).**
+
 How the Investment Analysis applications divide the work, and the rules they are developed under. This repository holds the suite's documentation and, from the [suite installer plan](docs/plans/SUI_SUITE_INSTALLER_PLAN.md) on, the suite installer: the one program that a person downloads to install and update the Engine and the applications they choose.
 
 The applications:
@@ -11,7 +13,7 @@ The applications:
 
 Windows and Linux are supported. macOS on Apple silicon is a preview: an advisory automated check on a clean Mac tests it, and no person has tested each release on a Mac. The download page offers no build for Macs with an Intel processor.
 
-Download the suite installer from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/). Start with the [documentation index](docs/README.md). Releases follow [`RELEASING.md`](docs/RELEASING.md).
+Start with the [documentation index](docs/README.md). Releases follow [`RELEASING.md`](docs/RELEASING.md).
 
 ## Code signing policy
 
