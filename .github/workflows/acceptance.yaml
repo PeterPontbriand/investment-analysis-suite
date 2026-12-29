@@ -124,3 +124,34 @@ jobs:
           name: acceptance-${{ matrix.slug }}
           path: acceptance-out
           if-no-files-found: warn
+
+  no-webview2:
+    name: Windows without WebView2
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: installer/.node-version
+
+      - name: Prepare the candidate (check build and test list)
+        if: inputs.package_run != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN: ${{ inputs.package_run }}
+          DESKTOP_TAG: ${{ inputs.desktop_tag }}
+          DESKTOP_VERSION: ${{ inputs.desktop_version }}
+          ENGINE_VERSION: ${{ inputs.engine_version }}
+        run: node scripts/acceptance/candidate.mjs
+
+      - name: Run the check without the WebView2 Runtime (item 13)
+        run: node scripts/acceptance/no-webview2.mjs acceptance-out
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: acceptance-windows-no-webview2
+          path: acceptance-out
+          if-no-files-found: warn
