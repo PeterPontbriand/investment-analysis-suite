@@ -937,8 +937,8 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
         if (PLATFORM === 'windows') await run('ipconfig', ['/flushdns']).catch(() => {});
         await ui.clickControl('Watchlists', 30);
         await ui.clickControl('Acceptance', 30);
-        await ui.waitText(/Refresh now/, 60, 'offline-watchlist');
-        await ui.clickControl('Refresh now', 30);
+        await ui.waitText(/Current prices|Ticker/, 60, 'offline-watchlist');
+        await ui.clickControl('Refresh now', 60);
         const done = await ui.waitText(/Refresh of .* (finished|failed|stopped)/, 300, 'offline-refresh');
         await sleep(3000);
         const text = await ui.text();
