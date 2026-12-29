@@ -9,7 +9,7 @@ The applications:
 - [Investment Analysis Assistant](docs/PRODUCT_BOUNDARIES.md#investment-analysis-assistant-iaa): a planned local assistant that answers plain-English questions from the Engine's evidence. Its code repository is private. The earlier planning documents and reference code stay in the public [investment-analysis-assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) repository.
 - [Investment Analysis Portfolio](docs/PRODUCT_BOUNDARIES.md#investment-analysis-portfolio): a planned application for holdings, valuation, performance tracking and rebalancing toward investor targets. Its repository is private.
 
-Windows and Linux are supported. macOS is a preview: automated checks on a clean Mac test it, and no person has tested each release on a Mac. The Desktop app has no build for Macs with an Intel processor.
+Windows and Linux are supported. macOS on Apple silicon is a preview: an advisory automated check on a clean Mac tests it, and no person has tested each release on a Mac. The download page offers no build for Macs with an Intel processor.
 
 Download the suite installer from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/). Start with the [documentation index](docs/README.md). Releases follow [`RELEASING.md`](docs/RELEASING.md).
 
