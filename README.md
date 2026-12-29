@@ -13,17 +13,11 @@ Windows and Linux are supported. macOS on Apple silicon is a preview: an advisor
 
 Download the suite installer from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/). Start with the [documentation index](docs/README.md). Releases follow [`RELEASING.md`](docs/RELEASING.md).
 
-## Code signing policy
+## Code signing
 
-No installer is signed yet. The project plans to apply for free code signing from SignPath.io. The policy below states what will apply once the project has signed builds.
+The Windows setup program and the other installers are not signed. SignPath Foundation declined the project's application for free signing on 2026-12-29, because the project does not yet have enough public visibility. The project has no budget for a paid certificate. Windows therefore shows "Windows protected your PC" when you first open the setup program. The [download page](https://peterpontbriand.github.io/investment-analysis-suite/) shows the two steps that open it. Download the installer only from that page, and compare its checksum with `SHA256SUMS` on the release when you want to check it.
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- **Authors, reviewers and approvers:** the project owner, [PeterPontbriand](https://github.com/PeterPontbriand). The project owner changes the source code, reviews each proposed change and approves each signing request. Each release needs a separate manual approval.
-- **What is signed:** only the Windows setup program that the project's release workflow builds from this repository's source code. The signed files carry the product name "Investment Analysis Suite Installer" and one product version per build. macOS and Linux builds stay unsigned.
-- **Accounts:** everyone with access to the signing service or to this repository uses multi-factor authentication.
-- **Privacy:** the suite installer sends no information about you to other networked systems on its own. It downloads its list of available programs, and the programs themselves, from GitHub, and it talks to the Engine on the same computer.
-- **Removal:** the Windows setup program includes an uninstaller.
+The project will apply again when it shows the signals that SignPath Foundation asked for: community use, independent articles or discussions, and a sustained record of releases. No date is set. When a signing route exists, the project owner approves each signed release, and the same steps apply to the Desktop app. This section then becomes the code signing policy that the route requires.
 
 ## License
 

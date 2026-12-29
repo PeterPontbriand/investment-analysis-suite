@@ -72,7 +72,7 @@ The project owner approved these rules on 2026-12-12. They amend the [shared-ser
 
 - **Order.** First, the Engine ships release 1.0.0 with no more strategies than it has, except one that a simulated contributor run adds before the first release candidate. Second, the Desktop application catches up with the Engine before the Engine's API freezes, and both release 1.0.0 together. Third, serious work on the Assistant starts.
 - **Engine 1.0.0.** It is the first Engine release that is not a pre-release. Every rule that started at the Engine's `v0.2.0` now starts at `v1.0.0`. From then on, `/v1` takes only additive changes.
-- **Desktop 1.0.0.** The Desktop application releases as 1.0.0 together with Engine 1.0.0. Windows code signing must be complete before it ships. macOS builds stay unsigned.
+- **Desktop 1.0.0.** The Desktop application releases as 1.0.0 together with Engine 1.0.0. It ships unsigned on Windows, as decided on 2026-12-23. SignPath Foundation declined the free signing application on 2026-12-29, and no signing route is open while the budget is USD 0. macOS builds stay unsigned.
 - **The MCP adapter.** It is built before Engine 1.0.0. It lives in the Engine repository as a separate package with its own release file, built by the Engine's release tag. It imports nothing from the Engine's package and reaches the Engine only through the HTTP API, as an ordinary client with its own token, so the Engine itself still has no interaction with a model. It is open source under Apache-2.0, like the Engine, so any MCP host can use it. Suite applications, the Assistant included, do not use the adapter: they call the HTTP API directly ([WP21 of the Engine's price lookup fixes](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/IMPLEMENTATION_PLAN.md#appendix-p-price-lookup-fixes), approved 2026-12-22, and the [2026-12-23 record](#investment-analysis-assistant-repository-created-2026-12-23)).
 - **Strategies after 1.0.0.** New strategies come in `1.x` releases of the Engine, and the Assistant's real use sets their order.
 - **The Assistant.** Before its coding starts, the project owner chooses its license, as the licensing record requires.
@@ -88,7 +88,7 @@ The project owner approved these rules on 2026-12-13. They replace the "Who inst
 - **Updates.** The suite installer updates every program, the Desktop application included. Applications have no updater of their own. Nothing updates automatically before 1.0.0.
 - **The catalogue.** Each suite installer release holds a signed catalogue of the current version of each program. The suite installer checks every download against it.
 - **Home.** The suite installer lives in this repository, which therefore holds code from the suite installer's first unit on.
-- **Release.** The Engine's freeze does not wait for the suite installer. The Desktop application's 1.0.0 and the suite installer's 1.0.0 release together, after the Engine's 1.0.0. Windows code signing covers the suite installer and the Desktop application. macOS builds stay unsigned.
+- **Release.** The Engine's freeze does not wait for the suite installer. The Desktop application's 1.0.0 and the suite installer's 1.0.0 release together, after the Engine's 1.0.0. Both ship unsigned on Windows until a free signing route accepts the project. macOS builds stay unsigned.
 
 ## Investment Analysis Portfolio named (2026-12-15)
 
