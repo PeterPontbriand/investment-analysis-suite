@@ -847,7 +847,8 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
       // The Desktop app returns to the watchlist and says what it did with the ticker.
       if (!/Acceptance/.test(text) || !/ZZZZ9/.test(text)) throw new Error(`The screen does not name the watchlist and the ticker: ${excerpt(text)}`);
       await fs.writeFile(path.join(LOGS, 'unknown-ticker-text.txt'), text);
-      return text.replace(/\s+/g, ' ').slice(text.replace(/\s+/g, ' ').indexOf('Learn more'), 700);
+      const flat = text.replace(/\s+/g, ' ');
+      return flat.slice(Math.max(0, flat.indexOf('Learn more')), Math.max(0, flat.indexOf('Learn more')) + 500);
     }, { stop: false });
 
     await check('Engine stops and starts again from the Desktop app, and a diagnostic report is made', async () => {
