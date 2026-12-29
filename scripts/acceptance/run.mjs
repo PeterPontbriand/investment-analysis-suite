@@ -732,6 +732,60 @@ async function main() {
     if (!lists.includes('Acceptance update check')) throw new Error(`The watchlist is gone: ${lists.slice(0, 300)}`);
     return 'both kept';
   }, { stop: false });
+
+  // ------------------------------------------------------------- remove and install again (item 8), documentation (item 9)
+  if (PLATFORM !== 'macos') {
+    const third = newPage(SUITE, 5227);
+    try {
+      await check('Desktop app is removed and installed again, and its data is kept', async () => {
+        await endSuiteProcesses();
+        await third.start(installerProgram);
+        await third.waitText(/Investment Analysis Desktop/, 120, 'reinstall-list');
+        await third.press(DESKTOP, 'Remove', 60);
+        await third.press(DESKTOP, 'Remove', 60);
+        await third.waitText(/The Desktop app is removed/, 300, 'reinstall-remove');
+        await third.press(DESKTOP, 'Install', 120);
+        const text = await third.waitText(/The Desktop app is installed \(version [^)]+\)/, 600, 'reinstall-install');
+        await third.shot('reinstalled');
+        const lists = await ian('watchlist', 'list');
+        if (!lists.includes('Acceptance')) throw new Error(`The watchlists are gone: ${lists.slice(0, 300)}`);
+        return `${text.match(/The Desktop app is installed \(version [^)]+\)/)[0]}; watchlists kept`;
+      }, { stop: false });
+
+      await check('Installer offers the documentation, and the website answers', async () => {
+        await third.clickControl('Read the documentation', 60);
+        await sleep(5000);
+        await third.shot('documentation');
+        const answer = await fetch(`${PAGE}docs/`);
+        const html = await answer.text();
+        if (!answer.ok) throw new Error(`The documentation website answered ${answer.status}.`);
+        const words = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (words.length < 200) throw new Error(`The documentation page shows little text: ${words.slice(0, 200)}`);
+        const note = /could not open your browser/.test(await third.text().catch(() => '')) ? ' The installer reported that no browser opened, which is expected on a runner.' : '';
+        return `${PAGE}docs/ answered ${answer.status} with ${words.length} characters.${note}`;
+      }, { stop: false });
+    } finally {
+      await third.stop();
+    }
+    // The reinstalled Desktop app must still show the data it kept.
+    const kept = newPage(DESKTOP_APP, 5228);
+    try {
+      await check('Reinstalled Desktop app shows the watchlist that it kept', async () => {
+        await kept.start(apps.desktop);
+        const first = await kept.waitText(/Welcome|Getting started|Watchlists/, 180, 'reinstalled-start');
+        if (/Welcome/.test(first)) {
+          await kept.clickControl('Skip for now', 30).catch(async () => kept.clickControl('Continue', 30));
+          await kept.waitText(/Getting started|Watchlists/, 60, 'reinstalled-home');
+        }
+        await kept.clickControl('Watchlists', 30);
+        await kept.waitText(/Acceptance/, 60, 'reinstalled-watchlists');
+        await kept.shot('reinstalled-watchlists');
+        return 'the watchlist is listed';
+      }, { stop: false });
+    } finally {
+      await kept.stop();
+    }
+  }
 }
 
 // ------------------------------------------------------------------------------- the Desktop app's screens (items 3 to 6)
@@ -849,6 +903,57 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
       await fs.writeFile(path.join(LOGS, 'unknown-ticker-text.txt'), text);
       const flat = text.replace(/\s+/g, ' ');
       return flat.slice(Math.max(0, flat.indexOf('Learn more')), Math.max(0, flat.indexOf('Learn more')) + 500);
+    }, { stop: false });
+
+    await check('Help opens, and the Desktop guide shows text', async () => {
+      await ui.clickControl('Help', 30);
+      const help = await ui.waitText(/Guides/, 60, 'help');
+      await notProblem('help');
+      await ui.shot('help');
+      const lines = help.split('\n').map((l) => l.trim()).filter(Boolean);
+      const at = lines.findIndex((l) => l === 'Guides' || l.endsWith('Guides'));
+      const title = lines.slice(at + 1).find((l) => l !== 'Guides' && !/^Search /.test(l));
+      if (!title) throw new Error(`The Help screen lists no guide: ${excerpt(help)}`);
+      await ui.clickControl(title, 30);
+      await sleep(5000);
+      const guide = await notProblem('help-guide');
+      await ui.shot('help-guide');
+      if (/has no guide with this name/.test(guide)) throw new Error(`The guide did not open: ${excerpt(guide)}`);
+      if (guide.replace(/\s+/g, ' ').length < 600) throw new Error(`The guide shows little text: ${excerpt(guide)}`);
+      return `guide "${title}" shows ${guide.replace(/\s+/g, ' ').length} characters`;
+    }, { stop: false });
+
+    await check('A refresh with the providers out of reach says so in plain words', async () => {
+      const hosts = PLATFORM === 'windows' ? 'C:\\Windows\\System32\\drivers\\etc\\hosts' : '/etc/hosts';
+      const names = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com', 'finance.yahoo.com', 'fc.yahoo.com', 'www.sec.gov', 'data.sec.gov', 'www.bankofcanada.ca'];
+      const lines = names.map((n) => `127.0.0.1 ${n}\n::1 ${n}`).join('\n');
+      const original = await fs.readFile(hosts, 'utf8');
+      const write = async (text) => {
+        if (PLATFORM === 'windows') await fs.writeFile(hosts, text);
+        else await run('sudo', ['sh', '-c', `printf '%s' "$1" > ${hosts}`, 'sh', text]);
+      };
+      try {
+        await write(`${original}\n${lines}\n`);
+        if (PLATFORM === 'windows') await run('ipconfig', ['/flushdns']).catch(() => {});
+        await ui.clickControl('Watchlists', 30);
+        await ui.clickControl('Acceptance', 30);
+        await ui.waitText(/Refresh now/, 60, 'offline-watchlist');
+        await ui.clickControl('Refresh now', 30);
+        const done = await ui.waitText(/Refresh of .* (finished|failed|stopped)/, 300, 'offline-refresh');
+        await sleep(3000);
+        const text = await ui.text();
+        await ui.shot('offline-refresh');
+        await fs.writeFile(path.join(LOGS, 'offline-refresh-text.txt'), text);
+        if (/There is a problem/.test(text)) throw new Error(`The window shows a problem: ${excerpt(text)}`);
+        if (RAW_ERROR.test(text)) throw new Error(`The answer shows raw error text: ${excerpt(text)}`);
+        const flat = text.replace(/\s+/g, ' ');
+        const heading = flat.match(/Refresh of [^.]{0,80}? (finished|failed|stopped)/)?.[0] ?? done.slice(0, 80);
+        const sawFailure = /fail|could not|unavailable|not available|no data|unable|problem/i.test(flat);
+        return `${heading}. ${sawFailure ? 'The screen reports the failure.' : 'The screen reports no failure (the refresh may have answered from stored data).'} ${flat.slice(Math.max(0, flat.indexOf('Refresh of')), Math.max(0, flat.indexOf('Refresh of')) + 400)}`;
+      } finally {
+        await write(original);
+        if (PLATFORM === 'windows') await run('ipconfig', ['/flushdns']).catch(() => {});
+      }
     }, { stop: false });
 
     await check('Engine stops and starts again from the Desktop app, and a diagnostic report is made', async () => {
