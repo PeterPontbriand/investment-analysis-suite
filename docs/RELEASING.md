@@ -53,7 +53,7 @@ Each address is `https://github.com/PeterPontbriand/investment-analysis-suite/re
 4. The Release workflow checks that the tag, the three version files, the release text and the public key file agree. It builds release builds for Windows and Linux, makes a draft release, attaches every file and `SHA256SUMS`, and then publishes the release as the latest release. It is never marked as a pre-release, because the download page points to the latest release. The macOS build (Apple silicon only; the project has no Intel Mac build) is a separate job, because GitHub sometimes gives no macOS runner for a long time. The release does not wait for it. When it passes, the `add-mac` job adds the macOS files and extends `SHA256SUMS`. When it fails or is cancelled, choose **Re-run failed jobs** on the run: only the macOS job and `add-mac` run again. If the workflow file changed since the tag, a re-run still uses the tag's own copy. Then run the Release workflow by hand (Actions > Release > Run workflow) with `attach_mac_to_tag` set to the tag. It builds only the macOS files and adds them to that release.
 5. Change the catalogue (above) so that it lists the new version. Installed suite installers then offer the update.
 
-The Windows installer is unsigned until SignPath Foundation signs it (SR10). macOS builds carry only an ad-hoc signature (SR8).
+The Windows installer is unsigned. SignPath Foundation declined the application on 2026-12-29 and the budget is USD 0, so no route is open (SR10). macOS builds carry only an ad-hoc signature (SR8).
 
 ## If the private key is lost or leaks
 
