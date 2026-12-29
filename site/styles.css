@@ -136,9 +136,6 @@ a {
   outline-offset: 3px;
 }
 
-
-
-
 .note {
   margin: 1.1rem 0 0;
   font-size: 0.92rem;
@@ -159,6 +156,83 @@ a {
 
 .card p {
   margin: 0;
+}
+
+.button.secondary {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin: 2rem 0 0;
+}
+
+.actions .button {
+  flex: none;
+  min-height: 0;
+}
+
+.shot {
+  margin: 2rem 0 0;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.shot figcaption {
+  margin-top: 0.7rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.questions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card .method {
+  margin-top: 0.5rem;
+  font-size: 0.92rem;
+}
+
+.points,
+.steps {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.points li + li,
+.steps li + li {
+  margin-top: 0.7rem;
+}
+
+.steps {
+  margin-bottom: 1.6rem;
+}
+
+details {
+  margin-top: 1.6rem;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+details .cards {
+  margin: 1rem 0 1.8rem;
 }
 
 code {
@@ -206,7 +280,8 @@ footer {
     height: 72px;
   }
 
-  .downloads {
+  .downloads,
+  .questions {
     grid-template-columns: 1fr;
   }
 

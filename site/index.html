@@ -6,7 +6,7 @@
     <title>Investment Analysis Suite</title>
     <meta
       name="description"
-      content="Download the Investment Analysis Suite Installer for Windows and Linux, or as a preview for Macs with Apple silicon."
+      content="Check a company against well-known investing methods and see the figures behind every result. Free, open source, and it runs on your own computer."
     />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link rel="stylesheet" href="styles.css" />
@@ -24,15 +24,128 @@
         <div>
           <h1>Investment Analysis Suite</h1>
           <p class="lead">
-            One installer sets up the Investment Analysis Engine and the apps
-            that use it, and keeps them up to date. Download it for your
-            computer, open it, and choose what to install.
+            Check a company against well-known investing methods, and see the
+            figures behind every result.
           </p>
         </div>
       </header>
 
+      <p class="actions">
+        <a class="button" href="#download">Download for free</a>
+        <a href="docs/beginner-guide.html">New to investment analysis? Start here</a>
+      </p>
+
+      <figure class="shot">
+        <a href="result.png">
+          <img
+            src="result.png"
+            width="975"
+            height="748"
+            alt="A result in the Desktop app: Microsoft scores 6 of 9 on the Piotroski F-Score. Each of the nine tests is listed as pass or fail, with the figures it used."
+          />
+        </a>
+        <figcaption>
+          Microsoft on the Piotroski F-Score, from the sample that comes with
+          the Desktop app. Every test shows the figures it used.
+        </figcaption>
+      </figure>
+
+      <section aria-labelledby="questions">
+        <h2 id="questions">Questions it can help you answer</h2>
+        <ul class="cards questions">
+          <li class="card">
+            <h3>Is the business getting stronger?</h3>
+            <p>Nine pass-or-fail tests on three years of reported results.</p>
+            <p class="method"><a href="docs/strategies/piotroski.html">Piotroski F-Score</a></p>
+          </li>
+          <li class="card">
+            <h3>Does it show signs of financial distress?</h3>
+            <p>Ratios from the latest annual report, combined into one score.</p>
+            <p class="method"><a href="docs/strategies/altman.html">Altman Z-Score</a></p>
+          </li>
+          <li class="card">
+            <h3>Is the price high for what it earns and owns?</h3>
+            <p>A cautious ceiling price from earnings and book value.</p>
+            <p class="method"><a href="docs/strategies/graham-number.html">Graham Number</a></p>
+          </li>
+          <li class="card">
+            <h3>Are cash flow and earnings growing?</h3>
+            <p>Growth in both, over the same past years.</p>
+            <p class="method"><a href="docs/strategies/fcf-growth.html">Cash Flow and Earnings Growth</a></p>
+          </li>
+          <li class="card">
+            <h3>Which way is the share price trending?</h3>
+            <p>A short-term average price against a longer one.</p>
+            <p class="method"><a href="docs/strategies/momentum.html">Momentum</a></p>
+          </li>
+          <li class="card">
+            <h3>How much does it move with the market?</h3>
+            <p>Its monthly returns next to those of a market index.</p>
+            <p class="method"><a href="docs/strategies/beta.html">Market beta</a></p>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="why">
+        <h2 id="why">Why you might like it</h2>
+        <ul class="points">
+          <li>
+            <strong>It shows its work.</strong> Each result lists its figures,
+            where they came from, and what the method cannot tell you. When a
+            figure is missing, it says so.
+          </li>
+          <li>
+            <strong>It explains the terms.</strong> Point at an underlined
+            word to read what it means.
+          </li>
+          <li>
+            <strong>It uses official company reports.</strong> Company figures
+            come from filings with the US Securities and Exchange Commission
+            (SEC). Share prices come from Yahoo Finance.
+          </li>
+          <li>
+            <strong>It runs on your computer.</strong> Your watchlists and
+            results stay there. There is no account to create.
+          </li>
+          <li>
+            <strong>It is free and open source.</strong>
+          </li>
+        </ul>
+        <figure class="shot">
+          <img
+            src="definition.png"
+            width="975"
+            height="196"
+            alt="A popup in the Desktop app explains the term Piotroski F-Score in two sentences."
+          />
+          <figcaption>
+            Pointing at the name of a method shows a short explanation.
+          </figcaption>
+        </figure>
+        <p class="note">
+          The suite is a research and learning tool. It does not recommend
+          buying or selling anything.
+        </p>
+      </section>
+
       <section class="download" aria-labelledby="download">
-        <h2 id="download">Download</h2>
+        <h2 id="download">Try it</h2>
+        <ol class="steps">
+          <li>
+            Download the installer for your computer and open it. Your
+            computer may ask you to confirm. The steps are below the
+            download buttons.
+          </li>
+          <li>
+            Install the Engine, which does the calculations, and the Desktop
+            app, which shows you the results.
+          </li>
+          <li>
+            Open the Desktop app and choose
+            <strong>Open sample workspace</strong>. You can explore finished
+            results for well-known companies with nothing to set up.
+          </li>
+        </ol>
         <ul class="downloads">
           <li>
             <a class="button" href="https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/Investment-Analysis-Suite-Installer-windows-x86_64-setup.exe">
@@ -40,36 +153,35 @@
             </a>
           </li>
           <li>
-            <a class="button" href="https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/Investment-Analysis-Suite-Installer-macos-aarch64.dmg">
-              Download for Mac with Apple silicon (preview)
-            </a>
-          </li>
-          <li>
             <a class="button" href="https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/Investment-Analysis-Suite-Installer-linux-x86_64.AppImage">
               Download for Linux
             </a>
           </li>
+          <li>
+            <a class="button secondary" href="https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/Investment-Analysis-Suite-Installer-macos-aarch64.dmg">
+              Download for Mac (preview)
+            </a>
+          </li>
         </ul>
         <p class="note">
-          Windows 10 or later · macOS 13.5 or later on Apple silicon (preview)
-          · 64-bit Linux (Intel or AMD)
+          Windows 10 or later · 64-bit Linux (Intel or AMD) · macOS 13.5 or
+          later on Apple silicon (not Intel Macs). The Mac version is a
+          preview: it is tested automatically, but not by hand for each
+          release.
         </p>
         <p class="note">
-          Windows and Linux are supported. Mac support is a preview: an
-          advisory automated check tests it, and no person has tested each
-          release on a Mac. This page offers no build for Macs with an Intel
-          processor.
+          To analyze companies of your own choice, you enter a name and an
+          email address in the app. It sends them to the SEC, which asks every
+          program that reads its filings to say who is asking.
         </p>
-      </section>
 
-      <section aria-labelledby="first-start">
-        <h2 id="first-start">The first time you open it</h2>
-        <div class="cards">
+        <details>
+          <summary>Opening the installer for the first time</summary>
+          <div class="cards">
           <article class="card">
             <h3>Windows</h3>
             <p>
-              The installer is not signed yet, so Windows may show "Windows
-              protected your PC". Select <strong>More info</strong>, then
+              Windows may show "Windows protected your PC". Select <strong>More info</strong>, then
               <strong>Run anyway</strong>.
             </p>
           </article>
@@ -91,11 +203,8 @@
               <code>chmod +x</code> on it. Then open it.
             </p>
           </article>
-        </div>
-      </section>
-
-      <section aria-labelledby="code-signing">
-        <h2 id="code-signing">Why Windows warns you</h2>
+          </div>
+          <h3 id="code-signing">Why Windows warns you</h3>
         <p>
           Windows shows this message when it does not recognize an app's
           publisher. This installer does not carry a digital signature, so
@@ -111,28 +220,29 @@
             >release page</a
           >.
         </p>
+        </details>
       </section>
 
       <footer>
+        <p>
+          Made by
+          <a href="https://github.com/PeterPontbriand">Peter Pontbriand</a>.
+        </p>
         <ul class="links">
+          <li><a href="docs/">Documentation</a></li>
           <li>
             <a
               href="https://github.com/PeterPontbriand/investment-analysis-suite/releases"
-              >All releases, with release notes and checksums</a
+              >All releases</a
             >
-          </li>
-          <li>
-            <a href="docs/">Documentation</a>
           </li>
           <li>
             <a href="https://github.com/PeterPontbriand/investment-analysis-suite"
-              >Suite source code</a
+              >Source code</a
             >
           </li>
         </ul>
-        <p class="license">
-          Open source under the Apache License 2.0.
-        </p>
+        <p class="license">Open source under the Apache License 2.0.</p>
       </footer>
     </main>
   </body>
