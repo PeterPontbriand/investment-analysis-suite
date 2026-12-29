@@ -177,6 +177,22 @@ a {
   min-height: 0;
 }
 
+.callout {
+  margin-top: 2rem;
+  padding: 1.1rem 1.3rem;
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 0.4rem;
+  background: var(--surface);
+}
+
+.callout h2 {
+  margin-bottom: 0.4rem;
+}
+
+.callout p {
+  margin: 0;
+}
+
 .shot {
   margin: 2rem 0 0;
 }
