@@ -6,7 +6,7 @@
     <title>Investment Analysis Suite</title>
     <meta
       name="description"
-      content="Download the Investment Analysis Suite Installer for Windows and Linux, or as a preview for Macs with Apple silicon."
+      content="Check a company against well-known investing methods and see the figures behind every result. No AI in the figures. Free and open source."
     />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link rel="stylesheet" href="styles.css" />
@@ -24,15 +24,161 @@
         <div>
           <h1>Investment Analysis Suite</h1>
           <p class="lead">
-            One installer sets up the Investment Analysis Engine and the apps
-            that use it, and keeps them up to date. Download it for your
-            computer, open it, and choose what to install.
+            Check a company against well-known investing methods, and see the
+            figures behind every result. No AI guesswork.
           </p>
         </div>
       </header>
 
+      <p class="actions">
+        <a class="button" href="#download">Download for free</a>
+        <a href="docs/beginner-guide.html">New to investment analysis? Start here</a>
+      </p>
+
+      <section class="callout" aria-labelledby="no-ai">
+        <h2 id="no-ai">No AI in the figures</h2>
+        <p>
+          Every result comes from a fixed formula, not from an AI model. The
+          same data gives the same answer every time, and
+          <a href="docs/finance-math.html">the formulas are published</a>, so
+          you can check the math yourself.
+        </p>
+      </section>
+
+      <figure class="shot">
+        <a href="result.png">
+          <img
+            src="result.png"
+            width="975"
+            height="748"
+            alt="A result in the Desktop app: Microsoft scores 6 of 9 on the Piotroski F-Score. Each of the nine tests is listed as pass or fail, with the figures it used."
+          />
+        </a>
+        <figcaption>
+          Microsoft on the Piotroski F-Score, from the sample that comes with
+          the Desktop app. All the figures used for the score are shown, as
+          they are for every result.
+        </figcaption>
+      </figure>
+
+      <section aria-labelledby="questions">
+        <h2 id="questions">Want help answering questions like these?</h2>
+        <ul class="cards questions">
+          <li class="card">
+            <h3>Is the business getting stronger?</h3>
+            <p>Nine pass-or-fail tests on three years of reported results.</p>
+            <p class="method"><a href="docs/strategies/piotroski.html">Piotroski F-Score</a></p>
+          </li>
+          <li class="card">
+            <h3>Is the company showing signs of financial distress?</h3>
+            <p>Ratios from the latest annual report, combined into one score.</p>
+            <p class="method"><a href="docs/strategies/altman.html">Altman Z-Score</a></p>
+          </li>
+          <li class="card">
+            <h3>Is the share price high for what the company earns and owns?</h3>
+            <p>A cautious ceiling price from earnings and book value.</p>
+            <p class="method"><a href="docs/strategies/graham-number.html">Graham Number</a></p>
+          </li>
+          <li class="card">
+            <h3>Are cash flow and earnings growing?</h3>
+            <p>Growth in both, over the same past years.</p>
+            <p class="method"><a href="docs/strategies/fcf-growth.html">Cash Flow and Earnings Growth</a></p>
+          </li>
+          <li class="card">
+            <h3>Which way is the share price trending?</h3>
+            <p>A short-term average price against a longer one.</p>
+            <p class="method"><a href="docs/strategies/momentum.html">Momentum</a></p>
+          </li>
+          <li class="card">
+            <h3>How strongly does the share price move with the market?</h3>
+            <p>The share's monthly returns next to those of a market index.</p>
+            <p class="method"><a href="docs/strategies/beta.html">Market beta</a></p>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="why">
+        <h2 id="why">Make up your own mind</h2>
+        <ul class="points">
+          <li>
+            <strong>See results with the figures behind them.</strong> Every
+            result shows where its figures came from and what the method
+            cannot tell you. A missing figure is marked as missing.
+          </li>
+          <li>
+            <strong>Learn the terms as you go.</strong> Point at an underlined
+            word to read what it means.
+          </li>
+          <li>
+            <strong>Work from official company reports.</strong> Company
+            figures come from filings with the US Securities and Exchange
+            Commission (SEC). Share prices come from Yahoo Finance.
+          </li>
+          <li>
+            <strong>Keep your results on your own computer.</strong> Your
+            watchlists and results are saved there, and you do not need an
+            account.
+          </li>
+          <li>
+            <strong>Pay nothing.</strong> The Engine and the Desktop app are free
+            and open source.
+          </li>
+        </ul>
+        <figure class="shot">
+          <img
+            src="definition.png"
+            width="975"
+            height="196"
+            alt="A popup in the Desktop app explains the term Piotroski F-Score in two sentences."
+          />
+          <figcaption>
+            Pointing at the name of a method shows a short explanation.
+          </figcaption>
+        </figure>
+        <p class="note">
+          For research and learning only. Nothing here is a recommendation to
+          buy or sell.
+        </p>
+      </section>
+
+      <section aria-labelledby="who">
+        <h2 id="who">Who made this, and why?</h2>
+        <p>
+          I'm
+          <a href="https://github.com/PeterPontbriand">Peter Pontbriand</a>, a
+          seasoned software developer. In 2026 I decided to learn a thing or
+          two about investing. Reading about it turned out to be an excellent
+          cure for insomnia. Software projects have never once put me to
+          sleep, so I started one of those instead.
+        </p>
+        <p>
+          Investing was new to me. So was Python, the programming language.
+          That still seemed too easy, so I put together a team of developers
+          who are not human.
+        </p>
+        <p>
+          Have a look around. If you like what you find, tell your friends.
+        </p>
+      </section>
+
       <section class="download" aria-labelledby="download">
-        <h2 id="download">Download</h2>
+        <h2 id="download">Try it</h2>
+        <ol class="steps">
+          <li>
+            Download the installer for your computer and open it. Your
+            computer may ask you to confirm. The steps are below the
+            download buttons.
+          </li>
+          <li>
+            Install the Engine, which does the calculations, and the Desktop
+            app, which shows you the results.
+          </li>
+          <li>
+            Open the Desktop app and choose
+            <strong>Open sample workspace</strong>. You can explore finished
+            results for well-known companies with nothing to set up.
+          </li>
+        </ol>
         <ul class="downloads">
           <li>
             <a class="button" href="https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/Investment-Analysis-Suite-Installer-windows-x86_64-setup.exe">
@@ -40,36 +186,34 @@
             </a>
           </li>
           <li>
-            <a class="button" href="https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/Investment-Analysis-Suite-Installer-macos-aarch64.dmg">
-              Download for Mac with Apple silicon (preview)
-            </a>
-          </li>
-          <li>
             <a class="button" href="https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/Investment-Analysis-Suite-Installer-linux-x86_64.AppImage">
               Download for Linux
             </a>
           </li>
+          <li>
+            <a class="button secondary" href="https://github.com/PeterPontbriand/investment-analysis-suite/releases/latest/download/Investment-Analysis-Suite-Installer-macos-aarch64.dmg">
+              Download for Mac (preview)
+            </a>
+          </li>
         </ul>
         <p class="note">
-          Windows 10 or later · macOS 13.5 or later on Apple silicon (preview)
-          · 64-bit Linux (Intel or AMD)
+          Windows 10 or later · 64-bit Linux (Intel or AMD) · macOS 13.5 or
+          later on Apple silicon (not Intel Macs). The Mac version is a
+          preview, tested automatically but not by hand for each release.
         </p>
         <p class="note">
-          Windows and Linux are supported. Mac support is a preview: an
-          advisory automated check tests it, and no person has tested each
-          release on a Mac. This page offers no build for Macs with an Intel
-          processor.
+          To analyze companies of your own choice, you enter a name and an
+          email address in the app. Both are sent to the SEC, which asks
+          everyone who reads its filings with a program to say who they are.
         </p>
-      </section>
 
-      <section aria-labelledby="first-start">
-        <h2 id="first-start">The first time you open it</h2>
-        <div class="cards">
+        <details>
+          <summary>Opening the installer for the first time</summary>
+          <div class="cards">
           <article class="card">
             <h3>Windows</h3>
             <p>
-              The installer is not signed yet, so Windows may show "Windows
-              protected your PC". Select <strong>More info</strong>, then
+              Windows may show "Windows protected your PC". Select <strong>More info</strong>, then
               <strong>Run anyway</strong>.
             </p>
           </article>
@@ -91,11 +235,8 @@
               <code>chmod +x</code> on it. Then open it.
             </p>
           </article>
-        </div>
-      </section>
-
-      <section aria-labelledby="code-signing">
-        <h2 id="code-signing">Why Windows warns you</h2>
+          </div>
+          <h3 id="code-signing">Why Windows warns you</h3>
         <p>
           Windows shows this message when it does not recognize an app's
           publisher. This installer does not carry a digital signature, so
@@ -111,28 +252,25 @@
             >release page</a
           >.
         </p>
+        </details>
       </section>
 
       <footer>
         <ul class="links">
+          <li><a href="docs/">Documentation</a></li>
           <li>
             <a
               href="https://github.com/PeterPontbriand/investment-analysis-suite/releases"
-              >All releases, with release notes and checksums</a
+              >All releases</a
             >
-          </li>
-          <li>
-            <a href="docs/">Documentation</a>
           </li>
           <li>
             <a href="https://github.com/PeterPontbriand/investment-analysis-suite"
-              >Suite source code</a
+              >Source code</a
             >
           </li>
         </ul>
-        <p class="license">
-          Open source under the Apache License 2.0.
-        </p>
+        <p class="license">Open source under the Apache License 2.0.</p>
       </footer>
     </main>
   </body>
