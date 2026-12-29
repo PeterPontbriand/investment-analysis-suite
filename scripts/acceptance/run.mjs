@@ -844,8 +844,10 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
       await ui.shot('unknown-ticker');
       if (/There is a problem/.test(text)) throw new Error(`The window shows a problem: ${excerpt(text)}`);
       if (RAW_ERROR.test(text)) throw new Error(`The answer shows raw error text: ${excerpt(text)}`);
-      if (!/Add entries/.test(text)) throw new Error(`The Add entries screen is gone: ${excerpt(text)}`);
-      return excerpt(text);
+      // The Desktop app returns to the watchlist and says what it did with the ticker.
+      if (!/Acceptance/.test(text) || !/ZZZZ9/.test(text)) throw new Error(`The screen does not name the watchlist and the ticker: ${excerpt(text)}`);
+      await fs.writeFile(path.join(LOGS, 'unknown-ticker-text.txt'), text);
+      return text.replace(/\s+/g, ' ').slice(text.replace(/\s+/g, ' ').indexOf('Learn more'), 700);
     }, { stop: false });
 
     await check('Engine stops and starts again from the Desktop app, and a diagnostic report is made', async () => {
