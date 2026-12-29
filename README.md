@@ -15,11 +15,9 @@ Windows and Linux are supported. macOS on Apple silicon is a preview: an advisor
 
 Start with the [documentation index](docs/README.md). Releases follow [`RELEASING.md`](docs/RELEASING.md).
 
-## Code signing policy
+## Code signing
 
-The Windows setup program and the other installers are not signed. SignPath Foundation declined the project's application for free signing on 2026-12-29, because the project does not yet have enough public visibility. The project has no budget for a paid certificate. Windows therefore shows "Windows protected your PC" when you first open the setup program. The [download page](https://peterpontbriand.github.io/investment-analysis-suite/) shows the two steps that open it. Download the installer only from that page, and compare its checksum with `SHA256SUMS` on the release when you want to check it.
-
-The project will apply again when it shows the signals that SignPath Foundation asked for: community use, independent articles or discussions, and a sustained record of releases. No date is set. When a signing route exists, the project owner approves each signed release, and the same steps apply to the Desktop app. This section then becomes the code signing policy that the route requires.
+The installers do not carry a digital signature, so Windows shows "Windows protected your PC" when you first open the setup program. The message does not mean that Windows found a problem with the file. The [download page](https://peterpontbriand.github.io/investment-analysis-suite/) shows the two steps that open it. Download the installer only from that page.
 
 ## License
 
