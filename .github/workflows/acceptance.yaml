@@ -2,7 +2,7 @@ name: Acceptance
 
 # The clean-machine acceptance check of a release (decisions RA1 and RA2 of the release acceptance plan).
 #
-# On a clean Windows, Ubuntu and macOS runner, each job downloads the suite installer from the public download page
+# On a clean Windows and Ubuntu runner (and, when asked for, a macOS runner), each job downloads the suite installer from the public download page
 # (the file a user gets), installs it, installs the Engine and the Desktop app through it, starts the Desktop app and
 # keeps screenshots and logs. Ubuntu clicks the real windows with tauri-driver. Windows and macOS have no driver for a
 # release build, so they click through the accessibility interface, as a screen reader does.
@@ -43,6 +43,10 @@ on:
         description: 'Candidate: the Engine release to install, such as 1.0.0rc3. Empty for the published one.'
         type: string
         default: ''
+      with_macos:
+        description: 'Also run macOS. It is a preview platform, so its job is advisory and never fails the run, but it can wait a long time for a runner.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -60,13 +64,12 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    # macOS is a preview platform: its job reports but never fails the run.
+    continue-on-error: ${{ matrix.slug == 'macos' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: Windows, runner: windows-latest, slug: windows }
-          - { name: Ubuntu, runner: ubuntu-latest, slug: ubuntu }
-          - { name: macOS, runner: macos-latest, slug: macos }
+        include: ${{ fromJSON(inputs.with_macos && '[{"name":"Windows","runner":"windows-latest","slug":"windows"},{"name":"Ubuntu","runner":"ubuntu-latest","slug":"ubuntu"},{"name":"macOS","runner":"macos-latest","slug":"macos"}]' || '[{"name":"Windows","runner":"windows-latest","slug":"windows"},{"name":"Ubuntu","runner":"ubuntu-latest","slug":"ubuntu"}]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
