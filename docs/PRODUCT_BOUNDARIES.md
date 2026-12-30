@@ -1,6 +1,6 @@
 # Product boundaries
 
-> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. On 2026-12-23, it updated the Assistant subsection with the private repository and the direct API route. On 2026-12-26, it added the Evaluator planning notes. On 2026-12-30, it added the Link subsection and the Engine's use of the link. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
+> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. On 2026-12-23, it updated the Assistant subsection with the private repository and the direct API route. On 2026-12-26, it added the Evaluator planning notes. On 2026-12-30, it added the Link subsection and the Engine's use of the link, and the Assistant's read of the portfolio snapshot. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
 
 The rows and sections below that say "future" describe applications that do not exist yet. Section "Future MCP adapter" and the "Open question" are the project owner's open items as of the date above; later rulings are in the [direction record](DIRECTION.md).
 
@@ -36,7 +36,7 @@ Separate applications divide the work. Each does one job and talks to the others
 
 - **Job:** Answer plain-English questions from Engine evidence. Later, do multi-step work.
 - **Must not:** Calculate a number. State a number that does not come from Engine evidence. Read another application's database.
-- **Route to the others:** It reads Engine evidence through the Engine's versioned local HTTP API, called directly and not through the MCP adapter. It is a separate desktop application with a command-line program, in its own private repository ([Direction](DIRECTION.md#investment-analysis-assistant-repository-created-2026-12-23)). When the Portfolio API is built, it may request named portfolio analyses through that API. The Portfolio app sends the required holdings to the Engine and returns the Engine's result.
+- **Route to the others:** It reads Engine evidence through the Engine's versioned local HTTP API, called directly and not through the MCP adapter. It is a separate desktop application with a command-line program, in its own private repository ([Direction](DIRECTION.md#investment-analysis-assistant-repository-created-2026-12-23)). Through the Portfolio API it may read a snapshot of the portfolio ([Direction](DIRECTION.md#assistant-reads-the-portfolio-snapshot-2026-12-30-project-owner)) and may request named portfolio analyses. For an analysis, the Portfolio app sends the required holdings to the Engine and returns the Engine's result.
 
 ### Investment Analysis Link
 
@@ -58,7 +58,7 @@ Separate applications divide the work. Each does one job and talks to the others
   - Organize the holdings, for example with classifications and targets.
   - Rebalance toward targets that the investor states.
 - **Must not:** Compute the evidence of an instrument itself, because it asks the engine. Recommend trades or place orders. Read the engine's database or import its code.
-- **Route to the others:** It requests evidence from the engine's local HTTP API. When an analysis needs holdings, it passes them as request input. When the Portfolio API is built, it will accept named portfolio-analysis requests from the Assistant. It will read only the required holdings from its own store. It will send them to the Engine and return the Engine's result. See [Investment Analysis Portfolio](#investment-analysis-portfolio).
+- **Route to the others:** It requests evidence from the engine's local HTTP API. When an analysis needs holdings, it passes them as request input. Its local API lets an application that the user connects, such as the Assistant, read a snapshot of the portfolio. The API will also accept named portfolio-analysis requests from the Assistant. For such a request it will read only the required holdings from its own store. It will send them to the Engine and return the Engine's result. See [Investment Analysis Portfolio](#investment-analysis-portfolio).
 
 The Investment Analysis Desktop is the GUI application recorded in [API plan A.1](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md#a1-a-separate-gui-application-over-a-local-api-2026-10-30). The engine may also serve current descriptive details of a company, such as its description and website, labelled as not evidence; no analysis, run, strategy or filter reads them ([API plan A.28](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md#a28-company-details-of-a-ticker-2026-11-29)).
 
@@ -118,12 +118,12 @@ Investment Analysis Portfolio is a planned application. Its private repository, 
 
 1. Its only route into IAN is the versioned local HTTP API: no database reads and no Python imports.
 2. Holdings stay with it. IAN keeps no record of an investor's holdings or transactions. It receives holdings only as input to a request, for evidence that depends on them, such as look-through aggregation or concentration.
-3. When the Portfolio API is built, it will accept named portfolio-analysis requests from the Assistant. It will send the required holdings to IAN and return IAN's result. The Assistant does not read the Portfolio app's database or calculate numbers.
+3. Its local API lets the Assistant read a snapshot of the portfolio. The API will also accept named portfolio-analysis requests from the Assistant. It will send the required holdings to IAN and return IAN's result. The Assistant does not read the Portfolio app's database or calculate numbers.
 
 Open questions, each decided when the work that needs it starts:
 
 - **Holdings in saved runs.** Whether a saved Analysis Run of evidence computed from holdings keeps those holdings as its input. Decided when the first such analysis is specified.
-- **Assistant requests.** The API operations and documents for named portfolio-analysis requests. Decided in the Portfolio plan before this interface is built.
+- **Assistant requests.** The API operations and documents for named portfolio-analysis requests. The Portfolio plan decides them ([Direction](DIRECTION.md#assistant-reads-the-portfolio-snapshot-2026-12-30-project-owner)).
 
 ## Future MCP adapter
 
