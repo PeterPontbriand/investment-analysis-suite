@@ -101,6 +101,15 @@ When the Portfolio API is built, the Assistant may request a named portfolio ana
 
 This amends the rule that names the Engine API as the only route between applications. The Portfolio API's shape belongs in the Portfolio plan when that plan is needed.
 
+## Assistant reads the portfolio snapshot (2026-12-30, project owner)
+
+The project owner approved this rule on 2026-12-30. It amends the [2026-12-15 record](#assistant-requests-portfolio-analysis-2026-12-15), which let the Assistant request a named portfolio analysis only.
+
+- **Snapshot.** The Assistant may also read a snapshot of the portfolio from Investment Analysis Portfolio: accounts, holdings, cash and totals. The Portfolio app calculates every number in it.
+- **Consent.** The Portfolio API is off until the user turns it on. The user allows each application before it can read. The API accepts connections from the same computer only.
+- **Read only.** The API changes no account, instrument or transaction. The Assistant still does not read the Portfolio database.
+- **Where the shape is defined.** The Portfolio repository documents the API and holds its decisions.
+
 ## Investment Analysis Portfolio repository created (2026-12-23)
 
 On 2026-12-23, the project owner approved the first plan of Investment Analysis Portfolio. The plan is in `docs/PLAN.md` of the new [`investment-analysis-portfolio`](https://github.com/PeterPontbriand/investment-analysis-portfolio) repository. This record amends the "does not yet exist" statements in [Investment Analysis Portfolio named (2026-12-15)](DIRECTION.md#investment-analysis-portfolio-named-2026-12-15) and in [Product boundaries](PRODUCT_BOUNDARIES.md#investment-analysis-portfolio).
