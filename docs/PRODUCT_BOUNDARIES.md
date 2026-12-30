@@ -28,6 +28,7 @@ Separate applications divide the work. Each does one job and talks to the others
 ### Suite installer
 
 - **Job:** It is the one program that a person downloads. It installs or updates the engine first, then installs, updates or removes the applications that the person chooses. It stays installed so that it can update them later.
+- **Next name and job:** It becomes the Investment Analysis Suite Manager, which also holds the controls of the Engine and of Investment Analysis Link ([record](DIRECTION.md#the-suite-manager-and-the-engine-controls-2026-12-30-project-owner)).
 - **Must not:** Create, upgrade or erase a database. Register as an engine client. Install an older engine than the installed one.
 - **Route to the others:** It runs the engine's own install script and installs each application's release package. It checks every download against a signed catalogue. It reads the engine only through the engine's command line and `GET /v1/info`.
 
