@@ -1,10 +1,10 @@
 # Product boundaries
 
-> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. On 2026-12-23, it updated the Assistant subsection with the private repository and the direct API route. On 2026-12-26, it added the Evaluator planning notes. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
+> Moved from the Investment Analysis Engine repository on 2026-12-06. Source: `docs/project/MASTER_PLAN.md` at commit [f2c38ae](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/MASTER_PLAN.md). This is section 2.5 of the Master Plan, with its decision records of 2026-11-01 and 2026-11-24. The source text was copied unchanged when it moved. The Suite changed the application table to four subsections and changed "The engine is this repository" on 2026-12-08. It added the Suite installer subsection on 2026-12-13. On 2026-12-15, it added the Assistant subsection and named Investment Analysis Portfolio and its Assistant route. On 2026-12-23, it updated the Assistant subsection with the private repository and the direct API route. On 2026-12-26, it added the Evaluator planning notes. On 2026-12-30, it added the Link subsection and the Engine's use of the link. Relative links were rewritten to point at that commit, so they show the source as it was when this text was moved.
 
 The rows and sections below that say "future" describe applications that do not exist yet. Section "Future MCP adapter" and the "Open question" are the project owner's open items as of the date above; later rulings are in the [direction record](DIRECTION.md).
 
-Separate applications divide the work. Each does one job and talks to the others only through a stated route. The next six subsections give the job, the limits and the route of each application. The engine is built in its own repository; the Investment Analysis Desktop is built in its own repository, and the others are only planned.
+Separate applications divide the work. Each does one job and talks to the others only through a stated route. The next seven subsections give the job, the limits and the route of each application. The engine is built in its own repository; the Investment Analysis Desktop is built in its own repository, and the others are only planned.
 
 ### Investment Analysis Engine (IAN)
 
@@ -17,7 +17,7 @@ Separate applications divide the work. Each does one job and talks to the others
   - Show an investor any outcome that it is later measured against.
   - Design, weight or validate its own composite scores or rankings.
 - IAN implements published, fully specified methods exactly as specified, such as the nine tests of the Piotroski F-Score. It makes no claim that they predict anything.
-- **Route to the others:** IAN serves the versioned [local HTTP API](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md). It calls no other application.
+- **Route to the others:** IAN serves the versioned [local HTTP API](https://github.com/PeterPontbriand/investment-analysis-engine/blob/f2c38aefd8483ebf1d660270da6504f7e8f36967/docs/project/milestones/v0.2/api/API_CONTRACT_AND_SLICE_PLAN.md). It calls no other application, except that an Engine that uses an Engine host reaches it through the local [Investment Analysis Link](#investment-analysis-link).
 
 ### Investment Analysis Desktop (IAD)
 
@@ -36,6 +36,12 @@ Separate applications divide the work. Each does one job and talks to the others
 - **Job:** Answer plain-English questions from Engine evidence. Later, do multi-step work.
 - **Must not:** Calculate a number. State a number that does not come from Engine evidence. Read another application's database.
 - **Route to the others:** It reads Engine evidence through the Engine's versioned local HTTP API, called directly and not through the MCP adapter. It is a separate desktop application with a command-line program, in its own private repository ([Direction](DIRECTION.md#investment-analysis-assistant-repository-created-2026-12-23)). When the Portfolio API is built, it may request named portfolio analyses through that API. The Portfolio app sends the required holdings to the Engine and returns the Engine's result.
+
+### Investment Analysis Link
+
+- **Job:** Connect the computers of one user on their local network. Pair them, encrypt the connection, find them and pass messages between applications.
+- **Must not:** Calculate or analyze anything. Store or log the content that it passes. Hold user data or a model. Open an application to a paired computer without that application's own consent step. Listen on the internet.
+- **Route to the others:** Applications reach the link on their own computer only. Links on paired computers talk to each other over an encrypted connection ([Direction](DIRECTION.md#investment-analysis-link-2026-12-30-project-owner)).
 
 ### Future predictive evaluator
 
