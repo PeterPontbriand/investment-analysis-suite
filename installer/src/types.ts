@@ -43,6 +43,9 @@ export type AdapterOverview = {
   lm_studio_found: boolean;
 };
 
+// The Engine's background service; see src-tauri/src/service.rs.
+export type ServiceState = { running: boolean; login_start: boolean };
+
 export type Overview = {
   platform: string;
   runtime_folder: string;
@@ -70,7 +73,11 @@ export type Action =
   | { kind: 'remove_all'; force: boolean }
   | { kind: 'app_install'; app: 'desktop' }
   | { kind: 'app_remove'; app: 'desktop' }
-  | { kind: 'self_update' };
+  | { kind: 'self_update' }
+  | { kind: 'service_start' }
+  | { kind: 'service_stop'; force: boolean }
+  | { kind: 'service_restart'; force: boolean }
+  | { kind: 'login_start'; enabled: boolean };
 
 export type Progress = { step: string; fields: unknown };
 
@@ -88,7 +95,11 @@ export type Finished = {
     | 'remove-all'
     | 'app-install'
     | 'app-remove'
-    | 'self-update';
+    | 'self-update'
+    | 'service-start'
+    | 'service-stop'
+    | 'service-restart'
+    | 'login-start';
   ok: boolean;
   problem: Problem | null;
   result: Record<string, unknown> | null;

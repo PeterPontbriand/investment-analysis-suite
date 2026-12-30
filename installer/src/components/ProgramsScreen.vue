@@ -6,6 +6,7 @@ import ActionStatus from './ActionStatus.vue';
 import AdapterConnect from './AdapterConnect.vue';
 import DesktopPanel from './DesktopPanel.vue';
 import DocumentationLink from './DocumentationLink.vue';
+import EngineControls from './EngineControls.vue';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -29,7 +30,16 @@ const runningKind = computed(() =>
   running.value ? (state.action?.kind ?? '') : '',
 );
 const engineWorking = computed(() =>
-  ['install', 'update', 'remove', 'remove_all'].includes(runningKind.value),
+  [
+    'install',
+    'update',
+    'remove',
+    'remove_all',
+    'service_start',
+    'service_stop',
+    'service_restart',
+    'login_start',
+  ].includes(runningKind.value),
 );
 const adapterWorking = computed(() =>
   [
@@ -93,6 +103,13 @@ watch(
     if (phase !== 'idle' && !other) engineOpen.value = true;
   },
 );
+// A stopped Engine needs attention too; its state arrives after the panel is drawn.
+watch(
+  () => state.service?.running,
+  (isRunning) => {
+    if (isRunning === false) engineOpen.value = true;
+  },
+);
 // The panel element; its open attribute changes when the person opens or closes it.
 const enginePanel = ref<{ open: boolean } | null>(null);
 const onToggle = () => {
@@ -139,6 +156,14 @@ const onToggle = () => {
       <summary>
         <h3 id="engine-name">{{ t('programs.engineName') }}</h3>
         <span class="state" :class="engineStateClass">{{ engineState }}</span>
+        <span
+          v-if="installed && state.service"
+          class="state service"
+          :class="{ attention: !state.service.running }"
+          >{{
+            state.service.running ? t('engine.running') : t('engine.stopped')
+          }}</span
+        >
       </summary>
 
       <ActionStatus part="engine" />
@@ -148,6 +173,8 @@ const onToggle = () => {
       </p>
       <p v-if="versions" class="versions">{{ versions }}</p>
       <DocumentationLink />
+
+      <EngineControls v-if="installed" />
 
       <template v-if="!installed && listed">
         <label class="choice">

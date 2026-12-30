@@ -62,6 +62,9 @@ pub const LM_STUDIO_OPEN_FAILED: &str = "lm_studio_open_failed";
 /// The data-use mode could not be changed.
 pub const DATA_USE_FAILED: &str = "data_use_failed";
 
+/// The Engine could not be asked about its service, or could not start, stop or change it.
+pub const SERVICE_FAILED: &str = "service_failed";
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Problem {
     pub reason: &'static str,

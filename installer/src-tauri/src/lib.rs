@@ -1,4 +1,5 @@
-//! The suite installer: it installs, updates and removes the Investment Analysis Engine and its MCP adapter.
+//! The Suite Manager, earlier named the suite installer: it installs, updates and removes the Investment Analysis
+//! Engine and its apps, and starts and stops the Engine's service.
 //!
 //! The Rust side does every download, check and install step. The screen asks for an overview, starts one action
 //! at a time, and listens for its `progress` and `finished` events.
@@ -9,8 +10,10 @@ mod apps;
 mod catalogue;
 mod download;
 mod logs;
+mod moved;
 mod places;
 mod problem;
+mod service;
 mod source;
 mod version;
 // The fallback runs only on Windows; the tests also run elsewhere.
@@ -260,6 +263,14 @@ async fn adapter_lines(state: State<'_, Arc<Shared>>) -> Result<String, Problem>
     .map_err(|error| Problem::new(problem::LOCAL_FILES, error.to_string()))?
 }
 
+/// The state of the Engine's service; `null` when no Engine is installed.
+#[tauri::command]
+async fn engine_service() -> Result<Option<service::ServiceState>, Problem> {
+    tauri::async_runtime::spawn_blocking(|| service::read_state(&setup_for_this_computer()))
+        .await
+        .map_err(|error| Problem::new(problem::LOCAL_FILES, error.to_string()))?
+}
+
 #[tauri::command]
 async fn overview(state: State<'_, Arc<Shared>>) -> Result<Overview, Problem> {
     let shared = Arc::clone(&state);
@@ -300,6 +311,8 @@ fn start_action(
         .lock()
         .ok()
         .and_then(|stored| stored.clone())
+        // Starting and stopping the Engine needs no list of apps.
+        .or_else(|| action.is_service_action().then(Catalogue::default))
         .ok_or_else(|| Problem::new(problem::CATALOGUE_UNREACHABLE, "no catalogue was read yet"))?;
     {
         let mut running = shared
@@ -384,6 +397,12 @@ fn action_running(shared: &Shared) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if !cfg!(debug_assertions)
+        && std::env::current_exe()
+            .is_ok_and(|executable| moved::finish(System::this(), &executable))
+    {
+        return;
+    }
     #[cfg(windows)]
     webview2::apply();
     let shared = Arc::new(Shared::default());
@@ -402,6 +421,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             overview,
             adapter_lines,
+            engine_service,
             start_action,
             cancel_wait,
             log_text,

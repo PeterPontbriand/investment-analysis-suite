@@ -1,8 +1,8 @@
 # Investment Analysis Suite
 
-**To install the Engine and the Desktop app, get the suite installer from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/).**
+**To install the Engine and the Desktop app, get the Investment Analysis Suite Manager from the [download page](https://peterpontbriand.github.io/investment-analysis-suite/).**
 
-How the Investment Analysis applications divide the work, and the rules they are developed under. This repository holds the suite's documentation and, from the [suite installer plan](docs/plans/SUI_SUITE_INSTALLER_PLAN.md) on, the suite installer: the one program that a person downloads to install and update the Engine and the applications they choose.
+How the Investment Analysis applications divide the work, and the rules they are developed under. This repository holds the suite's documentation and, from the [suite installer plan](docs/plans/SUI_SUITE_INSTALLER_PLAN.md) on, the Suite Manager (named the suite installer until version 0.2.0): the one program that a person downloads to install and update the Engine and the applications they choose, and to start and stop the Engine.
 
 The applications:
 
@@ -17,7 +17,7 @@ Start with the [documentation index](docs/README.md). Releases follow [`RELEASIN
 
 ## Code signing
 
-The installers do not carry a digital signature, so Windows shows "Windows protected your PC" when you first open the setup program. The message does not mean that Windows found a problem with the file. The [download page](https://peterpontbriand.github.io/investment-analysis-suite/) shows the two steps that open it. Download the installer only from that page.
+The setup programs do not carry a digital signature, so Windows shows "Windows protected your PC" when you first open the setup program. The message does not mean that Windows found a problem with the file. The [download page](https://peterpontbriand.github.io/investment-analysis-suite/) shows the two steps that open it. Download the Suite Manager only from that page.
 
 ## License
 

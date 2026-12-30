@@ -7,10 +7,13 @@ import type {
   Finished,
   Overview,
   Progress,
+  ServiceState,
 } from './types.ts';
 
 export type Bridge = {
   overview(): Promise<Overview>;
+  // Whether the Engine runs and starts at sign-in; null when no Engine is installed.
+  engineService(): Promise<ServiceState | null>;
   start(action: Action): Promise<void>;
   cancelWait(): Promise<boolean>;
   logText(): Promise<string>;
@@ -27,6 +30,7 @@ export type Bridge = {
 
 export const tauriBridge: Bridge = {
   overview: () => invoke<Overview>('overview'),
+  engineService: () => invoke<ServiceState | null>('engine_service'),
   start: (action) => invoke<void>('start_action', { action }),
   cancelWait: () => invoke<boolean>('cancel_wait'),
   logText: () => invoke<string>('log_text'),

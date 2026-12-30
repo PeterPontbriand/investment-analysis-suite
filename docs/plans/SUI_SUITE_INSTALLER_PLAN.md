@@ -13,9 +13,9 @@
 | SUI.1 | [Engine and adapter install](#sui1-engine-and-adapter-install) | Complete | 2026-12-16 |
 | SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Complete | 2026-12-17 |
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Complete | 2026-12-19 |
+| SUI.7 | [Suite Manager name and Engine controls](#sui7-suite-manager-name-and-engine-controls) | Complete | 2026-12-30 |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
 | SUI.6 | [Documentation website and installer links](#sui6-documentation-website-and-installer-links) | In progress | |
-| SUI.7 | [Suite Manager name and Engine controls](#sui7-suite-manager-name-and-engine-controls) | Next | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
 | SUI.8 | [Suite link controls](#sui8-suite-link-controls) | Planned | |
 
@@ -72,8 +72,8 @@
 - **Problem:** a person cannot see whether the Engine runs, and cannot stop or restart it from one place. Each application offers different controls. The name "installer" does not fit a program that also controls the Engine.
 - **Decision:** the program is renamed to "Investment Analysis Suite Manager". Its Engine panel gets the status, Start, Stop, Restart and start at sign-in (ES1, ES2, ES8 to ES10).
 - **Scope:** the rename, then the controls. The window title, application name, shortcuts, interface text and download page change. The repository, the internal application identifier and the release file addresses stay. An update leaves one entry on the computer. The other applications record their own parts (ES3 to ES7) in their own plans. The Desktop application removes its own controls (ES7) only after this unit is released.
-- **Branch:** to be set.
-- **Detail:** the approved decisions ES1 to ES11 are in [Appendix E](#appendix-e-engine-and-link-control-decisions). ⚠ no slice plan yet.
+- **Branch:** `feat/sui-7-suite-manager`.
+- **Detail:** the approved decisions ES1 to ES11 are in [Appendix E](#appendix-e-engine-and-link-control-decisions). The build choices are in [Appendix F](#appendix-f-sui7-build-choices). The code and its rules are in [`installer/`](../../installer/README.md).
 
 ## SUI.8 Suite link controls
 
@@ -614,3 +614,15 @@ The project owner approved these decisions on 2026-12-30. "What exists now" desc
 
 - A shared code library for the apps. Each app implements the same written rule.
 - A tray icon.
+
+## Appendix F: SUI.7 build choices
+
+These choices settle what ES1 to ES11 leave open. They change none of them.
+
+- **Where the controls are.** A "Background service" part inside the Engine's panel, with the status, **Start**, **Stop**, **Restart** and the sign-in check box. The panel's title row also shows **Running** or **Stopped**.
+- **How it acts.** Only through the installed Engine's `ian service` commands with `--json`. No catalogue and no network is needed.
+- **No start on open.** The Suite Manager does not start the Engine when it opens. A person opens it to see and control the Engine, so a **Stop** holds. ES4 is for the applications.
+- **Status.** The Suite Manager reads it at its start, after each action and when its window gets the focus.
+- **Old name on Windows.** The setup program installs into a folder with the new name and removes the old entry and shortcuts. A copy of the program stays at the old path until its first start, because an old installer that updates itself starts that path. A shortcut or taskbar pin that a person made to the old path stops working after that start.
+- **Old name on macOS.** The new program renames its `.app` folder at its first start, and starts again.
+- **Linux.** The AppImage keeps its file name, which holds "Installer".

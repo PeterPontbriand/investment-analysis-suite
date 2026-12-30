@@ -27,7 +27,35 @@
   ${EndIf}
 !macroend
 
+; The program was named "Investment Analysis Suite Installer". These hooks leave one entry on the computer after an
+; update: see src/moved.rs.
+!define IAS_OLD_NAME "Investment Analysis Suite Installer"
+Var IasOldFolder
+
+!macro IAS_MOVE_FROM_OLD_NAME
+  ${If} $IasOldFolder != ""
+    ${If} $IasOldFolder != $INSTDIR
+    ${AndIf} ${FileExists} "$IasOldFolder\${MAINBINARYNAME}.exe"
+      ; An old program that updates itself starts the program at its old path, so a copy stays there for one start.
+      CopyFiles /SILENT "$INSTDIR\${MAINBINARYNAME}.exe" "$IasOldFolder\${MAINBINARYNAME}.exe"
+      FileOpen $R9 "$IasOldFolder\moved-to.txt" w
+      FileWriteUTF16LE /BOM $R9 "$INSTDIR\${MAINBINARYNAME}.exe"
+      FileClose $R9
+      FileOpen $R9 "$INSTDIR\moved-from.txt" w
+      FileWriteUTF16LE /BOM $R9 "$IasOldFolder"
+      FileClose $R9
+      Delete "$IasOldFolder\uv.exe"
+      Delete "$IasOldFolder\uninstall.exe"
+    ${EndIf}
+    Delete "$SMPROGRAMS\${IAS_OLD_NAME}.lnk"
+    Delete "$DESKTOP\${IAS_OLD_NAME}.lnk"
+    DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${IAS_OLD_NAME}"
+    DeleteRegKey HKCU "${MANUKEY}\${IAS_OLD_NAME}"
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
+  ReadRegStr $IasOldFolder HKCU "${MANUKEY}\${IAS_OLD_NAME}" ""
   !insertmacro IAS_CHECK_WEBVIEW2
   ${If} $R7 == ""
     DetailPrint "$(installingWebview2)"
@@ -38,6 +66,7 @@
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  !insertmacro IAS_MOVE_FROM_OLD_NAME
   !insertmacro IAS_CHECK_WEBVIEW2
   ${If} $R7 == ""
     MessageBox MB_OK|MB_ICONEXCLAMATION "$(webview2Missing)"

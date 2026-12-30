@@ -1,10 +1,10 @@
 {
   "app": {
-    "title": "Investment Analysis Suite Installer"
+    "title": "Investment Analysis Suite Manager"
   },
   "loading": "Reading the list of apps…",
   "programs": {
-    "suiteAbout": "The Investment Analysis Suite helps you analyze investments with apps that work together on this computer. Use this installer to install, update, or remove them.",
+    "suiteAbout": "The Investment Analysis Suite helps you analyze investments with apps that work together on this computer. Use the Suite Manager to install, update, or remove them, and to start or stop the Engine.",
     "moreApps": "More apps will appear here when they are available.",
     "heading": "Apps",
     "engineName": "Investment Analysis Engine",
@@ -34,7 +34,7 @@
     "installDesktop": "Install",
     "updateDesktop": "Update",
     "removeDesktop": "Remove",
-    "installerWaiting": "A newer version of the installer is available.",
+    "installerWaiting": "A newer version of the Suite Manager is available.",
     "stateUpToDate": "Installed · Up to date",
     "stateUpdate": "Update available",
     "stateInstalled": "Installed",
@@ -42,9 +42,9 @@
     "versions": "Installed {installed} · Latest {latest}",
     "versionsNew": "Latest {latest}",
     "versionsOnly": "Installed {installed}",
-    "installerLink": "Update installer",
+    "installerLink": "Update Suite Manager",
     "adapterOptional": "Optional",
-    "installerNotUpdated": "The installer could not update itself to version {newest}. It is still version {current}. Close the installer and open it again to try once more."
+    "installerNotUpdated": "The Suite Manager could not update itself to version {newest}. It is still version {current}. Close the Suite Manager and open it again to try once more."
   },
   "confirmRemove": {
     "question": "Remove the Engine?",
@@ -58,18 +58,22 @@
     "adapter_add": "Installing the MCP Adapter",
     "adapter_remove": "Removing the MCP Adapter",
     "remove": "Removing the Engine",
-    "patience": "This can take a few minutes. Please keep the installer open.",
+    "patience": "This can take a few minutes. Please keep the Suite Manager open.",
     "activity": "In progress",
     "cancelWait": "Cancel",
     "remove_all": "Removing the Desktop app and the Engine",
     "app_install": "Installing the Desktop app",
     "app_update": "Updating the Desktop app",
     "app_remove": "Removing the Desktop app",
-    "self_update": "Updating the installer",
+    "self_update": "Updating the Suite Manager",
     "adapter_setup": "Setting up the MCP Adapter",
     "claude_desktop_add": "Adding the Engine to Claude Desktop",
     "lm_studio_add": "Opening LM Studio",
-    "data_use": "Changing what AI apps can read"
+    "data_use": "Changing what AI apps can read",
+    "service_start": "Starting the Engine",
+    "service_stop": "Stopping the Engine",
+    "service_restart": "Restarting the Engine",
+    "login_start": "Changing what happens when you sign in"
   },
   "steps": {
     "files-checked": "Downloaded and checked the files.",
@@ -85,13 +89,16 @@
     "remove-leftovers": "Deleted the remaining Engine files.",
     "app-installed": "Installed the Desktop app.",
     "app-removed": "Removed the Desktop app.",
-    "suite-replaced": "Replaced the installer with the new version.",
+    "suite-replaced": "Replaced the Suite Manager with the new version.",
     "adapter-set-up": "Set up the MCP Adapter.",
     "claude-added": "Added the Engine to Claude Desktop's settings.",
     "claude-removed": "Removed the Engine from Claude Desktop's settings.",
     "lmstudio-opened": "Sent the Engine to LM Studio.",
     "data-use-changed": "Changed what AI apps can read.",
-    "other": "Completed a step."
+    "other": "Completed a step.",
+    "engine-started": "Started the Engine.",
+    "engine-stopped": "Stopped the Engine.",
+    "login-start-changed": "Changed what happens when you sign in."
   },
   "busy": {
     "heading": "The Engine is refreshing data",
@@ -103,7 +110,7 @@
   },
   "documentation": {
     "open": "Read the documentation",
-    "notOpened": "The installer could not open your browser. Open this address yourself: {address}"
+    "notOpened": "The Suite Manager could not open your browser. Open this address yourself: {address}"
   },
   "done": {
     "install": "The Engine is installed (version {version}).",
@@ -122,7 +129,7 @@
     "remove-all": "The Desktop app and the Engine are removed.",
     "app-install": "The Desktop app is installed (version {version}).",
     "app-remove": "The Desktop app is removed. Your databases, backups, settings, and log stay on this computer.",
-    "self-update": "The installer is updated to version {version}. It closes now, and the new version opens.",
+    "self-update": "The Suite Manager is updated to version {version}. It closes now, and the new version opens.",
     "adapter-setup": "The MCP Adapter is set up.",
     "claude-add": "The Engine is added to Claude Desktop.",
     "lmstudio-add": "LM Studio received the Engine.",
@@ -134,20 +141,25 @@
     "lmstudioConfirm": "Confirm the Engine in LM Studio's window. Then LM Studio can use it.",
     "dataUseRestart": "Restart your AI app to use the change.",
     "dataUseShare": "all data, including data for personal use only",
-    "dataUseWithhold": "all data except data for personal use only"
+    "dataUseWithhold": "all data except data for personal use only",
+    "service-start": "The Engine is running.",
+    "service-stop": "The Engine is stopped.",
+    "service-restart": "The Engine is restarted.",
+    "loginStartOn": "The Engine now starts when you sign in to this computer.",
+    "loginStartOff": "The Engine no longer starts when you sign in to this computer."
   },
   "problem": {
     "heading": "There is a problem",
     "catalogue_unreachable": "The list of apps could not be downloaded. Check the internet connection and try again.",
     "catalogue_signature": "The list of apps does not have a valid signature, so it was not used.",
-    "catalogue_invalid": "The list of apps is in a format this installer cannot read. A newer version of the installer may fix this.",
+    "catalogue_invalid": "The list of apps is in a format the Suite Manager cannot read. A newer version of the Suite Manager may fix this.",
     "catalogue_older": "The list of apps is older than one this computer already used, so it was not used.",
-    "no_catalogue_key": "This installer cannot check the list of apps. Use a released version.",
+    "no_catalogue_key": "The Suite Manager cannot check the list of apps. Use a released version.",
     "download_failed": "A file could not be downloaded. Check the internet connection and try again.",
     "checksum_mismatch": "A downloaded file is not the file that the list names, so it was not used. Nothing was changed.",
-    "uv_missing": "Part of the installer is missing. Install the Investment Analysis Suite Installer again.",
+    "uv_missing": "Part of the Suite Manager is missing. Install the Investment Analysis Suite Manager again.",
     "already_running": "Another action is still running. Wait until it ends.",
-    "local_files": "The installer could not write its files on this computer.",
+    "local_files": "The Suite Manager could not write its files on this computer.",
     "unexpected": "Something unexpected happened.",
     "scriptFailed": "The Engine reports: {message}",
     "showDetails": "Details",
@@ -159,7 +171,7 @@
     "app_not_newer": "The version in the list is not newer than the installed version. Nothing was changed.",
     "app_setup_failed": "The app could not be installed. Open Details to see why.",
     "app_remove_failed": "The app could not be removed. Open Details to see why.",
-    "self_update_unavailable": "The installer cannot update itself from here. Use the installed Investment Analysis Suite Installer. On a Mac, copy it to your Applications folder first.",
+    "self_update_unavailable": "The Suite Manager cannot update itself from here. Use the installed Investment Analysis Suite Manager. On a Mac, copy it to your Applications folder first.",
     "adapter_outdated": "This Engine version cannot set up the MCP Adapter without a terminal. Update the Engine.",
     "adapter_failed": "The MCP Adapter did not run. Open Details to see why.",
     "adapter_setup_failed": "The MCP Adapter could not be set up. Open Details to see why.",
@@ -167,13 +179,14 @@
     "claude_not_found": "Claude Desktop is not installed on this computer.",
     "lm_studio_not_found": "LM Studio is not installed on this computer.",
     "lm_studio_open_failed": "LM Studio could not be opened. Copy the lines under Other AI apps instead.",
-    "data_use_failed": "What AI apps can read was not changed. Open Details to see why."
+    "data_use_failed": "What AI apps can read was not changed. Open Details to see why.",
+    "service_failed": "The Engine did not do what was asked. Open Details to see why."
   },
   "confirmClose": {
     "engine": "The Engine is still being changed. Closing now can leave it unusable. Close anyway?",
     "adapter": "The MCP Adapter is still being changed. Closing now can leave it unusable. Close anyway?",
     "desktop": "The Desktop app is still being changed. Closing now can leave it unusable. Close anyway?",
-    "installer": "The installer is still being changed. Closing now can leave it unusable. Close anyway?",
+    "installer": "The Suite Manager is still being changed. Closing now can leave it unusable. Close anyway?",
     "keepOpen": "Cancel",
     "close": "Close"
   },
@@ -191,10 +204,10 @@
     "keep": "Cancel"
   },
   "installerUpdate": {
-    "heading": "A new version of the installer is available",
-    "text": "You are using version {current} of the installer. Version {newest} is now available. Please update the installer first, so that it can install and update the apps correctly. After the update, the installer closes and the new version opens automatically.",
-    "cannot": "The installer cannot update itself from here. Use the installed Investment Analysis Suite Installer. On a Mac, copy it to your Applications folder first.",
-    "update": "Update installer",
+    "heading": "A new version of the Suite Manager is available",
+    "text": "You are using version {current} of the Suite Manager. Version {newest} is now available. Please update the Suite Manager first, so that it can install and update the apps correctly. After the update, the Suite Manager closes and the new version opens automatically.",
+    "cannot": "The Suite Manager cannot update itself from here. Use the installed Investment Analysis Suite Manager. On a Mac, copy it to your Applications folder first.",
+    "update": "Update Suite Manager",
     "later": "Later"
   },
   "adapterOutcome": {
@@ -239,5 +252,29 @@
     "dataToShare": "Share",
     "dataToWithhold": "Withhold",
     "dataCancel": "Cancel"
+  },
+  "engine": {
+    "heading": "Background service",
+    "running": "Running",
+    "stopped": "Stopped",
+    "checking": "Checking…",
+    "unread": "Status not available",
+    "checkAgain": "Check again",
+    "start": "Start",
+    "stop": "Stop",
+    "restart": "Restart"
+  },
+  "stopBusy": {
+    "question": "Stop the Engine while a refresh is running?",
+    "body": "A refresh is running or waiting. Stopping records the running refresh as interrupted, and the waiting refreshes do not start.",
+    "scheduled": "Scheduled refreshes do not run while the Engine is stopped.",
+    "confirm": "Stop",
+    "keep": "Cancel"
+  },
+  "restartBusy": {
+    "question": "Restart the Engine while a refresh is running?",
+    "body": "A refresh is running or waiting. Restarting records the running refresh as interrupted, and the waiting refreshes do not start.",
+    "confirm": "Restart",
+    "keep": "Cancel"
   }
 }
