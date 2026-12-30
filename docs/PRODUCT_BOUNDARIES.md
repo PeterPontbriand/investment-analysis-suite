@@ -35,7 +35,8 @@ Separate applications divide the work. Each does one job and talks to the others
 
 - **Job:** Answer plain-English questions from Engine evidence. Later, do multi-step work.
 - **Must not:** Calculate a number. State a number that does not come from Engine evidence. Read another application's database.
-- **Route to the others:** It reads Engine evidence through the Engine's versioned local HTTP API, called directly and not through the MCP adapter. It is a separate desktop application with a command-line program, in its own private repository ([Direction](DIRECTION.md#investment-analysis-assistant-repository-created-2026-12-23)). When the Portfolio API is built, it may request named portfolio analyses through that API. The Portfolio app sends the required holdings to the Engine and returns the Engine's result.
+- **What is not a calculation:** It may filter, sort and count rows by one value that the user names, such as a beta above a limit. It shows the filter that it used. Sorting by one named value is not a ranking of quality, so it still declines "which is best" ([Direction](DIRECTION.md#assistant-filters-and-saved-portfolio-analyses-2026-12-30)).
+- **Route to the others:** It reads Engine evidence through the Engine's versioned local HTTP API, called directly and not through the MCP adapter. It is a separate desktop application with a command-line program, in its own private repository ([Direction](DIRECTION.md#investment-analysis-assistant-repository-created-2026-12-23)). Until the Portfolio API is built, it reads the holdings of saved portfolio analyses from the Engine, as a dated copy. When the Portfolio API is built, it may request named portfolio analyses through that API. The Portfolio app sends the required holdings to the Engine and returns the Engine's result.
 
 ### Future predictive evaluator
 
