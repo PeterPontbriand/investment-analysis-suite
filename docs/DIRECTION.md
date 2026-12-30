@@ -120,6 +120,16 @@ On 2026-12-23, the project owner approved the first plan of Investment Analysis 
 - **Models.** Version 1 uses local models only.
 - **Order.** The order of the Assistant units is recorded in its plan. This record is the only suite change that version 1 of the Assistant plans.
 
+## One link between computers (2026-12-29, project owner)
+
+The project owner proposed this link on 2026-12-29 and accepted the recommended rules. It answers the "remote access" question of the [shared-service record](#the-engine-as-a-shared-service-2026-12-08-project-owner) and of the [Engine 1.0 record](#engine-10-the-desktop-release-and-the-mcp-adapter-2026-12-12-project-owner), for the local network only.
+
+- **One link.** The user pairs two computers once. Any application on one can then reach applications on the other through the two Engines. No other application listens on the network.
+- **Pairing.** Both computers show the same number, and the user confirms it. The user types no code.
+- **Pass-through only.** The Engine passes a request and its answer. It does not read or store another application's content.
+- **Access stays with the application.** Pairing opens no application. Each application asks the user before a new connection.
+- **Reach.** The link stays on the local network. Nothing opens to the internet.
+
 ## Rules that bind every application
 
 - Applications reach each other only through a stated API route.
