@@ -161,3 +161,11 @@ The project owner approved these rules on 2026-12-30. They amend the [suite inst
 - No application reads another's database or imports its code.
 - A document in one application's repository may describe another application only as an external client of the API, with a link here. It does not plan that application's behaviour.
 - Anything needed later lives in a repository, never only in a chat, a project file or a note.
+
+## Assistant filters and saved portfolio analyses (2026-12-30)
+
+On 2026-12-30, the project owner approved the revised Assistant plan. Two points change what this repository records about the Assistant.
+
+- **Filters, sorts and counts.** The Assistant may filter, sort and count rows by one value that the user names. It shows the filter that it used. Every other number comes from the Engine or the Portfolio app. It gives no score or ranking of its own.
+- **Portfolio data before the Portfolio API.** The Engine saves each portfolio analysis with the holdings that were sent for it. The Assistant may read the newest saved analysis through the Engine's API and answer questions about those holdings. It says the date of the analysis and that the holdings are a dated copy. This changes no rule about where holdings are stored.
+
