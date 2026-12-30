@@ -11,6 +11,7 @@ on:
     branches-ignore: [main]
     paths:
       - 'installer/**'
+      - 'scripts/acceptance/rename-check.ps1'
       - '.github/workflows/package.yaml'
   workflow_dispatch:
     inputs:
@@ -92,6 +93,12 @@ jobs:
         run: pnpm uv:fetch --target ${{ matrix.target }}
       - name: Build the check build
         run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --features test-catalogue -- --locked
+      - name: Check the upgrade from the old name
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-Item src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe).FullName
+          ../scripts/acceptance/rename-check.ps1 -NewSetup $setup
       - name: Record checksums
         shell: bash
         run: |

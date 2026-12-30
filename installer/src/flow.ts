@@ -7,6 +7,7 @@ import type {
   Finished,
   Overview,
   Problem,
+  ServiceState,
 } from './types.ts';
 
 // The page: the list is read, shown, or could not be read.
@@ -41,6 +42,10 @@ export type FlowState = {
   // True while the window asks whether to close although an action runs.
   confirmingClose: boolean;
   details: string | null;
+  // Whether the Engine runs; null while unknown or when no Engine is installed.
+  service: ServiceState | null;
+  // True when the Engine is installed and its state could not be read.
+  serviceUnread: boolean;
   choices: { loginStart: boolean };
 };
 
@@ -77,6 +82,8 @@ export function createFlow(bridge: Bridge) {
     updatingApp: false,
     confirmingClose: false,
     details: null,
+    service: null,
+    serviceUnread: false,
     choices: { loginStart: true },
   });
 
@@ -99,6 +106,27 @@ export function createFlow(bridge: Bridge) {
   // An update keeps the adapter when it is installed; the adapter is added or removed in its own part.
   const adapterInstalled = () => state.overview?.installed?.adapter ?? false;
 
+  // Reads whether the Engine runs. Only the newest read counts, so a slow older one cannot overwrite it.
+  let serviceReads = 0;
+  async function refreshService(): Promise<void> {
+    const read = ++serviceReads;
+    if (!state.overview?.installed) {
+      state.service = null;
+      state.serviceUnread = false;
+      return;
+    }
+    try {
+      const service = await bridge.engineService();
+      if (read !== serviceReads) return;
+      state.service = service;
+      state.serviceUnread = false;
+    } catch {
+      if (read !== serviceReads) return;
+      state.service = null;
+      state.serviceUnread = true;
+    }
+  }
+
   // Reads the list again. The panels stay on the page while it runs, except on the first read.
   async function load(): Promise<void> {
     if (state.overview === null) state.screen = 'loading';
@@ -112,7 +140,9 @@ export function createFlow(bridge: Bridge) {
     } catch (error) {
       state.listProblem = asProblem(error);
       state.screen = 'problem';
+      return;
     }
+    await refreshService();
   }
 
   async function start(action: Action): Promise<void> {
@@ -168,6 +198,21 @@ export function createFlow(bridge: Bridge) {
     installerUpdateShown,
     installerWaiting,
     load,
+    refreshService,
+    startEngine: () => start({ kind: 'service_start' }),
+    stopEngine: () => start({ kind: 'service_stop', force: false }),
+    restartEngine: () => start({ kind: 'service_restart', force: false }),
+    // The person confirmed: stop or restart although a refresh runs or waits.
+    forceEngine: () =>
+      start({
+        kind:
+          state.action?.kind === 'service_restart'
+            ? 'service_restart'
+            : 'service_stop',
+        force: true,
+      }),
+    setLoginStart: (enabled: boolean) =>
+      start({ kind: 'login_start', enabled }),
     install: () =>
       start({
         kind: 'install',

@@ -1,6 +1,6 @@
-# Suite installer
+# Suite Manager
 
-The suite installer is the one program that a person downloads. It installs, updates and removes the Investment Analysis Engine, its MCP adapter and the Desktop application, and it updates itself ([plan](../docs/plans/SUI_SUITE_INSTALLER_PLAN.md)).
+The Investment Analysis Suite Manager (earlier the suite installer) is the one program that a person downloads. It installs, updates and removes the Investment Analysis Engine, its MCP adapter and the Desktop application, it starts and stops the Engine, and it updates itself ([plan](../docs/plans/SUI_SUITE_INSTALLER_PLAN.md)). The text below calls it the suite installer where the code does.
 
 ## How it works
 
@@ -11,8 +11,12 @@ The suite installer is the one program that a person downloads. It installs, upd
 4. Each action writes its full output to a log file in the suite installer's own folder (`investment-analysis-suite/logs` in the user's local application data). The newest 10 files stay.
 
 5. For the desktop app, it checks the Engine version first, then downloads the package for this system, checks its SHA-256, and installs it for the user: the NSIS setup in silent mode on Windows, the app unpacked into `~/Applications` on macOS, the AppImage with a menu entry on Linux. It reads what is installed from the uninstall entry (Windows), `Info.plist` (macOS) or its own record (Linux). It never ends the process of a running app: it asks the person to close it.
+   It also shows whether the Engine runs, and starts, stops and restarts it and sets its start at sign-in. It does this only with the installed Engine's `ian service` commands (`status`, `start`, `stop`, `enable`, `disable`, each with `--json`), so it works without a network. A stop first uses `--when-idle`; when a refresh runs or waits, the screen asks before it stops the Engine.
+
 6. **Remove** on the Engine removes the desktop app first, then the Engine. Databases, backups, settings and logs stay.
 7. When the catalogue lists a newer suite installer, the top panel offers **Update now** or **Later**. The update replaces the program where it runs (the setup program on Windows, the `.app` folder on macOS, the AppImage file on Linux) and starts the new one.
+
+**The old name.** `src-tauri/src/moved.rs` and `src-tauri/windows/hooks.nsh` move an installation from the old name "Investment Analysis Suite Installer", so that one entry is left. The Package workflow checks this on Windows with `scripts/acceptance/rename-check.ps1`. The application identifier, the program file name, the release file names and `suite-installer.json` keep their names.
 
 The Rust side (`src-tauri/`) does all of this. The screens (`src/`) only show the state and send the person's choices.
 

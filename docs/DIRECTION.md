@@ -138,7 +138,7 @@ The project owner approved these rules on 2026-12-30. They answer the "remote ac
 
 The project owner approved these rules on 2026-12-30. They amend the [suite installer record](#the-suite-installer-2026-12-13-project-owner) where it says the program's name and job. The [suite installer plan](plans/SUI_SUITE_INSTALLER_PLAN.md#appendix-e-engine-and-link-control-decisions) holds the decisions (ES1 to ES11).
 
-- **Name.** The suite installer is renamed to "Investment Analysis Suite Manager". Until the rename ships, documents still say "suite installer".
+- **Name.** The suite installer is renamed to "Investment Analysis Suite Manager". Version 0.2.0 carries the new name. Earlier records keep the name "suite installer".
 - **One place for controls.** The Suite Manager holds the full controls of the Engine and of Investment Analysis Link: status, start, stop and start at sign-in. It also restarts the Engine.
 - **Start where you are.** Every application can start the Engine from its own screen, and starts it when the application opens. No application stops the Engine outside the Suite Manager.
 - **This computer only.** The controls act on the programs of this computer.

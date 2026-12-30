@@ -117,6 +117,23 @@ pub fn installed_engine(runtime: &Path) -> Option<InstalledEngine> {
     })
 }
 
+/// The `ian` command of the installed engine; `None` when there is no engine. It is the program in the install's own
+/// environment, not the `bin` shim, which on Windows is a command script.
+pub fn installed_ian(runtime: &Path, system: System) -> Option<PathBuf> {
+    installed_engine(runtime)?;
+    let text = fs::read_to_string(runtime.join("current.json")).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let venv = runtime
+        .join("installs")
+        .join(value.get("install")?.as_str()?)
+        .join("venv");
+    Some(if system == System::Windows {
+        venv.join("Scripts").join("ian.exe")
+    } else {
+        venv.join("bin").join("ian")
+    })
+}
+
 /// The `uv` bundled beside the application's executable. Check builds and debug builds accept `IAS_UV` instead.
 pub fn bundled_uv(environment: &Environment) -> Option<PathBuf> {
     if cfg!(any(debug_assertions, feature = "test-catalogue"))

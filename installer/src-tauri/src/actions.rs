@@ -8,10 +8,10 @@
 
 use std::ffi::OsString;
 use std::fs;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -25,6 +25,7 @@ use crate::download::{Fetcher, fetch_checked};
 use crate::logs::Log;
 use crate::places::{Environment, System};
 use crate::problem::{self, Problem};
+use crate::service;
 
 /// The engine's install script, as the engine release names it.
 pub const SCRIPT: &str = "install_engine.py";
@@ -70,6 +71,20 @@ pub enum Action {
         app: App,
     },
     SelfUpdate,
+    /// Starts the Engine's service.
+    ServiceStart,
+    /// Stops the Engine's service; `force` stops it although a refresh runs or waits.
+    ServiceStop {
+        force: bool,
+    },
+    /// Stops the Engine's service and starts it again.
+    ServiceRestart {
+        force: bool,
+    },
+    /// Turns the start of the Engine at sign-in on or off.
+    LoginStart {
+        enabled: bool,
+    },
 }
 
 impl Action {
@@ -88,7 +103,23 @@ impl Action {
             Self::AppInstall { .. } => "app-install",
             Self::AppRemove { .. } => "app-remove",
             Self::SelfUpdate => "self-update",
+            Self::ServiceStart => "service-start",
+            Self::ServiceStop { .. } => "service-stop",
+            Self::ServiceRestart { .. } => "service-restart",
+            Self::LoginStart { .. } => "login-start",
         }
+    }
+
+    /// True when the action only asks the installed Engine to start, stop or change its start at sign-in. It needs
+    /// no catalogue, so it also works without a network.
+    pub fn is_service_action(self) -> bool {
+        matches!(
+            self,
+            Self::ServiceStart
+                | Self::ServiceStop { .. }
+                | Self::ServiceRestart { .. }
+                | Self::LoginStart { .. }
+        )
     }
 
     /// True when the action changes an app, not the Engine.
@@ -169,7 +200,11 @@ pub fn script_runs(
         Action::AdapterSetup
         | Action::ClaudeDesktopAdd
         | Action::LmStudioAdd
-        | Action::DataUse { .. } => vec![],
+        | Action::DataUse { .. }
+        | Action::ServiceStart
+        | Action::ServiceStop { .. }
+        | Action::ServiceRestart { .. }
+        | Action::LoginStart { .. } => vec![],
         Action::Remove { force } | Action::RemoveAll { force } => {
             let mut args = common(&["remove"]);
             if force {
@@ -532,6 +567,38 @@ fn remove_leftover_runtime(runtime: &Path, log: &Arc<Mutex<Log>>) -> bool {
     !runtime.exists()
 }
 
+/// Runs `command` in a process group of its own and waits at most `time` for it. `input` goes to its standard
+/// input. A command that takes longer is stopped, and the error says so.
+pub(crate) fn output_within(
+    command: &mut Command,
+    input: &str,
+    time: Duration,
+) -> std::io::Result<Output> {
+    command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    hide_window(command);
+    own_group(command);
+    let mut child = start(command)?;
+    let process = child.id();
+    if let Some(mut stdin) = child.stdin.take() {
+        // The command reads at most one line; a closed pipe is no failure.
+        let _ = stdin.write_all(input.as_bytes());
+    }
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let _ = sender.send(child.wait_with_output());
+    });
+    receiver.recv_timeout(time).unwrap_or_else(|_| {
+        stop_process_tree(process);
+        Err(std::io::Error::new(
+            std::io::ErrorKind::TimedOut,
+            "the command did not answer in time",
+        ))
+    })
+}
+
 /// The file that says a script was stopped part way, so `uv`'s cache may hold a half-written package. It sits in the
 /// suite folder, beside `logs`.
 pub fn interruption_marker(logs: &Path) -> PathBuf {
@@ -615,7 +682,9 @@ pub fn run_action(
         path_changed: false,
         log: log_path,
     };
-    let outcome = if action.is_app_action() {
+    let outcome = if action.is_service_action() {
+        run_service_steps(setup, action, reporter, &log, &mut finished)
+    } else if action.is_app_action() {
         run_app_steps(setup, catalogue, action, reporter, &log, &mut finished)
     } else if action.is_adapter_host_action() {
         run_adapter_steps(setup, action, reporter, &log, &mut finished)
@@ -641,6 +710,45 @@ pub fn run_action(
         }
     }
     finished
+}
+
+/// The steps of an action that starts or stops the Engine or changes its start at sign-in.
+fn run_service_steps(
+    setup: &Setup,
+    action: Action,
+    reporter: &mut dyn Reporter,
+    log: &Arc<Mutex<Log>>,
+    finished: &mut Finished,
+) -> Result<(), Problem> {
+    let note = |text: &str| {
+        if let Ok(mut log) = log.lock() {
+            log.line(text);
+        }
+    };
+    note(&format!("action {}", action.name()));
+    match action {
+        Action::ServiceStart => {
+            service::start_service(setup, &note)?;
+            reporter.step("engine-started", &Value::Null);
+        }
+        Action::ServiceStop { force } => {
+            service::stop_service(setup, force, &note)?;
+            reporter.step("engine-stopped", &Value::Null);
+        }
+        Action::ServiceRestart { force } => {
+            service::stop_service(setup, force, &note)?;
+            reporter.step("engine-stopped", &Value::Null);
+            service::start_service(setup, &note)?;
+            reporter.step("engine-started", &Value::Null);
+        }
+        Action::LoginStart { enabled } => {
+            service::set_login_start(setup, enabled, &note)?;
+            reporter.step("login-start-changed", &Value::Null);
+            finished.result = serde_json::json!({"login_start": enabled});
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 /// The steps of an action that sets up the adapter or connects an AI app to it.

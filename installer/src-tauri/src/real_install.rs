@@ -149,6 +149,22 @@ fn a_real_install_update_adapter_and_removal() {
         "{:?}",
         act_result.result
     );
+    // The Engine's service: its state, then stop, start and restart. The start at sign-in is only turned off.
+    let running = || {
+        crate::service::read_state(&setup)
+            .expect("the service state")
+            .expect("an installed engine")
+            .running
+    };
+    assert!(running());
+    act(Action::ServiceStop { force: false }, true);
+    assert!(!running());
+    act(Action::ServiceStart, true);
+    assert!(running());
+    act(Action::ServiceRestart { force: false }, true);
+    assert!(running());
+    act(Action::LoginStart { enabled: false }, true);
+
     let lines = adapter::lines_for_other_apps(&setup).expect("the lines for other apps");
     let lines: Value = serde_json::from_str(&lines).unwrap();
     let shim = adapter::shim_path(&runtime, setup.system)

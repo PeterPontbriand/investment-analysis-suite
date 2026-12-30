@@ -52,7 +52,7 @@ pub fn trusted_key() -> Option<&'static str> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Catalogue {
     pub format: u64,
     pub sequence: u64,

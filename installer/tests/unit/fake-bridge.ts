@@ -5,6 +5,7 @@ import type {
   Finished,
   Overview,
   Progress,
+  ServiceState,
 } from '../../src/types.ts';
 
 export function overview(change: Partial<Overview> = {}): Overview {
@@ -58,6 +59,12 @@ export class FakeBridge implements Bridge {
   private closing: (() => void) | null = null;
 
   overview = async () => this.next;
+  service: ServiceState | null = { running: true, login_start: true };
+  serviceFails = false;
+  engineService = async () => {
+    if (this.serviceFails) throw new Error('no status');
+    return this.service;
+  };
   start = async (action: Action) => {
     this.started.push(action);
   };
