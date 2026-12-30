@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import App from '../../src/App.vue';
 import { createFlow, flowKey } from '../../src/flow.ts';
@@ -21,8 +21,15 @@ async function render(bridge: FakeBridge) {
 type Wrapper = Awaited<ReturnType<typeof render>>['wrapper'];
 
 // The documentation button is in every panel and has its own tests, so the lists below leave it out.
+// The Engine's own controls are left out in the same way.
+const serviceButtons: string[] = [
+  en.engine.start,
+  en.engine.stop,
+  en.engine.restart,
+];
 const notDocumentation = (button: { text(): string }) =>
-  button.text() !== en.documentation.open;
+  button.text() !== en.documentation.open &&
+  !serviceButtons.includes(button.text());
 
 function buttonTexts(wrapper: Wrapper) {
   return wrapper
@@ -130,7 +137,7 @@ describe('the screens', () => {
     ]);
     const panels = wrapper.findAll('details.program');
     expect(panels).toHaveLength(2);
-    const part = panels[0]!.find('.part');
+    const part = panels[0]!.find('.part.adapter');
     expect(part.text()).toContain(en.programs.adapterName);
     expect(part.find('button').text()).toBe(en.programs.addAdapter);
 
@@ -139,7 +146,9 @@ describe('the screens', () => {
       finished({ action: 'adapter-add', result: { adapter: true } }),
     );
     await wrapper.vm.$nextTick();
-    expect(wrapper.find('.part').text()).toContain(en.done['adapter-add']);
+    expect(wrapper.find('.part.adapter').text()).toContain(
+      en.done['adapter-add'],
+    );
     expect(wrapper.findAll('.status')).toHaveLength(1);
   });
 
@@ -301,7 +310,12 @@ describe('the screens', () => {
       'lmstudio-opened',
       'data-use-changed',
     ];
-    expect(Object.keys(en.steps)).toEqual([...steps, 'other']);
+    const serviceSteps = [
+      'engine-started',
+      'engine-stopped',
+      'login-start-changed',
+    ];
+    expect(Object.keys(en.steps)).toEqual([...steps, 'other', ...serviceSteps]);
   });
 
   it('keep the desktop buttons visible and disabled until the Engine is ready', async () => {
@@ -414,7 +428,7 @@ describe('the screens', () => {
     const { wrapper } = await render(bridge);
 
     expect(wrapper.text()).toContain(
-      'The installer could not update itself to version 0.2.0. It is still version 0.1.0.',
+      'The Suite Manager could not update itself to version 0.2.0. It is still version 0.1.0.',
     );
     expect(wrapper.text()).not.toContain(en.installerUpdate.heading);
     expect(wrapper.find('button.installer-update').exists()).toBe(false);
@@ -427,7 +441,7 @@ describe('the screens', () => {
 
     expect(wrapper.text()).toContain(en.installerUpdate.heading);
     expect(wrapper.text()).toContain(
-      'You are using version 0.1.0 of the installer.',
+      'You are using version 0.1.0 of the Suite Manager.',
     );
     expect(wrapper.findAll('details.program')).toHaveLength(0);
     expect(buttonTexts(wrapper)).toEqual([
@@ -884,5 +898,142 @@ describe('the documentation button', () => {
     bridge.finish(finished({ action: 'remove' }));
     await wrapper.vm.$nextTick();
     expect(documentationButtons(wrapper).length).toBe(before);
+  });
+});
+
+describe("the Engine's controls", () => {
+  async function installed(running: boolean, loginStart = true) {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+    });
+    bridge.service = { running, login_start: loginStart };
+    return { bridge, ...(await render(bridge)) };
+  }
+  const controls = (wrapper: Wrapper) => wrapper.get('.service-controls');
+  const button = (wrapper: Wrapper, name: string) =>
+    controls(wrapper)
+      .findAll('button')
+      .find((found) => found.text() === name)!;
+  const enabled = (wrapper: Wrapper) =>
+    controls(wrapper)
+      .findAll('button')
+      .filter((found) => found.attributes('disabled') === undefined)
+      .map((found) => found.text());
+
+  it('are absent without an Engine', async () => {
+    const { wrapper } = await render(new FakeBridge());
+
+    expect(wrapper.find('.service-controls').exists()).toBe(false);
+  });
+
+  it('offer to stop and restart a running Engine', async () => {
+    const { wrapper } = await installed(true);
+
+    expect(controls(wrapper).text()).toContain(en.engine.running);
+    expect(wrapper.find('summary .state.service').text()).toBe(
+      en.engine.running,
+    );
+    expect(enabled(wrapper)).toEqual([en.engine.stop, en.engine.restart]);
+  });
+
+  it('offer to start a stopped Engine, and open its panel', async () => {
+    const { wrapper } = await installed(false);
+
+    expect(wrapper.find('details.program').attributes('open')).toBeDefined();
+    expect(enabled(wrapper)).toEqual([en.engine.start]);
+  });
+
+  it('start, stop and restart the Engine without forcing', async () => {
+    const stopped = await installed(false);
+    await button(stopped.wrapper, en.engine.start).trigger('click');
+    expect(stopped.bridge.started).toEqual([{ kind: 'service_start' }]);
+
+    const first = await installed(true);
+    await button(first.wrapper, en.engine.stop).trigger('click');
+    expect(first.bridge.started).toEqual([
+      { kind: 'service_stop', force: false },
+    ]);
+
+    const second = await installed(true);
+    await button(second.wrapper, en.engine.restart).trigger('click');
+    expect(second.bridge.started).toEqual([
+      { kind: 'service_restart', force: false },
+    ]);
+  });
+
+  it('show the sign-in choice and change it', async () => {
+    const { bridge, wrapper } = await installed(true, false);
+    const box = controls(wrapper).get('input[type=checkbox]');
+    expect((box.element as unknown as { checked: boolean }).checked).toBe(
+      false,
+    );
+
+    await box.setValue(true);
+
+    expect(bridge.started).toEqual([{ kind: 'login_start', enabled: true }]);
+  });
+
+  it.each([
+    ['service_stop', 'service-stop', en.stopBusy],
+    ['service_restart', 'service-restart', en.restartBusy],
+  ] as const)(
+    'ask before %s while a refresh runs',
+    async (kind, action, words) => {
+      const { bridge, wrapper, flow } = await installed(true);
+      await button(
+        wrapper,
+        kind === 'service_stop' ? en.engine.stop : en.engine.restart,
+      ).trigger('click');
+      bridge.finish(
+        finished({
+          action,
+          ok: false,
+          problem: { reason: 'busy', detail: '' },
+          result: null,
+        }),
+      );
+      await flushPromises();
+
+      expect(wrapper.text()).toContain(words.question);
+      expect(wrapper.text()).toContain(words.body);
+      const confirm = wrapper
+        .get('[role=alertdialog]')
+        .findAll('button')
+        .find((found) => found.text() === words.confirm)!;
+      await confirm.trigger('click');
+      expect(bridge.started.at(-1)).toEqual({ kind, force: true });
+      expect(flow.state.phase).toBe('working');
+    },
+  );
+
+  it('say when the state cannot be read, and read it again', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '0.2.0a14', adapter: false },
+      installed_is: 'same',
+    });
+    bridge.serviceFails = true;
+    const { wrapper } = await render(bridge);
+    expect(controls(wrapper).text()).toContain(en.engine.unread);
+    expect(enabled(wrapper)).toEqual([en.engine.checkAgain]);
+
+    bridge.serviceFails = false;
+    await button(wrapper, en.engine.checkAgain).trigger('click');
+    await flushPromises();
+
+    expect(controls(wrapper).text()).toContain(en.engine.running);
+  });
+
+  it('read the state again when the window gets the focus', async () => {
+    const { bridge, wrapper } = await installed(true);
+    bridge.service = { running: false, login_start: true };
+
+    window.dispatchEvent(new Event('focus'));
+    await flushPromises();
+
+    expect(controls(wrapper).text()).toContain(en.engine.stopped);
+    wrapper.unmount();
   });
 });

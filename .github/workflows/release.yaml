@@ -43,7 +43,7 @@ permissions:
 
 env:
   FILE_PREFIX: Investment-Analysis-Suite-Installer
-  APP_NAME: Investment Analysis Suite Installer
+  APP_NAME: Investment Analysis Suite Manager
 
 jobs:
   prepare:
@@ -171,7 +171,7 @@ jobs:
         run: |
           tag="${{ github.ref_name }}"
           gh release create "$tag" --repo "${{ github.repository }}" --draft --verify-tag \
-            --title "Investment Analysis Suite Installer $VERSION" \
+            --title "Investment Analysis Suite Manager $VERSION" \
             --notes-file "docs/releases/$VERSION.md"
           gh release upload "$tag" --repo "${{ github.repository }}" release-files/*
           gh release edit "$tag" --repo "${{ github.repository }}" --draft=false --latest

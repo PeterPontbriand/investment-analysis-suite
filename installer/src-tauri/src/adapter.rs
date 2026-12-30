@@ -6,10 +6,8 @@
 
 use std::ffi::OsString;
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
@@ -18,7 +16,7 @@ use base64::engine::general_purpose::STANDARD;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::actions::{Setup, hide_window, own_group, start, stop_process_tree};
+use crate::actions::{Setup, hide_window, output_within};
 use crate::places::{Environment, System};
 use crate::problem::{self, Problem};
 
@@ -80,41 +78,14 @@ pub fn run_adapter(setup: &Setup, args: &[&str], input: Option<&str>) -> Result<
         ));
     }
     let mut command = Command::new(&shim);
-    command
-        .args(args)
-        .env_clear()
-        .envs(&setup.environment)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    hide_window(&mut command);
-    own_group(&mut command);
-    let mut child = start(&mut command).map_err(|error| {
-        Problem::new(
-            problem::ADAPTER_FAILED,
-            format!("{}: {error}", shim.display()),
-        )
-    })?;
-    let process = child.id();
-    if let Some(mut stdin) = child.stdin.take() {
-        // The adapter reads at most one line; a closed pipe is no failure.
-        let _ = stdin.write_all(input.unwrap_or_default().as_bytes());
-    }
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
-        let _ = sender.send(child.wait_with_output());
-    });
-    let output = match receiver.recv_timeout(COMMAND_TIME) {
-        Ok(Ok(output)) => output,
-        Ok(Err(error)) => return Err(Problem::new(problem::ADAPTER_FAILED, error.to_string())),
-        Err(_) => {
-            stop_process_tree(process);
-            return Err(Problem::new(
+    command.args(args).env_clear().envs(&setup.environment);
+    let output =
+        output_within(&mut command, input.unwrap_or_default(), COMMAND_TIME).map_err(|error| {
+            Problem::new(
                 problem::ADAPTER_FAILED,
-                "the adapter did not answer in time",
-            ));
-        }
-    };
+                format!("{}: {error}", shim.display()),
+            )
+        })?;
     let code = output.status.code().unwrap_or(-1);
     let stdout = String::from_utf8_lossy(&output.stdout);
     let document = stdout

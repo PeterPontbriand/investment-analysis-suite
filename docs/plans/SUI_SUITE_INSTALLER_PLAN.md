@@ -13,9 +13,11 @@
 | SUI.1 | [Engine and adapter install](#sui1-engine-and-adapter-install) | Complete | 2026-12-16 |
 | SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Complete | 2026-12-17 |
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Complete | 2026-12-19 |
+| SUI.7 | [Suite Manager name and Engine controls](#sui7-suite-manager-name-and-engine-controls) | Complete | 2026-12-30 |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
 | SUI.6 | [Documentation website and installer links](#sui6-documentation-website-and-installer-links) | In progress | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
+| SUI.8 | [Suite link controls](#sui8-suite-link-controls) | Planned | |
 
 ## SUI.1 Engine and adapter install
 
@@ -64,6 +66,22 @@
 - **Scope:** the Pages deploy that publishes the pages the Engine's release workflow builds, the link check over those pages, and the links from the suite installer's finish screen and from each program's entry to the website. The page builder, with its Markdown library, is in the Engine repository (DOC.1c, merged as Engine pull request 465).
 - **Branch:** `feat/sui-6-docs-website`.
 - **Detail:** the build choices are in [Appendix D](#appendix-d-sui6-build-choices). ⚠ no slice plan yet.
+
+## SUI.7 Suite Manager name and Engine controls
+
+- **Problem:** a person cannot see whether the Engine runs, and cannot stop or restart it from one place. Each application offers different controls. The name "installer" does not fit a program that also controls the Engine.
+- **Decision:** the program is renamed to "Investment Analysis Suite Manager". Its Engine panel gets the status, Start, Stop, Restart and start at sign-in (ES1, ES2, ES8 to ES10).
+- **Scope:** the rename, then the controls. The window title, application name, shortcuts, interface text and download page change. The repository, the internal application identifier and the release file addresses stay. An update leaves one entry on the computer. The other applications record their own parts (ES3 to ES7) in their own plans. The Desktop application removes its own controls (ES7) only after this unit is released.
+- **Branch:** `feat/sui-7-suite-manager`.
+- **Detail:** the approved decisions ES1 to ES11 are in [Appendix E](#appendix-e-engine-and-link-control-decisions). The build choices are in [Appendix F](#appendix-f-sui7-build-choices). The code and its rules are in [`installer/`](../../installer/README.md).
+
+## SUI.8 Suite link controls
+
+- **Problem:** a person needs one place to add a computer and to see whether the link runs.
+- **Decision:** a "Connected computers" panel beside the Engine's panel (ES11).
+- **Scope:** the link's install, status, Start, Stop, start at sign-in, "Add a computer" and the list of paired computers. It waits for the Suite link's login start and its status, start and stop commands, which belong to [that repository](https://github.com/PeterPontbriand/investment-analysis-link/blob/main/docs/PLAN.md).
+- **Branch:** to be set.
+- **Detail:** ⚠ no slice plan yet.
 
 ## Scope limits
 
@@ -552,3 +570,59 @@ These follow the Engine's decisions DW1 to DW12 (approved on 2026-12-21).
 - **Checks.** `scripts/docs_site.py` fails on a page that links to a missing file or anchor and on a missing `index.html`, `search-index.json`, `style.css` or `search.js`. The Catalogue workflow runs it in a pull request and before the Pages deploy. The Links workflow runs the script's tests.
 - **Installer links.** A "Read the documentation" button is in the Engine panel, in the Desktop app panel and in the result after an install or an update. It opens `https://peterpontbriand.github.io/investment-analysis-suite/docs/` through the system's browser, with the open-a-link code that the installer already has for LM Studio. It opens only that fixed address. When the system refuses, the screen shows the address. No dependency is added.
 - **Download page.** `site/index.html` links to `docs/`.
+
+## Appendix E: Engine and link control decisions
+
+The project owner approved these decisions on 2026-12-30. "What exists now" describes that date. "Suite installer" is the program's name before ES10.
+
+### What exists now
+
+- The Engine already has `ian service start`, `stop`, `status`, `enable` and `disable`. No Engine change is needed.
+- The Desktop app starts the Engine when it opens. It has a "The Engine is stopped" screen with a Start button. Its Settings screen has status, Restart, Stop and "Start the Engine when I log in".
+- Portfolio has a "Start Engine" button on the Valuation and Beta panels only. Its price message says "Start it" and offers no button there. It finds the Engine only through the system PATH.
+- The suite installer ("Investment Analysis Suite") has "Start the Engine when I sign in". It has no Start, Stop or status controls.
+- The Assistant app has no screens yet.
+
+### Decisions
+
+- **ES1. Two levels.** Every app can start the Engine where the user is. Full controls (status, Start, Stop, Restart, start at sign-in) are in one place.
+- **ES2. The one place is today's "Investment Analysis Suite Installer", renamed (ES10).** Every user has it, because it installs the Engine. It gets an Engine status line and the controls, inside the Engine's panel.
+- **ES3. No forced detour.** A user who only needs to start the Engine does not leave the app. The app shows "The Engine is stopped" with a "Start the Engine" button, then reads its data again by itself.
+- **ES4. Start on open.** Every app starts the Engine when the app opens, as the Desktop app does now. It does not start it again by itself while the app stays open, so a Stop by the user holds.
+- **ES5. Same words and same place.** All apps use the same message and button label, in one notice at the top of the screen. A screen does not repeat it in each panel.
+- **ES6. Find the Engine the same way.** All apps find the Engine as the Desktop app does (the Engine's runtime folder), not only through the PATH.
+- **ES7. Desktop Settings.** Stop, Restart and "start at sign-in" leave the Desktop's Settings. Settings keeps a status line and an "Engine controls" button that opens the Suite Manager. Connected applications and the diagnostic report stay in the Desktop for now.
+- **ES8. Stop during a refresh.** The Suite Manager asks before it stops or restarts while a refresh runs, with the Desktop's current wording.
+- **ES9. This computer only.** The controls act on the Engine on this computer. An app that uses an Engine on another computer (Investment Analysis Link, later) shows that Engine's state and offers no Start or Stop.
+- **ES10. Rename it to "Investment Analysis Suite Manager"** ("the Suite Manager" in running text). Managing covers installing, updating, starting, stopping and pairing. The short name is safe to use alone. Other choices: "Suite Control Panel" (says where the switches are, but Windows has its own Control Panel, so the full name is always needed), "Suite Host Manager" ("host" already means the always-on computer that runs the Engine) or "Suite Configurator" (suggests settings that you set once).
+  - The window title, app name, shortcuts, interface text, download page and user docs of every app change.
+  - The repository, the internal app identifier and the release file addresses stay, so that updates keep working.
+  - The update from the installer must leave one entry on the computer, with no old name left behind.
+- **ES11. The Suite link is controlled in the same app.** The approved Suite link plan (LK16) already puts "Add a computer" and the list of paired computers there. This adds a "Connected computers" panel beside the Engine's panel, with the link's status, Start, Stop and start at sign-in. The panel installs the link when the user first presses "Add a computer".
+  - An app that needs a stopped link shows the same kind of notice and Start button as for the Engine (ES3, ES5).
+  - A computer with no screen uses the terminal commands.
+
+### Order of work
+
+1. Suite Manager: rename, then status and controls (ES2, ES8, ES10).
+2. Portfolio: notice, start on open, finding the Engine (ES3 to ES6).
+3. Desktop: notice wording and Settings (ES5, ES7). ES7 ships after step 1 is released.
+4. Assistant: ES3 to ES6 are written into its first app plan.
+5. Link controls (ES11): after the link has login start, status and stop commands (its LINK.3), with the installer screens of the Suite link plan.
+
+### Not included
+
+- A shared code library for the apps. Each app implements the same written rule.
+- A tray icon.
+
+## Appendix F: SUI.7 build choices
+
+These choices settle what ES1 to ES11 leave open. They change none of them.
+
+- **Where the controls are.** A "Background service" part inside the Engine's panel, with the status, **Start**, **Stop**, **Restart** and the sign-in check box. The panel's title row also shows **Running** or **Stopped**.
+- **How it acts.** Only through the installed Engine's `ian service` commands with `--json`. No catalogue and no network is needed.
+- **No start on open.** The Suite Manager does not start the Engine when it opens. A person opens it to see and control the Engine, so a **Stop** holds. ES4 is for the applications.
+- **Status.** The Suite Manager reads it at its start, after each action and when its window gets the focus.
+- **Old name on Windows.** The setup program installs into a folder with the new name and removes the old entry and shortcuts. A copy of the program stays at the old path until its first start, because an old installer that updates itself starts that path. A shortcut or taskbar pin that a person made to the old path stops working after that start.
+- **Old name on macOS.** The new program renames its `.app` folder at its first start, and starts again.
+- **Linux.** The AppImage keeps its file name, which holds "Installer".

@@ -53,6 +53,18 @@ const heading = computed(() =>
 );
 const stepText = (step: string) =>
   has(`steps.${step}`) ? dynamic(`steps.${step}`) : t('steps.other');
+// Starting and stopping the Engine takes seconds, not minutes.
+const quick = computed(() =>
+  ['service_start', 'service_stop', 'service_restart', 'login_start'].includes(
+    state.action?.kind ?? '',
+  ),
+);
+// Stopping or restarting while a refresh runs or waits: the question to ask, or null for another action.
+const busyService = computed(() => {
+  if (state.action?.kind === 'service_stop') return 'stopBusy';
+  if (state.action?.kind === 'service_restart') return 'restartBusy';
+  return null;
+});
 const removing = computed(
   () => state.action?.kind === 'remove' || state.action?.kind === 'remove_all',
 );
@@ -60,16 +72,22 @@ const removing = computed(
 const finished = computed(() => state.finished);
 const result = computed(() => finished.value?.result ?? {});
 const summary = computed(() =>
-  finished.value
-    ? t(`done.${finished.value.action}` as MessageKey, {
-        version: text(result.value.engine_version ?? result.value.version),
-        mode: t(
-          result.value.data_use === 'share'
-            ? 'done.dataUseShare'
-            : 'done.dataUseWithhold',
-        ),
-      })
-    : '',
+  finished.value?.action === 'login-start'
+    ? t(
+        result.value.login_start === true
+          ? 'done.loginStartOn'
+          : 'done.loginStartOff',
+      )
+    : finished.value
+      ? t(`done.${finished.value.action}` as MessageKey, {
+          version: text(result.value.engine_version ?? result.value.version),
+          mode: t(
+            result.value.data_use === 'share'
+              ? 'done.dataUseShare'
+              : 'done.dataUseWithhold',
+          ),
+        })
+      : '',
 );
 const kept = computed(() => {
   const folders = result.value.kept;
@@ -153,7 +171,7 @@ const problemText = computed(() => {
       <p>
         <strong>{{ heading }}</strong>
       </p>
-      <p>{{ t('working.patience') }}</p>
+      <p v-if="!quick">{{ t('working.patience') }}</p>
       <ol class="steps" aria-live="polite">
         <li v-for="(step, index) in state.steps" :key="index">
           {{ stepText(step) }}
@@ -166,6 +184,27 @@ const problemText = computed(() => {
       <div v-else class="actions">
         <button type="button" @click="flow.cancelWait()">
           {{ t('working.cancelWait') }}
+        </button>
+      </div>
+    </div>
+
+    <div
+      v-else-if="state.phase === 'busy' && busyService"
+      class="status"
+      role="alertdialog"
+      aria-labelledby="service-busy-question"
+    >
+      <p id="service-busy-question">
+        <strong>{{ t(`${busyService}.question` as MessageKey) }}</strong>
+      </p>
+      <p>{{ t(`${busyService}.body` as MessageKey) }}</p>
+      <p v-if="busyService === 'stopBusy'">{{ t('stopBusy.scheduled') }}</p>
+      <div class="actions">
+        <button type="button" @click="flow.forceEngine()">
+          {{ t(`${busyService}.confirm` as MessageKey) }}
+        </button>
+        <button type="button" class="secondary" @click="flow.later()">
+          {{ t(`${busyService}.keep` as MessageKey) }}
         </button>
       </div>
     </div>

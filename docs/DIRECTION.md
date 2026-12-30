@@ -22,6 +22,7 @@ Consequences ruled on the same day:
 | Investment Analysis Assistant (IAA) | Code and plan: private `investment-analysis-assistant-app` ([2026-12-23 record](#investment-analysis-assistant-repository-created-2026-12-23)). Earlier planning and reference code: [investment-analysis-assistant](https://github.com/PeterPontbriand/investment-analysis-assistant) | Planned |
 | Investment Analysis Evaluator (IAE) | None yet | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
 | Portfolio application | None yet; named by the [2026-12-15 record](#investment-analysis-portfolio-named-2026-12-15) | Described in [Product boundaries](PRODUCT_BOUNDARIES.md) |
+| Investment Analysis Link | `investment-analysis-link` ([2026-12-30 record](#investment-analysis-link-2026-12-30-project-owner)) | Planned |
 
 This repository holds the suite's documentation only. The project owner decides separately on a rename of the existing applications or on a suite brand, when a public launch is near. Repository names can change later, because GitHub redirects the old address.
 
@@ -100,6 +101,15 @@ When the Portfolio API is built, the Assistant may request a named portfolio ana
 
 This amends the rule that names the Engine API as the only route between applications. The Portfolio API's shape belongs in the Portfolio plan when that plan is needed.
 
+## Assistant reads the portfolio snapshot (2026-12-30, project owner)
+
+The project owner approved this rule on 2026-12-30. It amends the [2026-12-15 record](#assistant-requests-portfolio-analysis-2026-12-15), which let the Assistant request a named portfolio analysis only.
+
+- **Snapshot.** The Assistant may also read a snapshot of the portfolio from Investment Analysis Portfolio: accounts, holdings, cash and totals. The Portfolio app calculates every number in it.
+- **Consent.** The Portfolio API is off until the user turns it on. The user allows each application before it can read. The API accepts connections from the same computer only.
+- **Read only.** The API changes no account, instrument or transaction. The Assistant still does not read the Portfolio database.
+- **Where the shape is defined.** The Portfolio repository documents the API and holds its decisions.
+
 ## Investment Analysis Portfolio repository created (2026-12-23)
 
 On 2026-12-23, the project owner approved the first plan of Investment Analysis Portfolio. The plan is in `docs/PLAN.md` of the new [`investment-analysis-portfolio`](https://github.com/PeterPontbriand/investment-analysis-portfolio) repository. This record amends the "does not yet exist" statements in [Investment Analysis Portfolio named (2026-12-15)](DIRECTION.md#investment-analysis-portfolio-named-2026-12-15) and in [Product boundaries](PRODUCT_BOUNDARIES.md#investment-analysis-portfolio).
@@ -120,11 +130,34 @@ On 2026-12-23, the project owner approved the first plan of Investment Analysis 
 - **Models.** Version 1 uses local models only.
 - **Order.** The order of the Assistant units is recorded in its plan. This record is the only suite change that version 1 of the Assistant plans.
 
+## Investment Analysis Link (2026-12-30, project owner)
+
+The project owner approved these rules on 2026-12-30. They answer the "remote access" question of the [shared-service record](#the-engine-as-a-shared-service-2026-12-08-project-owner) and of the [Engine 1.0 record](#engine-10-the-desktop-release-and-the-mcp-adapter-2026-12-12-project-owner), for the local network only.
+
+- **A separate application.** Investment Analysis Link connects the computers of one user on their local network. It lives in its own repository, `investment-analysis-link`. It is open source under Apache-2.0.
+- **Its job.** It pairs computers, encrypts the connection, finds the computers and passes messages between applications. It holds no analysis, no user data and no model. It does not store or log the content that it passes.
+- **Where it runs.** Only paired computers run it. The suite installer installs it when the user first adds a computer.
+- **Pairing.** Both computers show the same number, and the user confirms it on both. The user types no code. A computer that joins through one member is paired with the whole group.
+- **Applications stay local.** No other application listens on the network. Each application still decides who may connect to it. Pairing opens no application.
+- **The Engine.** The Engine does not pair computers or listen on the network. It keeps the Engine host's role, failover and backups, and reaches the other computer through the link.
+- **Models.** The link may pass the Assistant's requests to a model on another computer of the user. The [rule that models stay outside the Engine](#models-stay-outside-the-engine-2026-12-06-project-owner) stands.
+- **Reach.** Nothing opens to the internet.
+
+## The Suite Manager and the Engine controls (2026-12-30, project owner)
+
+The project owner approved these rules on 2026-12-30. They amend the [suite installer record](#the-suite-installer-2026-12-13-project-owner) where it says the program's name and job. The [suite installer plan](plans/SUI_SUITE_INSTALLER_PLAN.md#appendix-e-engine-and-link-control-decisions) holds the decisions (ES1 to ES11).
+
+- **Name.** The suite installer is renamed to "Investment Analysis Suite Manager". Version 0.2.0 carries the new name. Earlier records keep the name "suite installer".
+- **One place for controls.** The Suite Manager holds the full controls of the Engine and of Investment Analysis Link: status, start, stop and start at sign-in. It also restarts the Engine.
+- **Start where you are.** Every application can start the Engine from its own screen, and starts it when the application opens. No application stops the Engine outside the Suite Manager.
+- **This computer only.** The controls act on the programs of this computer.
+
 ## Rules that bind every application
 
 - Applications reach each other only through a stated API route.
 - The Engine's versioned local HTTP API provides evidence.
 - When the Portfolio API is built, the Assistant may request a named portfolio analysis through it. The Portfolio app sends the needed holdings to the Engine and returns the Engine's result.
+- An application reaches another computer only through Investment Analysis Link. The link changes no route between applications.
 - No application reads another's database or imports its code.
 - A document in one application's repository may describe another application only as an external client of the API, with a link here. It does not plan that application's behaviour.
 - Anything needed later lives in a repository, never only in a chat, a project file or a note.
