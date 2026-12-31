@@ -57,6 +57,8 @@ pub const CLAUDE_FILE_UNREADABLE: &str = "claude_file_unreadable";
 pub const CLAUDE_NOT_FOUND: &str = "claude_not_found";
 /// LM Studio is not installed on this computer.
 pub const LM_STUDIO_NOT_FOUND: &str = "lm_studio_not_found";
+/// LM Studio is installed but has never been opened.
+pub const LM_STUDIO_NOT_OPENED: &str = "lm_studio_not_opened";
 /// The link for LM Studio could not be opened.
 pub const LM_STUDIO_OPEN_FAILED: &str = "lm_studio_open_failed";
 /// The data-use mode could not be changed.

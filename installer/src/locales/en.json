@@ -190,6 +190,7 @@
     "claude_file_unreadable": "Claude Desktop's settings file could not be read, so it was not changed. Copy the lines under Other AI apps instead.",
     "claude_not_found": "Claude Desktop is not installed on this computer.",
     "lm_studio_not_found": "LM Studio is not installed on this computer.",
+    "lm_studio_not_opened": "Open LM Studio once, then click Add to LM Studio again.",
     "lm_studio_open_failed": "LM Studio could not be opened. Copy the lines under Other AI apps instead.",
     "data_use_failed": "What AI apps can read was not changed. Open Details to see why.",
     "service_failed": "The Engine did not do what was asked. Open Details to see why."
