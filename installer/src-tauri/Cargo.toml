@@ -1,6 +1,6 @@
 [package]
 name = "investment-analysis-suite"
-version = "0.3.0"
+version = "0.3.1"
 description = "Investment Analysis Suite Manager: installs and updates the Investment Analysis apps and runs the Engine"
 license = "Apache-2.0"
 edition = "2024"

@@ -24,14 +24,50 @@ const toggleLoginStart = (event: unknown) =>
 
 <template>
   <section class="part service-controls" aria-labelledby="service-heading">
-    <div class="part-title">
-      <h4 id="service-heading">{{ t('engine.heading') }}</h4>
-      <span
-        class="state"
-        :class="{ attention: service?.running === false }"
-        role="status"
-        >{{ statusText }}</span
-      >
+    <div class="row">
+      <div class="part-title">
+        <h4 id="service-heading">{{ t('engine.heading') }}</h4>
+        <span
+          class="state"
+          :class="{ attention: service?.running === false }"
+          role="status"
+          >{{ statusText }}</span
+        >
+      </div>
+      <div class="actions">
+        <button
+          v-if="state.serviceUnread"
+          type="button"
+          class="secondary"
+          :disabled="flow.running.value"
+          @click="flow.refreshService()"
+        >
+          {{ t('engine.checkAgain') }}
+        </button>
+        <button
+          type="button"
+          :disabled="blocked || service?.running !== false"
+          @click="flow.startEngine()"
+        >
+          {{ t('engine.start') }}
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          :disabled="blocked || !service?.running"
+          @click="flow.stopEngine()"
+        >
+          {{ t('engine.stop') }}
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          :disabled="blocked || !service?.running"
+          @click="flow.restartEngine()"
+        >
+          {{ t('engine.restart') }}
+        </button>
+      </div>
     </div>
     <label class="choice">
       <input
@@ -42,39 +78,5 @@ const toggleLoginStart = (event: unknown) =>
       />
       {{ t('programs.loginStart') }}
     </label>
-    <div class="actions">
-      <button
-        v-if="state.serviceUnread"
-        type="button"
-        class="secondary"
-        :disabled="flow.running.value"
-        @click="flow.refreshService()"
-      >
-        {{ t('engine.checkAgain') }}
-      </button>
-      <button
-        type="button"
-        :disabled="blocked || service?.running !== false"
-        @click="flow.startEngine()"
-      >
-        {{ t('engine.start') }}
-      </button>
-      <button
-        type="button"
-        class="secondary"
-        :disabled="blocked || !service?.running"
-        @click="flow.stopEngine()"
-      >
-        {{ t('engine.stop') }}
-      </button>
-      <button
-        type="button"
-        class="secondary"
-        :disabled="blocked || !service?.running"
-        @click="flow.restartEngine()"
-      >
-        {{ t('engine.restart') }}
-      </button>
-    </div>
   </section>
 </template>

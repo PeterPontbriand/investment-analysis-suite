@@ -59,117 +59,131 @@ async function copy(): Promise<void> {
 
 <template>
   <div class="connect">
-    <p
-      class="adapter-status"
-      :class="{ trouble: !adapter.connected }"
-      role="status"
-    >
-      {{ statusText }}
-    </p>
-    <div class="actions">
-      <button
-        type="button"
-        class="secondary"
-        :disabled="running || adapter.connected || !adapter.supported"
-        @click="flow.setUpAdapter()"
-      >
-        {{ t('connect.setUpAgain') }}
-      </button>
-    </div>
-    <p>{{ t('connect.permissions') }}</p>
-
-    <h5>{{ t('connect.heading') }}</h5>
-    <div v-if="hasClaude" class="host">
-      <h6>{{ t('connect.claudeName') }}</h6>
-      <div class="actions">
-        <button
-          type="button"
-          :disabled="blocked || !adapter.claude_found"
-          @click="flow.addClaudeDesktop()"
+    <div class="section">
+      <div class="row">
+        <p
+          class="adapter-status"
+          :class="{ trouble: !adapter.connected }"
+          role="status"
         >
-          {{ t('connect.claudeAdd') }}
-        </button>
-      </div>
-      <p v-if="!adapter.claude_found" class="hint">
-        {{ t('connect.claudeNotFound') }}
-      </p>
-      <p v-else-if="adapter.claude_added" class="hint">
-        {{ t('connect.claudeAdded') }}
-      </p>
-    </div>
-    <div class="host">
-      <h6>{{ t('connect.lmName') }}</h6>
-      <div class="actions">
-        <button
-          type="button"
-          :disabled="blocked || !adapter.lm_studio_found"
-          @click="flow.addLmStudio()"
-        >
-          {{ t('connect.lmAdd') }}
-        </button>
-      </div>
-      <p class="hint">
-        {{
-          adapter.lm_studio_found
-            ? t('connect.lmAbout')
-            : t('connect.lmNotFound')
-        }}
-      </p>
-    </div>
-    <details class="host other" @toggle="openOther">
-      <summary>{{ t('connect.otherName') }}</summary>
-      <p>{{ t('connect.otherAbout') }}</p>
-      <p v-if="linesProblem" class="hint">{{ t('connect.linesProblem') }}</p>
-      <template v-else>
-        <pre class="lines">{{ lines }}</pre>
+          {{ statusText }}
+        </p>
         <div class="actions">
           <button
             type="button"
             class="secondary"
-            :disabled="!lines"
-            @click="copy()"
+            :disabled="running || adapter.connected || !adapter.supported"
+            @click="flow.setUpAdapter()"
           >
-            {{ copied ? t('connect.copied') : t('connect.copy') }}
+            {{ t('connect.setUpAgain') }}
           </button>
         </div>
-      </template>
-    </details>
-
-    <h5>{{ t('connect.dataHeading') }}</h5>
-    <p>{{ modeText(mode) }}</p>
-    <div
-      v-if="state.confirmingDataUse"
-      class="confirm"
-      role="alertdialog"
-      aria-labelledby="data-use-question"
-    >
-      <p id="data-use-question">
-        <strong>{{ modeText(state.confirmingDataUse) }}</strong>
-      </p>
-      <div class="actions">
-        <button type="button" @click="flow.changeDataUse()">
-          {{
-            t(
-              state.confirmingDataUse === 'share'
-                ? 'connect.dataToShare'
-                : 'connect.dataToWithhold',
-            )
-          }}
-        </button>
-        <button type="button" class="secondary" @click="flow.keepDataUse()">
-          {{ t('connect.dataCancel') }}
-        </button>
       </div>
+      <p>{{ t('connect.permissions') }}</p>
     </div>
-    <div v-else class="actions">
-      <button
-        type="button"
-        class="secondary"
-        :disabled="blocked"
-        @click="flow.askDataUse(otherMode)"
+
+    <div class="section">
+      <h5>{{ t('connect.heading') }}</h5>
+      <div v-if="hasClaude" class="row host">
+        <div>
+          <h6>{{ t('connect.claudeName') }}</h6>
+          <p v-if="!adapter.claude_found" class="hint">
+            {{ t('connect.claudeNotFound') }}
+          </p>
+          <p v-else-if="adapter.claude_added" class="hint">
+            {{ t('connect.claudeAdded') }}
+          </p>
+        </div>
+        <div class="actions">
+          <button
+            type="button"
+            :disabled="blocked || !adapter.claude_found"
+            @click="flow.addClaudeDesktop()"
+          >
+            {{ t('connect.claudeAdd') }}
+          </button>
+        </div>
+      </div>
+      <div class="row host">
+        <div>
+          <h6>{{ t('connect.lmName') }}</h6>
+          <p class="hint">
+            {{
+              adapter.lm_studio_found
+                ? t('connect.lmAbout')
+                : t('connect.lmNotFound')
+            }}
+          </p>
+        </div>
+        <div class="actions">
+          <button
+            type="button"
+            :disabled="blocked || !adapter.lm_studio_found"
+            @click="flow.addLmStudio()"
+          >
+            {{ t('connect.lmAdd') }}
+          </button>
+        </div>
+      </div>
+      <details class="host other" @toggle="openOther">
+        <summary>{{ t('connect.otherName') }}</summary>
+        <p>{{ t('connect.otherAbout') }}</p>
+        <p v-if="linesProblem" class="hint">{{ t('connect.linesProblem') }}</p>
+        <template v-else>
+          <pre class="lines">{{ lines }}</pre>
+          <div class="actions">
+            <button
+              type="button"
+              class="secondary"
+              :disabled="!lines"
+              @click="copy()"
+            >
+              {{ copied ? t('connect.copied') : t('connect.copy') }}
+            </button>
+          </div>
+        </template>
+      </details>
+    </div>
+
+    <div class="section">
+      <h5>{{ t('connect.dataHeading') }}</h5>
+      <div class="row">
+        <p>{{ modeText(mode) }}</p>
+        <div v-if="!state.confirmingDataUse" class="actions">
+          <button
+            type="button"
+            class="secondary"
+            :disabled="blocked"
+            @click="flow.askDataUse(otherMode)"
+          >
+            {{ t('connect.dataChange') }}
+          </button>
+        </div>
+      </div>
+      <div
+        v-if="state.confirmingDataUse"
+        class="confirm"
+        role="alertdialog"
+        aria-labelledby="data-use-question"
       >
-        {{ t('connect.dataChange') }}
-      </button>
+        <p id="data-use-question">
+          <strong>{{ modeText(state.confirmingDataUse) }}</strong>
+        </p>
+        <div class="actions">
+          <button type="button" @click="flow.changeDataUse()">
+            {{
+              t(
+                state.confirmingDataUse === 'share'
+                  ? 'connect.dataToShare'
+                  : 'connect.dataToWithhold',
+              )
+            }}
+          </button>
+          <button type="button" class="secondary" @click="flow.keepDataUse()">
+            {{ t('connect.dataCancel') }}
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
