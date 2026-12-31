@@ -24,6 +24,8 @@ use crate::problem::{self, Problem};
 pub const SERVER_NAME: &str = "investment-analysis-engine";
 /// The settings file of Claude Desktop.
 const CLAUDE_FILE: &str = "claude_desktop_config.json";
+/// The package folder name of a packaged Claude Desktop on Windows.
+const CLAUDE_PACKAGE: &str = "Claude_pzs8sxrjxfjjc";
 /// The ending of the copy that keeps Claude Desktop's file as it was before the first change.
 const BACKUP_SUFFIX: &str = ".before-investment-analysis";
 /// How long an adapter command may run.
@@ -295,9 +297,13 @@ fn home(environment: &Environment, system: System) -> Option<PathBuf> {
 /// Claude Desktop's settings folder; `None` on a system that has no Claude Desktop.
 pub fn claude_folder(environment: &Environment, system: System) -> Option<PathBuf> {
     match system {
-        System::Windows => variable(environment, "APPDATA")
-            .or_else(|| home(environment, system).map(|home| home.join("AppData").join("Roaming")))
-            .map(|folder| folder.join("Claude")),
+        System::Windows => packaged_claude_folder(environment).or_else(|| {
+            variable(environment, "APPDATA")
+                .or_else(|| {
+                    home(environment, system).map(|home| home.join("AppData").join("Roaming"))
+                })
+                .map(|folder| folder.join("Claude"))
+        }),
         System::MacOs => home(environment, system).map(|home| {
             home.join("Library")
                 .join("Application Support")
@@ -305,6 +311,24 @@ pub fn claude_folder(environment: &Environment, system: System) -> Option<PathBu
         }),
         System::Linux => None,
     }
+}
+
+/// Windows runs a packaged (MSIX) Claude Desktop with its own copy of `%APPDATA%`, inside the package's folder. That
+/// copy's settings folder, when it exists, is the one Claude Desktop reads.
+fn packaged_claude_folder(environment: &Environment) -> Option<PathBuf> {
+    variable(environment, "LOCALAPPDATA")
+        .or_else(|| {
+            home(environment, System::Windows).map(|home| home.join("AppData").join("Local"))
+        })
+        .map(|local| {
+            local
+                .join("Packages")
+                .join(CLAUDE_PACKAGE)
+                .join("LocalCache")
+                .join("Roaming")
+                .join("Claude")
+        })
+        .filter(|folder| folder.is_dir())
 }
 
 fn claude_file(environment: &Environment, system: System) -> Option<PathBuf> {
@@ -678,6 +702,31 @@ mod tests {
             claude_folder(&windows, System::Windows).unwrap(),
             Path::new("C:\\U\\AppData\\Roaming").join("Claude")
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_packaged_claude_desktop_on_windows_is_read_from_its_package_folder() {
+        let root = test_folder("adapter-claude-package");
+        let text = |path: PathBuf| path.to_string_lossy().into_owned();
+        let mut windows = Environment::new();
+        windows.insert("APPDATA".into(), text(root.join("Roaming")));
+        windows.insert("LOCALAPPDATA".into(), text(root.join("Local")));
+        assert_eq!(
+            claude_folder(&windows, System::Windows).unwrap(),
+            root.join("Roaming").join("Claude")
+        );
+
+        let packaged = root
+            .join("Local")
+            .join("Packages")
+            .join(CLAUDE_PACKAGE)
+            .join("LocalCache")
+            .join("Roaming")
+            .join("Claude");
+        fs::create_dir_all(&packaged).unwrap();
+
+        assert_eq!(claude_folder(&windows, System::Windows).unwrap(), packaged);
         let _ = fs::remove_dir_all(&root);
     }
 
