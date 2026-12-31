@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { appVersion } from '../../src/appVersion.ts';
 import App from '../../src/App.vue';
 import { createFlow, flowKey } from '../../src/flow.ts';
 import { createAppI18n } from '../../src/i18n.ts';
@@ -27,8 +28,10 @@ const serviceButtons: string[] = [
   en.engine.stop,
   en.engine.restart,
 ];
+const menu: string[] = [en.nav.apps, en.nav.about];
 const notDocumentation = (button: { text(): string }) =>
   button.text() !== en.documentation.open &&
+  !menu.includes(button.text()) &&
   !serviceButtons.includes(button.text());
 
 function buttonTexts(wrapper: Wrapper) {
@@ -68,14 +71,33 @@ function disabled(wrapper: Wrapper, panel = 0) {
 }
 
 describe('the screens', () => {
-  it('show the suite icon beside the installer title', async () => {
+  it('show the suite icon beside the name in the side menu', async () => {
     const { wrapper } = await render(new FakeBridge());
-    const heading = wrapper.get('h1');
+    const heading = wrapper.get('.product');
     const icon = heading.get('img');
     expect(icon.attributes('src')).toBeTruthy();
     expect(icon.attributes('width')).toBe('40');
     expect(icon.attributes('height')).toBe('40');
     expect(heading.text()).toBe(en.app.title);
+  });
+
+  it('show the versions on the About screen and come back', async () => {
+    const { wrapper } = await render(new FakeBridge());
+    expect(wrapper.get('h1').text()).toBe(en.nav.apps);
+
+    await wrapper.get('button.nav-about').trigger('click');
+
+    expect(wrapper.get('h1').text()).toBe(en.nav.about);
+    expect(wrapper.get('button.nav-about').attributes('aria-current')).toBe(
+      'page',
+    );
+    expect(wrapper.text()).toContain(appVersion);
+    expect(wrapper.text()).toContain(en.about.notInstalled);
+
+    await wrapper.get('button.nav-apps').trigger('click');
+
+    expect(wrapper.get('h1').text()).toBe(en.nav.apps);
+    expect(wrapper.find('dl').exists()).toBe(false);
   });
 
   it('offer the install, and no adapter, when no engine is installed', async () => {

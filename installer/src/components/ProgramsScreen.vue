@@ -118,7 +118,7 @@ const onToggle = () => {
 </script>
 
 <template>
-  <section aria-labelledby="programs-heading">
+  <section aria-labelledby="page-heading">
     <p>{{ t('programs.suiteAbout') }}</p>
     <p v-if="overview.suite.update_failed" class="notice" role="alert">
       {{
@@ -139,7 +139,6 @@ const onToggle = () => {
         {{ t('programs.installerLink') }}
       </button>
     </div>
-    <h2 id="programs-heading">{{ t('programs.heading') }}</h2>
     <p v-if="!listed" class="notice" role="alert">
       {{ t('programs.noList') }}
       <button type="button" :disabled="running" @click="flow.load()">

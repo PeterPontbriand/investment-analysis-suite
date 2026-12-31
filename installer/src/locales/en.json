@@ -2,11 +2,23 @@
   "app": {
     "title": "Investment Analysis Suite Manager"
   },
+  "nav": {
+    "label": "Screens",
+    "apps": "Apps",
+    "about": "About"
+  },
+  "about": {
+    "intro": "The Suite Manager installs, updates, and removes the apps of the Investment Analysis Suite, and starts and stops the Engine.",
+    "version": "Version",
+    "license": "License",
+    "licenseName": "Apache License 2.0",
+    "appsHeading": "Installed apps",
+    "notInstalled": "Not installed"
+  },
   "loading": "Reading the list of apps…",
   "programs": {
     "suiteAbout": "The Investment Analysis Suite helps you analyze investments with apps that work together on this computer. Use the Suite Manager to install, update, or remove them, and to start or stop the Engine.",
     "moreApps": "More apps will appear here when they are available.",
-    "heading": "Apps",
     "engineName": "Investment Analysis Engine",
     "engineAbout": "The Engine performs the analysis for the other apps, so it needs to remain installed. It runs in the background.",
     "engineAboutNew": "The Engine performs the analysis for the other apps, so install it first. Once installed, it runs in the background.",
