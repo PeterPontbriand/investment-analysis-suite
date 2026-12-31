@@ -25,12 +25,6 @@ use crate::problem::{self, Problem};
 pub const SERVER_NAME: &str = "investment-analysis-engine";
 /// The settings file of Claude Desktop.
 const CLAUDE_FILE: &str = "claude_desktop_config.json";
-/// The uninstall entry of LM Studio's Windows setup, for the current user and for all users. The name is the same
-/// for every version of LM Studio.
-const LM_STUDIO_KEYS: [&str; 2] = [
-    r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\c6dbe996-22a9-5998-b542-7abe33da3b83",
-    r"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\c6dbe996-22a9-5998-b542-7abe33da3b83",
-];
 /// The ending of the copy that keeps Claude Desktop's file as it was before the first change.
 const BACKUP_SUFFIX: &str = ".before-investment-analysis";
 /// How long an adapter command may run.
@@ -473,6 +467,13 @@ pub fn remove_from_claude(setup: &Setup) -> bool {
 
 // ---------------------------------------------------------------------------------------------------------------
 // LM Studio
+
+/// The uninstall entry of LM Studio's Windows setup, for the current user and for all users. The name is the same
+/// for every version of LM Studio.
+const LM_STUDIO_KEYS: [&str; 2] = [
+    r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\c6dbe996-22a9-5998-b542-7abe33da3b83",
+    r"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\c6dbe996-22a9-5998-b542-7abe33da3b83",
+];
 
 /// Whether LM Studio is on this computer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
