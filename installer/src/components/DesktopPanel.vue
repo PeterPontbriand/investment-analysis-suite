@@ -88,43 +88,49 @@ const onToggle = () => {
     <ActionStatus part="desktop" />
 
     <p>{{ t('programs.desktopAbout') }}</p>
-    <p v-if="versions" class="versions">{{ versions }}</p>
     <p v-if="reason" class="notice">{{ reason }}</p>
     <p v-if="desktop.installed_is === 'newer'">
       {{ t('programs.desktopIsNewer') }}
     </p>
     <p class="note">{{ t('programs.desktopOpen') }}</p>
-    <DocumentationLink />
 
-    <div v-if="!state.confirmingRemoveDesktop" class="actions">
-      <button
-        v-if="!installed"
-        type="button"
-        :disabled="blocked || !canChange"
-        @click="flow.installDesktop()"
-      >
-        {{ t('programs.installDesktop') }}
-      </button>
-      <template v-else>
-        <button
-          type="button"
-          :disabled="blocked || !canChange || desktop.installed_is !== 'older'"
-          @click="flow.updateDesktop()"
-        >
-          {{ t('programs.updateDesktop') }}
-        </button>
-        <button
-          type="button"
-          class="secondary"
-          :disabled="blocked"
-          @click="flow.askRemoveDesktop()"
-        >
-          {{ t('programs.removeDesktop') }}
-        </button>
-      </template>
+    <div class="row">
+      <p v-if="versions" class="versions">{{ versions }}</p>
+      <div class="actions">
+        <DocumentationLink />
+        <template v-if="!state.confirmingRemoveDesktop">
+          <button
+            v-if="!installed"
+            type="button"
+            :disabled="blocked || !canChange"
+            @click="flow.installDesktop()"
+          >
+            {{ t('programs.installDesktop') }}
+          </button>
+          <template v-else>
+            <button
+              type="button"
+              :disabled="
+                blocked || !canChange || desktop.installed_is !== 'older'
+              "
+              @click="flow.updateDesktop()"
+            >
+              {{ t('programs.updateDesktop') }}
+            </button>
+            <button
+              type="button"
+              class="secondary"
+              :disabled="blocked"
+              @click="flow.askRemoveDesktop()"
+            >
+              {{ t('programs.removeDesktop') }}
+            </button>
+          </template>
+        </template>
+      </div>
     </div>
     <div
-      v-else
+      v-if="state.confirmingRemoveDesktop"
       class="confirm"
       role="alertdialog"
       aria-labelledby="confirm-desktop-question"
