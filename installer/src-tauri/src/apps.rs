@@ -135,7 +135,7 @@ const WINDOWS_KEY: &str =
     r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Investment Analysis Desktop";
 
 /// The text after `REG_SZ` of the value `name` in the output of `reg query`.
-fn registry_value(text: &str, name: &str) -> Option<String> {
+pub(crate) fn registry_value(text: &str, name: &str) -> Option<String> {
     text.lines().find_map(|line| {
         let (key, value) = line.trim().split_once("REG_SZ")?;
         (key.trim() == name).then(|| value.trim().to_string())

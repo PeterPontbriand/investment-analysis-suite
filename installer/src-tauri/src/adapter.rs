@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::actions::{Setup, hide_window, output_within};
+use crate::apps::registry_value;
 use crate::places::{Environment, System};
 use crate::problem::{self, Problem};
 
@@ -224,8 +225,7 @@ pub fn overview(setup: &Setup) -> AdapterOverview {
         claude_found: claude_folder(&setup.environment, setup.system)
             .is_some_and(|folder| folder.is_dir()),
         claude_added: claude_entry_present(setup),
-        lm_studio_found: lm_studio_folder(&setup.environment, setup.system)
-            .is_some_and(|folder| folder.is_dir()),
+        lm_studio_found: lm_studio(setup) != LmStudio::Missing,
     };
     match run_adapter(setup, &["status", "--json"], None) {
         Ok(answer) => {
@@ -492,9 +492,96 @@ pub fn remove_from_claude(setup: &Setup) -> bool {
 // ---------------------------------------------------------------------------------------------------------------
 // LM Studio
 
-/// LM Studio's folder in the person's home.
-pub fn lm_studio_folder(environment: &Environment, system: System) -> Option<PathBuf> {
-    home(environment, system).map(|home| home.join(".lmstudio"))
+/// The uninstall entry of LM Studio's Windows setup, for the current user and for all users. The name is the same
+/// for every version of LM Studio.
+const LM_STUDIO_KEYS: [&str; 2] = [
+    r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\c6dbe996-22a9-5998-b542-7abe33da3b83",
+    r"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\c6dbe996-22a9-5998-b542-7abe33da3b83",
+];
+
+/// Whether LM Studio is on this computer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LmStudio {
+    Missing,
+    /// The program is installed, but no one has opened it yet, so it cannot take a link.
+    NeverOpened,
+    Ready,
+}
+
+/// The folder LM Studio keeps its data in, when there is one. LM Studio writes the place of a moved folder into
+/// `.lmstudio-home-pointer`; older versions used `.cache/lm-studio`.
+fn lm_studio_folder(environment: &Environment, system: System) -> Option<PathBuf> {
+    let home = home(environment, system)?;
+    let pointed = fs::read_to_string(home.join(".lmstudio-home-pointer"))
+        .ok()
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+        .map(PathBuf::from);
+    pointed
+        .into_iter()
+        .chain([
+            home.join(".lmstudio"),
+            home.join(".cache").join("lm-studio"),
+        ])
+        .find(|folder| folder.is_dir())
+}
+
+/// The program in the uninstall command of a Windows setup: the quoted part, or the whole text without quotes.
+fn program_of(command: &str) -> PathBuf {
+    match command.strip_prefix('"') {
+        Some(rest) => PathBuf::from(rest.split('"').next().unwrap_or_default()),
+        None => PathBuf::from(command),
+    }
+}
+
+/// True when Windows lists LM Studio and its uninstaller is still on disk, or its program is in a usual folder.
+fn windows_has_lm_studio(setup: &Setup) -> bool {
+    let listed = LM_STUDIO_KEYS.iter().any(|key| {
+        let args = [OsString::from("query"), OsString::from(key)];
+        setup
+            .machine
+            .run("reg", &args)
+            .ok()
+            .filter(|ran| ran.code == 0)
+            .and_then(|ran| registry_value(&ran.stdout, "UninstallString"))
+            .is_some_and(|command| program_of(&command).is_file())
+    });
+    let local = variable(&setup.environment, "LOCALAPPDATA")
+        .or_else(|| {
+            home(&setup.environment, System::Windows).map(|home| home.join("AppData").join("Local"))
+        })
+        .map(|local| local.join("Programs"));
+    listed
+        || [local, variable(&setup.environment, "ProgramFiles")]
+            .into_iter()
+            .flatten()
+            .any(|folder| folder.join("LM Studio").join("LM Studio.exe").is_file())
+}
+
+fn mac_has_lm_studio(setup: &Setup) -> bool {
+    [
+        Some(PathBuf::from("/Applications")),
+        home(&setup.environment, System::MacOs).map(|home| home.join("Applications")),
+    ]
+    .into_iter()
+    .flatten()
+    .any(|folder| folder.join("LM Studio.app").is_dir())
+}
+
+/// Finds LM Studio. Windows and macOS keep its data folder after an uninstall, so the program itself is looked for.
+/// Linux has no fixed place for the program, so there the data folder is the only sign.
+pub fn lm_studio(setup: &Setup) -> LmStudio {
+    let opened = lm_studio_folder(&setup.environment, setup.system).is_some();
+    let installed = match setup.system {
+        System::Windows => windows_has_lm_studio(setup),
+        System::MacOs => mac_has_lm_studio(setup),
+        System::Linux => opened,
+    };
+    match (installed, opened) {
+        (false, _) => LmStudio::Missing,
+        (true, false) => LmStudio::NeverOpened,
+        (true, true) => LmStudio::Ready,
+    }
 }
 
 fn percent_encode(text: &str) -> String {
@@ -548,11 +635,20 @@ pub fn open_link(system: System, link: &str) -> std::io::Result<bool> {
 
 /// Opens the LM Studio link with the adapter's entry.
 pub fn add_to_lm_studio(setup: &Setup) -> Result<Value, Problem> {
-    if !lm_studio_folder(&setup.environment, setup.system).is_some_and(|folder| folder.is_dir()) {
-        return Err(Problem::new(
-            problem::LM_STUDIO_NOT_FOUND,
-            "the folder .lmstudio does not exist",
-        ));
+    match lm_studio(setup) {
+        LmStudio::Ready => {}
+        LmStudio::NeverOpened => {
+            return Err(Problem::new(
+                problem::LM_STUDIO_NOT_OPENED,
+                "LM Studio has no data folder yet",
+            ));
+        }
+        LmStudio::Missing => {
+            return Err(Problem::new(
+                problem::LM_STUDIO_NOT_FOUND,
+                "LM Studio's program was not found",
+            ));
+        }
     }
     let link = lm_studio_link(&successful_entry(setup)?);
     match open_link(setup.system, &link) {
@@ -570,8 +666,11 @@ pub fn add_to_lm_studio(setup: &Setup) -> Result<Value, Problem> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::*;
     use crate::actions::tests::fake_setup;
+    use crate::apps::{Machine, Ran};
     use crate::catalogue::tests::test_folder;
 
     fn entry() -> Value {
@@ -628,6 +727,78 @@ mod tests {
         assert_eq!(without_entry(foreign, shim).unwrap(), None);
         assert_eq!(without_entry("{}", shim).unwrap(), None);
         assert!(without_entry("not json", shim).is_err());
+    }
+
+    /// A `reg query` answer that lists LM Studio with this uninstaller.
+    struct Registry(PathBuf);
+
+    impl Machine for Registry {
+        fn run(&self, _program: &str, args: &[OsString]) -> std::io::Result<Ran> {
+            let current_user = args[1].to_string_lossy().starts_with("HKCU");
+            Ok(Ran {
+                code: if current_user { 0 } else { 1 },
+                stdout: format!(
+                    "    UninstallString    REG_SZ    \"{}\" /currentuser\n",
+                    self.0.display()
+                ),
+            })
+        }
+    }
+
+    fn lm_setup(folder: &Path, system: System) -> Setup {
+        let mut setup = fake_setup(folder, system);
+        setup.machine = Arc::new(Registry(folder.join("elsewhere").join("Uninstall.exe")));
+        setup
+    }
+
+    fn file(path: PathBuf) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "").unwrap();
+    }
+
+    #[test]
+    fn lm_studio_on_windows_is_found_by_its_program_and_not_by_leftover_data() {
+        let folder = test_folder("adapter-lm-windows");
+        let setup = lm_setup(&folder, System::Windows);
+        let home = folder.join("home");
+
+        fs::create_dir_all(home.join(".lmstudio")).unwrap();
+        assert_eq!(lm_studio(&setup), LmStudio::Missing);
+
+        let program = home.join("AppData/Local/Programs/LM Studio/LM Studio.exe");
+        file(program.clone());
+        assert_eq!(lm_studio(&setup), LmStudio::Ready);
+
+        fs::remove_dir_all(home.join(".lmstudio")).unwrap();
+        assert_eq!(lm_studio(&setup), LmStudio::NeverOpened);
+
+        fs::remove_file(program).unwrap();
+        file(folder.join("elsewhere").join("Uninstall.exe"));
+        assert_eq!(lm_studio(&setup), LmStudio::NeverOpened);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_moved_or_older_lm_studio_data_folder_is_found() {
+        let folder = test_folder("adapter-lm-folder");
+        let setup = lm_setup(&folder, System::Linux);
+        let home = folder.join("home");
+        assert_eq!(lm_studio(&setup), LmStudio::Missing);
+
+        fs::create_dir_all(home.join(".cache").join("lm-studio")).unwrap();
+        assert_eq!(lm_studio(&setup), LmStudio::Ready);
+
+        fs::remove_dir_all(home.join(".cache")).unwrap();
+        let moved = folder.join("moved");
+        fs::write(
+            home.join(".lmstudio-home-pointer"),
+            format!("{}\n", moved.display()),
+        )
+        .unwrap();
+        assert_eq!(lm_studio(&setup), LmStudio::Missing);
+        fs::create_dir_all(&moved).unwrap();
+        assert_eq!(lm_studio(&setup), LmStudio::Ready);
+        let _ = fs::remove_dir_all(&folder);
     }
 
     #[test]
@@ -807,6 +978,7 @@ esac
             let (setup, folder) = setup_with_adapter("adapter-overview", WORKING);
             let home = PathBuf::from(&setup.environment["HOME"]);
             fs::create_dir_all(home.join(".lmstudio")).unwrap();
+            fs::create_dir_all(home.join("Applications").join("LM Studio.app")).unwrap();
 
             let overview = overview(&setup);
 
