@@ -18,6 +18,8 @@ The Investment Analysis Suite Manager (earlier the suite installer) is the one p
 
 **The old name.** `src-tauri/src/moved.rs` and `src-tauri/windows/hooks.nsh` move an installation from the old name "Investment Analysis Suite Installer", so that one entry is left. The Package workflow checks this on Windows with `scripts/acceptance/rename-check.ps1`. The application identifier, the program file name, the release file names and `suite-installer.json` keep their names.
 
+The window has a side menu with two screens: **Apps**, and **About**, which shows the versions and the license. The screens use the Desktop application's colors.
+
 The Rust side (`src-tauri/`) does all of this. The screens (`src/`) only show the state and send the person's choices.
 
 ## Catalogue format 1

@@ -14,6 +14,7 @@
 | SUI.2 | [Applications and self-update](#sui2-applications-and-self-update) | Complete | 2026-12-17 |
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Complete | 2026-12-19 |
 | SUI.7 | [Suite Manager name and Engine controls](#sui7-suite-manager-name-and-engine-controls) | Complete | 2026-12-30 |
+| SUI.9 | [Suite Manager side menu and About screen](#sui9-suite-manager-side-menu-and-about-screen) | Complete | 2026-12-31 |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
 | SUI.6 | [Documentation website and installer links](#sui6-documentation-website-and-installer-links) | In progress | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
@@ -82,6 +83,14 @@
 - **Scope:** the link's install, status, Start, Stop, start at sign-in, "Add a computer" and the list of paired computers. It waits for the Suite link's login start and its status, start and stop commands, which belong to [that repository](https://github.com/PeterPontbriand/investment-analysis-link/blob/main/docs/PLAN.md).
 - **Branch:** to be set.
 - **Detail:** ⚠ no slice plan yet.
+
+## SUI.9 Suite Manager side menu and About screen
+
+- **Problem:** a person cannot see which version of the Suite Manager is installed. Its screen also does not look like the other applications' screens.
+- **Decision:** the Suite Manager gets the suite's side menu, with an Apps screen and an About screen. It uses the Desktop application's colors.
+- **Scope:** the layout, the colors and the About screen (the Suite Manager's version and license, and the installed Engine and Desktop versions). No action changes.
+- **Branch:** `feat/suite-manager-about-screen`.
+- **Detail:** the screen conventions are in the [shared rules](../shared-rules/SHARED_RULES.md#screen-conventions). ⚠ no slice plan yet.
 
 ## Scope limits
 

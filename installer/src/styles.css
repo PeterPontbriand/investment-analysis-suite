@@ -3,32 +3,97 @@
   font-family: system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.45;
-  --accent: #1f5fa8;
-  --danger: #a3271f;
-  --line: color-mix(in srgb, currentColor 20%, transparent);
-  /* Panels differ slightly from the page: a very dark blue in the dark scheme, a pale blue in the light one. */
-  --panel: light-dark(#eef3fa, #0f1a2c);
+  /* The Desktop app's colors (its src/styles/tokens.css). */
+  --surface: light-dark(#fafaf8, #1c1c1a);
+  --surface-raised: light-dark(#f1efe8, #2c2c2a);
+  --panel: light-dark(#ffffff, #242422);
+  --text: light-dark(#1f1f1d, #f1efe8);
+  --text-secondary: light-dark(#5f5e5a, #b4b2a9);
+  --line: light-dark(#d3d1c7, #444441);
+  --control-line: light-dark(#8b8a83, #757570);
+  --accent: light-dark(#185fa5, #85b7eb);
+  --danger: light-dark(#a32d2d, #f7c1c1);
 }
 
 body {
+  background: var(--surface);
+  color: var(--text);
   margin: 0;
 }
 
+.shell {
+  display: flex;
+  min-block-size: 100vh;
+}
+
+/* The side menu stays in place while the screen scrolls. */
+.sidebar {
+  align-self: flex-start;
+  block-size: 100vh;
+  box-sizing: border-box;
+  border-inline-end: 1px solid var(--line);
+  flex: 0 0 12rem;
+  inset-block-start: 0;
+  overflow-y: auto;
+  padding: 1rem 0.75rem;
+  position: sticky;
+}
+
+.product {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 1.125rem;
+  font-weight: 500;
+  gap: 0.5rem;
+  margin-block: 0 1.5rem;
+}
+
+.sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sidebar li {
+  margin-block-end: 0.25rem;
+}
+
+.sidebar nav button {
+  background: none;
+  border-color: transparent;
+  color: var(--text-secondary);
+  inline-size: 100%;
+  padding: 0.25rem 0.5rem;
+  text-align: start;
+}
+
+.sidebar nav button[aria-current='page'] {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
 main {
-  max-inline-size: 44rem;
+  flex: 1;
   margin-inline: auto;
+  max-inline-size: 44rem;
+  min-inline-size: 0;
   padding: 1.25rem 1.5rem 2rem;
 }
 
-h1 {
-  font-size: 1.35rem;
-  margin-block: 0 1rem;
+dt {
+  font-weight: 500;
 }
 
-h1.app-heading {
-  align-items: center;
-  display: flex;
-  gap: 0.75rem;
+dd {
+  margin-block-end: 0.75rem;
+  margin-inline-start: 0;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 500;
+  margin-block: 0 1rem;
 }
 
 .app-icon {
@@ -55,6 +120,10 @@ h3 {
 
 .program + .program {
   margin-block-start: 1rem;
+}
+
+.program h2:first-child {
+  margin-block-start: 0;
 }
 
 .part {
@@ -93,7 +162,7 @@ button {
   border-radius: 6px;
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: white;
+  color: var(--surface);
   cursor: pointer;
 }
 
@@ -271,9 +340,9 @@ details[open] > summary::before {
 }
 
 button.secondary {
-  background: transparent;
-  color: inherit;
-  border-color: var(--line);
+  background: var(--surface-raised);
+  color: var(--text);
+  border-color: var(--control-line);
 }
 
 summary .state.attention {
@@ -305,7 +374,7 @@ summary .state.working,
 }
 
 .part.adapter {
-  background: color-mix(in srgb, var(--panel) 92%, white);
+  background: var(--surface-raised);
   border: none;
   border-radius: 8px;
   padding: 0.75rem 1rem 1rem 1rem;
@@ -359,7 +428,7 @@ summary .state.working,
 .lines {
   overflow-x: auto;
   user-select: text;
-  background: color-mix(in srgb, var(--panel) 85%, black);
+  background: var(--surface);
   border-radius: 4px;
   padding: 0.5rem 0.75rem;
 }
