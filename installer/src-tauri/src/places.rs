@@ -235,11 +235,10 @@ mod tests {
             engine_log_folder(&home, System::MacOs),
             PathBuf::from("/home/a/Library/Logs/investment-analysis-engine")
         );
-        let chosen = env(&[("HOME", "/home/a"), ("IAN_LOG_DIR", "/logs/ian")]);
-        assert_eq!(
-            engine_log_folder(&chosen, System::Linux),
-            PathBuf::from("/logs/ian")
-        );
+        // Absolute on the system that runs the test.
+        let folder = std::env::temp_dir().join("ian-logs");
+        let chosen = env(&[("IAN_LOG_DIR", folder.to_str().unwrap())]);
+        assert_eq!(engine_log_folder(&chosen, System::Linux), folder);
     }
 
     #[test]
