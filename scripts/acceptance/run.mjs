@@ -586,6 +586,7 @@ async function main() {
       await page.press(DESKTOP, 'Install', 120);
       const text = await page.waitText(/The Desktop app is installed \(version [^)]+\)/, 600, 'desktop-install');
       await page.shot('desktop-installed');
+      apps.desktopVersion = text.match(/The Desktop app is installed \(version ([^)]+)\)/)[1];
       return text.match(/The Desktop app is installed \(version [^)]+\)/)[0];
     });
   } finally {
@@ -995,6 +996,8 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
     }, { stop: false });
 
     await check('The Desktop app says that the Engine is stopped, and starts it again', async () => {
+      // Before 1.1.0 the Desktop app starts an Engine that something else stopped, so there is nothing to report.
+      if (/^(0\.|1\.0\.)/.test(apps.desktopVersion)) return `not checked: Desktop app ${apps.desktopVersion} starts the Engine itself`;
       await ui.clickControl('Overview', 30);
       await ian('service', 'stop');
       await waitForService(false);
