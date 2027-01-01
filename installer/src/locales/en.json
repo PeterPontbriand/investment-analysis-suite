@@ -14,8 +14,13 @@
     "version": "Version",
     "license": "License",
     "licenseName": "Apache License 2.0",
-    "appsHeading": "Installed apps",
-    "notInstalled": "Not installed"
+    "notInstalled": "Not installed",
+    "engineHeading": "Investment Analysis Engine",
+    "apiVersions": "API versions",
+    "secIdentity": "SEC identity",
+    "configured": "Configured",
+    "notConfigured": "Not configured",
+    "engineNotRunning": "The Engine is not running"
   },
   "loading": "Reading the list of apps…",
   "programs": {
@@ -393,15 +398,17 @@
   "help": {
     "documentationHeading": "Documentation",
     "documentationText": "The documentation explains how to use the apps of the Investment Analysis Suite.",
-    "reportHeading": "Diagnostic report",
-    "reportText": "A diagnostic report is a file that you can attach to a problem report. It holds no names, email addresses, or passwords, and it is not sent anywhere.",
-    "makeReport": "Make a diagnostic report",
-    "making": "Making the report…",
-    "saved": "The report is saved in {path}.",
+    "reportHeading": "Diagnostic file",
+    "reportText": "If you report a problem, you can attach this file to help explain it. It holds no names, email addresses, or passwords, and it is not sent anywhere.",
+    "makeReport": "Save a diagnostic file",
+    "making": "Saving the file…",
+    "saved": "Saved as {path}",
     "logsHeading": "Log files",
-    "logsText": "The Suite Manager writes a log file for each change that it makes. The log files and reports are in {path}.",
+    "logsText": "The Suite Manager writes a log file for each change that it makes. Its log files are in {path}",
     "showFolder": "Show the folder",
-    "folderFailed": "The folder could not be opened."
+    "folderFailed": "The folder could not be opened.",
+    "engineLogsText": "The Engine's log file is in {path}",
+    "showEngineFolder": "Show the Engine's folder"
   },
   "dialog": {
     "cancel": "Cancel"

@@ -334,6 +334,8 @@ export function createFlow(bridge: Bridge) {
     change,
     openDesktop: () => bridge.openApp('desktop'),
     logFolder: () => bridge.logFolder(),
+    engineLogFolder: () => bridge.engineLogFolder(),
+    openEngineLogFolder: () => bridge.openEngineLogFolder(),
     openLogFolder: () => bridge.openLogFolder(),
     showDetails: async () => {
       state.details = await bridge.logText();

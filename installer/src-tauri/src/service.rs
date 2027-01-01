@@ -24,6 +24,8 @@ pub struct ServiceState {
     pub running: bool,
     /// Whether the Engine starts when the person signs in.
     pub login_start: bool,
+    /// The API versions that the running service serves; empty when it does not run.
+    pub api_versions: Vec<String>,
     /// What the running service reports; `None` when it does not run or did not answer.
     pub engine: Option<EngineFacts>,
 }
@@ -77,6 +79,13 @@ fn parse_state(document: &Value) -> Option<ServiceState> {
     Some(ServiceState {
         running: document.get("running")?.as_bool()?,
         login_start: document.get("login_start")?.as_bool()?,
+        api_versions: document
+            .pointer("/service/api_versions")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|version| version.as_str().map(str::to_string))
+            .collect(),
         engine: document.get("engine").and_then(parse_facts),
     })
 }
@@ -233,12 +242,13 @@ mod tests {
 
     #[test]
     fn the_state_is_read_from_a_document_on_several_lines() {
-        let output = "a warning {not json}\n{\n  \"running\": true,\n  \"service\": {\n    \"port\": 1\n  },\n  \"login_start\": false\n}\n";
+        let output = "a warning {not json}\n{\n  \"running\": true,\n  \"service\": {\n    \"port\": 1,\n    \"api_versions\": [\"v1\"]\n  },\n  \"login_start\": false\n}\n";
         assert_eq!(
             last_object(output).as_ref().and_then(parse_state),
             Some(ServiceState {
                 running: true,
                 login_start: false,
+                api_versions: vec!["v1".to_string()],
                 engine: None
             })
         );

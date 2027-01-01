@@ -47,6 +47,8 @@ export type AdapterOverview = {
 export type ServiceState = {
   running: boolean;
   login_start: boolean;
+  // The API versions that the running service serves; empty when it does not run.
+  api_versions: string[];
   // What the running service reports; null when it does not run or did not answer.
   engine: EngineFacts | null;
 };

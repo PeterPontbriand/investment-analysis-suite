@@ -21,7 +21,7 @@ The Investment Analysis Suite Manager (earlier the suite installer) is the one p
 The window has a side menu: **Apps** at the top, and **Help**, **Settings** and **About** at the bottom. The screens use the Desktop application's colors.
 
 - **Apps** installs, updates and removes the applications, starts and stops the Engine, shows what the running Engine reports, and opens the Desktop application.
-- **Help** opens the documentation, makes the Engine's diagnostic report and shows the log files.
+- **Help** opens the documentation, saves the Engine's diagnostic file and shows where the Suite Manager's and the Engine's log files are.
 - **Settings** holds the appearance, and the Engine's settings: start at sign-in, the SEC identity, backups and removal of data, and connected applications. Each one is one of the Engine's own `ian` commands with `--json` (`user`, `db`, `client` and `service diagnostics`). No log holds the SEC identity. A restore or a removal of data is refused while a refresh runs or waits.
 
 The Rust side (`src-tauri/`) does all of this. The screens (`src/`) only show the state and send the person's choices.

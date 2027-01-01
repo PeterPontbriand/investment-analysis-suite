@@ -364,6 +364,26 @@ async fn open_log_folder() -> bool {
     .unwrap_or(false)
 }
 
+/// The folder that holds the Engine's log.
+#[tauri::command]
+fn engine_log_folder() -> String {
+    places::engine_log_folder(&places::environment(), System::this())
+        .display()
+        .to_string()
+}
+
+/// Shows the Engine's log folder in the system's file manager. It does not make the folder.
+#[tauri::command]
+async fn open_engine_log_folder() -> bool {
+    tauri::async_runtime::spawn_blocking(|| {
+        let system = System::this();
+        let folder = places::engine_log_folder(&places::environment(), system);
+        folder.is_dir() && adapter::open_folder(system, &folder).is_ok()
+    })
+    .await
+    .unwrap_or(false)
+}
+
 #[tauri::command]
 async fn overview(state: State<'_, Arc<Shared>>) -> Result<Overview, Problem> {
     let shared = Arc::clone(&state);
@@ -509,6 +529,8 @@ pub fn run() {
             engine_care,
             log_folder,
             open_log_folder,
+            engine_log_folder,
+            open_engine_log_folder,
             close_anyway
         ])
         .run(tauri::generate_context!())

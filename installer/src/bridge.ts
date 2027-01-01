@@ -33,6 +33,8 @@ export type Bridge = {
   care(request: CareRequest): Promise<unknown>;
   logFolder(): Promise<string>;
   openLogFolder(): Promise<boolean>;
+  engineLogFolder(): Promise<string>;
+  openEngineLogFolder(): Promise<boolean>;
 };
 
 export const tauriBridge: Bridge = {
@@ -53,4 +55,6 @@ export const tauriBridge: Bridge = {
   care: (request) => invoke<unknown>('engine_care', { request }),
   logFolder: () => invoke<string>('log_folder'),
   openLogFolder: () => invoke<boolean>('open_log_folder'),
+  engineLogFolder: () => invoke<string>('engine_log_folder'),
+  openEngineLogFolder: () => invoke<boolean>('open_engine_log_folder'),
 };

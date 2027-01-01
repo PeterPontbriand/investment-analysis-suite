@@ -102,6 +102,26 @@ describe('the screens', () => {
     expect(title.get('h2').text()).toBe(en.app.title);
   });
 
+  it('show what the Engine reports on the About screen', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '1.4.0', adapter: false },
+    });
+    bridge.answers.identity = { name: 'A', email: 'a@example.test' };
+    const { wrapper } = await render(bridge);
+
+    await wrapper.get('button.nav-about').trigger('click');
+    await flushPromises();
+
+    for (const expected of [
+      '1.4.0',
+      en.about.apiVersions,
+      'v1',
+      en.about.configured,
+    ])
+      expect(wrapper.text()).toContain(expected);
+  });
+
   it('show the versions on the About screen and come back', async () => {
     const { wrapper } = await render(new FakeBridge());
     expect(wrapper.get('h1').text()).toBe(en.nav.apps);
@@ -941,10 +961,13 @@ describe('the Help screen', () => {
     await wrapper.get('button.make-report').trigger('click');
     await flushPromises();
     await wrapper.get('button.show-folder').trigger('click');
+    await wrapper.get('button.show-engine-folder').trigger('click');
 
     expect(bridge.cared).toEqual([{ kind: 'diagnostics' }]);
     expect(wrapper.text()).toContain('/logs/diagnostics-1.json');
     expect(bridge.logFoldersOpened).toBe(1);
+    expect(wrapper.text()).toContain('/engine-logs');
+    expect(bridge.engineLogFoldersOpened).toBe(1);
   });
 
   it('offers no report without an Engine', async () => {
@@ -1110,6 +1133,7 @@ describe('the Settings screen', () => {
     bridge.service = {
       running: true,
       login_start: true,
+      api_versions: [],
       engine: {
         started_at: null,
         refresh_running: true,
@@ -1166,7 +1190,12 @@ describe("the Engine's controls", () => {
       installed: { version: '0.2.0a14', adapter: false },
       installed_is: 'same',
     });
-    bridge.service = { running, login_start: loginStart, engine: null };
+    bridge.service = {
+      running,
+      login_start: loginStart,
+      api_versions: [],
+      engine: null,
+    };
     return { bridge, ...(await render(bridge)) };
   }
   const controls = (wrapper: Wrapper) => wrapper.get('.service-controls');
@@ -1287,7 +1316,12 @@ describe("the Engine's controls", () => {
 
   it('read the state again when the window gets the focus', async () => {
     const { bridge, wrapper } = await installed(true);
-    bridge.service = { running: false, login_start: true, engine: null };
+    bridge.service = {
+      running: false,
+      login_start: true,
+      api_versions: [],
+      engine: null,
+    };
 
     window.dispatchEvent(new Event('focus'));
     await flushPromises();

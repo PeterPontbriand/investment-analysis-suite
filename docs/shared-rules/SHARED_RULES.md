@@ -57,6 +57,7 @@ These rules apply to every screen of every application with a graphical interfac
 - **Title.** The name above the menu has two lines: "Investment Analysis Suite" on one line, and below it the application, such as "Desktop", sized to the same width. Each line is its own message.
 - **Menu order.** The screens of daily work stand at the top. Getting started, Help, Settings and About stand at the bottom of the panel, in that order, where an application has them. A switch for the whole application, such as Show popups, stands below a line under them.
 - **About screen.** A larger application icon stands to the left of the title. A message such as a pre-release notice belongs on this screen, not in the menu.
+- **Panels.** A panel's title stands inside the panel, at its top. Every About screen shows the Engine's version, API versions and SEC identity in a panel of its own.
 - **Opening another application.** Every application has an **Open Suite Manager** button on its Settings screen. The Suite Manager has an **Open** button for each application that it lists, except the Engine.
 - **Appearance.** Settings offers the system setting, Light and Dark. Each application keeps its own choice.
 - **Sorting.** A sortable column's header is a button. A click sorts by that column, and a repeated click on the same header reverses the direction. The header shows the direction with an arrow and sets `aria-sort`. A form never holds a field for the sort column or the sort direction.

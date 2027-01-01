@@ -12,10 +12,13 @@ const installed = computed(() => !!flow.state.overview?.installed);
 const folder = ref('');
 const folderFailed = ref(false);
 const report = ref('');
+const engineFolder = ref('');
+const engineFolderFailed = ref(false);
 const making = useRequest();
 
 onMounted(async () => {
   folder.value = await flow.logFolder().catch(() => '');
+  engineFolder.value = await flow.engineLogFolder().catch(() => '');
 });
 
 async function make(): Promise<void> {
@@ -28,6 +31,12 @@ async function make(): Promise<void> {
 async function show(): Promise<void> {
   folderFailed.value = !(await flow.openLogFolder().catch(() => false));
 }
+
+async function showEngine(): Promise<void> {
+  engineFolderFailed.value = !(await flow
+    .openEngineLogFolder()
+    .catch(() => false));
+}
 </script>
 
 <template>
@@ -39,7 +48,14 @@ async function show(): Promise<void> {
   <section v-if="installed" class="program" aria-labelledby="report-heading">
     <h2 id="report-heading">{{ t('help.reportHeading') }}</h2>
     <p>{{ t('help.reportText') }}</p>
-    <p v-if="report" role="status">{{ t('help.saved', { path: report }) }}</p>
+    <template v-if="report">
+      <p class="path" role="status">{{ t('help.saved', { path: report }) }}</p>
+      <div class="actions">
+        <button type="button" class="secondary show-report" @click="show()">
+          {{ t('help.showFolder') }}
+        </button>
+      </div>
+    </template>
     <CareProblem :problem="making.problem.value" />
     <div class="actions">
       <button
@@ -54,7 +70,7 @@ async function show(): Promise<void> {
   </section>
   <section class="program" aria-labelledby="logs-heading">
     <h2 id="logs-heading">{{ t('help.logsHeading') }}</h2>
-    <p v-if="folder">{{ t('help.logsText', { path: folder }) }}</p>
+    <p v-if="folder" class="path">{{ t('help.logsText', { path: folder }) }}</p>
     <p v-if="folderFailed" class="notice" role="alert">
       {{ t('help.folderFailed') }}
     </p>
@@ -63,5 +79,27 @@ async function show(): Promise<void> {
         {{ t('help.showFolder') }}
       </button>
     </div>
+    <template v-if="installed && engineFolder">
+      <p class="path">{{ t('help.engineLogsText', { path: engineFolder }) }}</p>
+      <p v-if="engineFolderFailed" class="notice" role="alert">
+        {{ t('help.folderFailed') }}
+      </p>
+      <div class="actions">
+        <button
+          type="button"
+          class="secondary show-engine-folder"
+          @click="showEngine()"
+        >
+          {{ t('help.showEngineFolder') }}
+        </button>
+      </div>
+    </template>
   </section>
 </template>
+
+<style scoped>
+.path {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+</style>

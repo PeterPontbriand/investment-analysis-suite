@@ -64,6 +64,7 @@ export class FakeBridge implements Bridge {
   service: ServiceState | null = {
     running: true,
     login_start: true,
+    api_versions: ['v1'],
     engine: null,
   };
   serviceFails = false;
@@ -137,6 +138,12 @@ export class FakeBridge implements Bridge {
     return this.answers[request.kind] ?? null;
   };
   logFolder = async () => '/logs';
+  engineLogFolder = async () => '/engine-logs';
+  engineLogFoldersOpened = 0;
+  openEngineLogFolder = async () => {
+    this.engineLogFoldersOpened += 1;
+    return true;
+  };
   logFoldersOpened = 0;
   openLogFolder = async () => {
     this.logFoldersOpened += 1;
