@@ -810,7 +810,7 @@ async function engineCareChecks(installerProgram, ENGINE, manager) {
       await manager.clickControl('Save a diagnostic file', 60);
       const saved = await manager.waitText(/Saved as /, 180, 'diagnostic-file');
       await manager.shot('diagnostic-file');
-      return excerpt(saved.slice(saved.indexOf('Saved as ')));
+      return saved.slice(saved.indexOf('Saved as ')).replace(/\s+/g, ' ').slice(0, 240);
     }, { stop: false });
   } finally {
     await manager.stop();
