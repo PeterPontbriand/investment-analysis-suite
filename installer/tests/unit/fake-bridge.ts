@@ -1,8 +1,10 @@
 import type { Bridge } from '../../src/bridge.ts';
 import type {
   Action,
+  CareRequest,
   DocumentationOpened,
   Finished,
+  Opened,
   Overview,
   Progress,
   ServiceState,
@@ -59,7 +61,11 @@ export class FakeBridge implements Bridge {
   private closing: (() => void) | null = null;
 
   overview = async () => this.next;
-  service: ServiceState | null = { running: true, login_start: true };
+  service: ServiceState | null = {
+    running: true,
+    login_start: true,
+    engine: null,
+  };
   serviceFails = false;
   engineService = async () => {
     if (this.serviceFails) throw new Error('no status');
@@ -103,6 +109,38 @@ export class FakeBridge implements Bridge {
       opened: !this.documentationRefused,
       url: 'https://example.test/docs/',
     };
+  };
+
+  opened: Opened = 'started';
+  openFails = false;
+  appsOpened = 0;
+  openApp = async (): Promise<Opened> => {
+    this.appsOpened += 1;
+    if (this.openFails) throw new Error('no start');
+    return this.opened;
+  };
+  cared: CareRequest[] = [];
+  // What the Engine answers, by the kind of the request; a Problem in `careFails` is thrown instead.
+  answers: Partial<Record<CareRequest['kind'], unknown>> = {
+    identity: { name: null, email: null },
+    backups: [],
+    clients: [],
+    diagnostics: '/logs/diagnostics-1.json',
+  };
+  careFails: Partial<
+    Record<CareRequest['kind'], { reason: string; detail: string }>
+  > = {};
+  care = async (request: CareRequest): Promise<unknown> => {
+    this.cared.push(request);
+    const problem = this.careFails[request.kind];
+    if (problem) throw problem;
+    return this.answers[request.kind] ?? null;
+  };
+  logFolder = async () => '/logs';
+  logFoldersOpened = 0;
+  openLogFolder = async () => {
+    this.logFoldersOpened += 1;
+    return true;
   };
 
   askToClose(): void {

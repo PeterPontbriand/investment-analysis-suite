@@ -633,6 +633,27 @@ pub fn open_link(system: System, link: &str) -> std::io::Result<bool> {
     Ok(command.status()?.success())
 }
 
+/// Shows a folder in the system's file manager. `explorer` ends with a failure code even when it worked, so the
+/// program is only started, not waited for.
+pub fn open_folder(system: System, folder: &Path) -> std::io::Result<()> {
+    let program = match system {
+        System::Windows => "explorer",
+        System::MacOs => "open",
+        System::Linux => "xdg-open",
+    };
+    let mut command = Command::new(program);
+    command
+        .arg(folder)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut child = command.spawn()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
 /// Opens the LM Studio link with the adapter's entry.
 pub fn add_to_lm_studio(setup: &Setup) -> Result<Value, Problem> {
     match lm_studio(setup) {

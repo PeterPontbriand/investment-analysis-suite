@@ -40,6 +40,8 @@ pub const ENGINE_TOO_OLD: &str = "engine_too_old";
 pub const APP_NOT_NEWER: &str = "app_not_newer";
 /// The app's setup or copy did not work.
 pub const APP_SETUP_FAILED: &str = "app_setup_failed";
+/// The app could not be started.
+pub const APP_OPEN_FAILED: &str = "app_open_failed";
 /// The app's removal did not work.
 pub const APP_REMOVE_FAILED: &str = "app_remove_failed";
 /// The suite installer cannot replace itself from where it runs.

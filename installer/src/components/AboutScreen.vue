@@ -3,7 +3,7 @@ import { computed, inject } from 'vue';
 import { flowKey } from '../flow.ts';
 import { useMessages } from '../i18n.ts';
 import { appVersion } from '../appVersion.ts';
-import DocumentationLink from './DocumentationLink.vue';
+import suiteIcon from '../assets/suite-icon.png';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -19,7 +19,10 @@ const desktop = computed(
 
 <template>
   <section class="program" aria-labelledby="about-manager-heading">
-    <h2 id="about-manager-heading">{{ t('app.title') }}</h2>
+    <div class="about-title">
+      <img class="app-icon" :src="suiteIcon" alt="" width="64" height="64" />
+      <h2 id="about-manager-heading">{{ t('app.title') }}</h2>
+    </div>
     <p>{{ t('about.intro') }}</p>
     <dl>
       <dt>{{ t('about.version') }}</dt>
@@ -27,7 +30,6 @@ const desktop = computed(
       <dt>{{ t('about.license') }}</dt>
       <dd>{{ t('about.licenseName') }}</dd>
     </dl>
-    <DocumentationLink />
   </section>
   <section v-if="overview" class="program" aria-labelledby="about-apps-heading">
     <h2 id="about-apps-heading">{{ t('about.appsHeading') }}</h2>

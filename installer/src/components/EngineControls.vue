@@ -16,10 +16,6 @@ const statusText = computed(() => {
   if (service.value === null) return t('engine.checking');
   return service.value.running ? t('engine.running') : t('engine.stopped');
 });
-const toggleLoginStart = (event: unknown) =>
-  flow.setLoginStart(
-    (event as { target: { checked: boolean } }).target.checked,
-  );
 </script>
 
 <template>
@@ -69,14 +65,5 @@ const toggleLoginStart = (event: unknown) =>
         </button>
       </div>
     </div>
-    <label class="choice">
-      <input
-        type="checkbox"
-        :checked="service?.login_start ?? false"
-        :disabled="blocked"
-        @change="toggleLoginStart"
-      />
-      {{ t('programs.loginStart') }}
-    </label>
   </section>
 </template>

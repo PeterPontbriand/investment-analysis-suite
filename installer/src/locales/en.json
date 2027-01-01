@@ -5,7 +5,9 @@
   "nav": {
     "label": "Screens",
     "apps": "Apps",
-    "about": "About"
+    "about": "About",
+    "help": "Help",
+    "settings": "Settings"
   },
   "about": {
     "intro": "The Suite Manager installs, updates, and removes the apps of the Investment Analysis Suite, and starts and stops the Engine.",
@@ -56,7 +58,11 @@
     "versionsOnly": "Installed {installed}",
     "installerLink": "Update Suite Manager",
     "adapterOptional": "Optional",
-    "installerNotUpdated": "The Suite Manager could not update itself to version {newest}. It is still version {current}. Close the Suite Manager and open it again to try once more."
+    "installerNotUpdated": "The Suite Manager could not update itself to version {newest}. It is still version {current}. Close the Suite Manager and open it again to try once more.",
+    "open": "Open",
+    "openNotInstalled": "Install the Desktop app first.",
+    "openAlready": "The Desktop app is already open.",
+    "openFailed": "The Desktop app could not be opened."
   },
   "confirmRemove": {
     "question": "Remove the Engine?",
@@ -201,7 +207,8 @@
     "desktop": "The Desktop app is still being changed. Closing now can leave it unusable. Close anyway?",
     "installer": "The Suite Manager is still being changed. Closing now can leave it unusable. Close anyway?",
     "keepOpen": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "care": "The Engine's data is still being changed. Closing now can leave it unusable. Close anyway?"
   },
   "confirmRemoveAll": {
     "question": "Remove the Engine and the Desktop app?",
@@ -275,7 +282,16 @@
     "checkAgain": "Check again",
     "start": "Start",
     "stop": "Stop",
-    "restart": "Restart"
+    "restart": "Restart",
+    "since": "Running since",
+    "refresh": "Refresh",
+    "refreshNone": "No refresh is running.",
+    "refreshRunning": "A refresh is running.",
+    "refreshWaiting": "{count} refresh is waiting. | {count} refreshes are waiting.",
+    "next": "Next scheduled refresh",
+    "none": "None",
+    "error": "Latest error",
+    "errorDetail": "{code} at {time}. Request ID: {id}"
   },
   "stopBusy": {
     "question": "Stop the Engine while a refresh is running?",
@@ -289,5 +305,105 @@
     "body": "A refresh is running or waiting. Restarting records the running refresh as interrupted, and the waiting refreshes do not start.",
     "confirm": "Restart",
     "keep": "Cancel"
+  },
+  "title": {
+    "suite": "Investment Analysis Suite",
+    "manager": "Manager"
+  },
+  "settings": {
+    "needEngine": "Install the Engine on the Apps screen to change its settings.",
+    "loading": "Reading from the Engine…"
+  },
+  "appearance": {
+    "heading": "Appearance",
+    "theme": "Theme",
+    "system": "Use the system setting",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "startup": {
+    "heading": "Engine startup"
+  },
+  "identity": {
+    "heading": "SEC identity",
+    "intro": "Your SEC identity tells the U.S. Securities and Exchange Commission (SEC) who is asking for its company filings. Strategies that read filings need one. Use your name and an email address.",
+    "name": "Your name",
+    "email": "Your email address",
+    "save": "Save",
+    "saved": "Saved.",
+    "required": "Enter your name and an email address."
+  },
+  "data": {
+    "heading": "Your data",
+    "intro": "Backups are copies of all your data: watchlists, saved results, and refreshed data. You can go back to one if something goes wrong.",
+    "storage": "Backups are kept on this computer next to your data. They protect against mistakes and failed updates, not against a lost or damaged disk. Backups made automatically are kept only for the latest few. Backups you make yourself are kept until you delete them.",
+    "none": "No backups yet.",
+    "manual": "Made by you",
+    "before_upgrade": "Made before an update",
+    "before_restore": "Made before a restore",
+    "make": "Make a backup now",
+    "made": "The backup is made.",
+    "restore": "Restore",
+    "restored": "Your data is restored.",
+    "delete": "Delete",
+    "busy": "A refresh is running. Try again when it ends.",
+    "removeHeading": "Remove all my data",
+    "removeIntro": "Removes your watchlists, saved results, refreshed data, and the sample workspace. Your backups are kept unless you choose to delete them too.",
+    "remove": "Remove all my data",
+    "removed": "Your data is removed."
+  },
+  "confirmRestore": {
+    "question": "Restore the backup from {time}?",
+    "text": "All your data changes back to how it was on {time}. Anything added since is lost. A backup of your current data is made first.",
+    "action": "Restore backup"
+  },
+  "confirmDeleteBackup": {
+    "question": "Delete the backup from {time}?",
+    "text": "This cannot be undone. Your current data is not changed.",
+    "action": "Delete backup"
+  },
+  "confirmErase": {
+    "question": "Remove all your data?",
+    "text": "This removes your watchlists, saved results, refreshed data, and the sample workspace. Your SEC identity stays. This cannot be undone.",
+    "understand": "I understand this cannot be undone",
+    "alsoBackups": "Also delete all my backups",
+    "understandBackups": "I understand that I cannot get my data back afterwards",
+    "action": "Remove data"
+  },
+  "clients": {
+    "heading": "Connected applications",
+    "none": "No application is connected.",
+    "name": "Application",
+    "added": "Added",
+    "permissions": "Permissions",
+    "actions": "Actions",
+    "change": "Change permissions",
+    "remove": "Remove",
+    "removeQuestion": "Remove {name}?",
+    "removeText": "{name} stops working with the Engine at once. To use it again, connect it again.",
+    "removeAction": "Remove application",
+    "permissionsQuestion": "Change the permissions of {name}",
+    "save": "Save",
+    "read": "Read",
+    "analyze": "Run analyses",
+    "edit": "Change watchlists",
+    "admin": "Manage your data",
+    "engine_admin": "Manage the Engine"
+  },
+  "help": {
+    "documentationHeading": "Documentation",
+    "documentationText": "The documentation explains how to use the apps of the Investment Analysis Suite.",
+    "reportHeading": "Diagnostic report",
+    "reportText": "A diagnostic report is a file that you can attach to a problem report. It holds no names, email addresses, or passwords, and it is not sent anywhere.",
+    "makeReport": "Make a diagnostic report",
+    "making": "Making the report…",
+    "saved": "The report is saved in {path}.",
+    "logsHeading": "Log files",
+    "logsText": "The Suite Manager writes a log file for each change that it makes. The log files and reports are in {path}.",
+    "showFolder": "Show the folder",
+    "folderFailed": "The folder could not be opened."
+  },
+  "dialog": {
+    "cancel": "Cancel"
   }
 }

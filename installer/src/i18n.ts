@@ -23,6 +23,8 @@ export function useMessages() {
   return {
     t: (key: MessageKey, parameters?: Record<string, string | number>) =>
       parameters ? t(key, parameters) : t(key),
+    // A message with a count, which picks the singular or the plural form.
+    plural: (key: MessageKey, count: number) => t(key, { count }, count),
     // True when the key exists; the step and reason names come from the Rust side.
     has: (key: string) => te(key),
     // A message whose key is built at run time, such as a step name.

@@ -199,6 +199,58 @@ pub fn installed_desktop(setup: &Setup) -> Option<InstalledApp> {
     }
 }
 
+/// How an "Open" ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Opened {
+    Started,
+    /// The app already runs, so no second copy was started.
+    AlreadyRunning,
+}
+
+/// The command that starts the installed desktop app; `None` when it is not installed.
+fn desktop_command(setup: &Setup) -> Option<Command> {
+    installed_desktop(setup)?;
+    match setup.system {
+        System::Windows => {
+            let folder = windows_entry(setup)?.uninstall.parent()?.to_path_buf();
+            Some(Command::new(folder.join(format!("{DESKTOP_PROGRAM}.exe"))))
+        }
+        System::MacOs => {
+            let mut command = Command::new("open");
+            command.arg(mac_app(setup));
+            Some(command)
+        }
+        System::Linux => {
+            let record = read_linux_record(setup)?;
+            let mut command = Command::new(record.get("desktop")?.get("file")?.as_str()?);
+            // A Suite Manager that runs as an AppImage must not hand its own folders to the app.
+            for name in ["APPIMAGE", "APPDIR", "OWD", "ARGV0"] {
+                command.env_remove(name);
+            }
+            Some(command)
+        }
+    }
+}
+
+/// Starts the desktop app, unless it already runs.
+pub fn open_desktop(setup: &Setup) -> Result<Opened, Problem> {
+    let mut command = desktop_command(setup)
+        .ok_or_else(|| Problem::new(problem::APP_OPEN_FAILED, "the app is not installed"))?;
+    if desktop_running(setup) {
+        return Ok(Opened::AlreadyRunning);
+    }
+    detach(&mut command);
+    let mut child = command
+        .spawn()
+        .map_err(|error| Problem::new(problem::APP_OPEN_FAILED, error.to_string()))?;
+    // Takes the app's exit status when it ends, so that no dead process stays while the Suite Manager runs.
+    thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(Opened::Started)
+}
+
 /// True when the desktop app runs. A failed check counts as "does not run": the install itself then fails clearly.
 pub fn desktop_running(setup: &Setup) -> bool {
     let ran = match setup.system {

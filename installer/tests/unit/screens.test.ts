@@ -21,16 +21,20 @@ async function render(bridge: FakeBridge) {
 
 type Wrapper = Awaited<ReturnType<typeof render>>['wrapper'];
 
-// The documentation button is in every panel and has its own tests, so the lists below leave it out.
-// The Engine's own controls are left out in the same way.
+// The menu, the Open button and the Engine's own controls have their own tests, so the lists below leave them out.
 const serviceButtons: string[] = [
   en.engine.start,
   en.engine.stop,
   en.engine.restart,
 ];
-const menu: string[] = [en.nav.apps, en.nav.about];
-const notDocumentation = (button: { text(): string }) =>
-  button.text() !== en.documentation.open &&
+const menu: string[] = [
+  en.nav.apps,
+  en.nav.help,
+  en.nav.settings,
+  en.nav.about,
+];
+const own = (button: { text(): string }) =>
+  button.text() !== en.programs.open &&
   !menu.includes(button.text()) &&
   !serviceButtons.includes(button.text());
 
@@ -38,7 +42,7 @@ function buttonTexts(wrapper: Wrapper) {
   return wrapper
     .findAll('button')
     .filter((button) => button.attributes('disabled') === undefined)
-    .filter(notDocumentation)
+    .filter(own)
     .map((button) => button.text());
 }
 
@@ -46,7 +50,7 @@ function disabledTexts(wrapper: Wrapper) {
   return wrapper
     .findAll('button')
     .filter((button) => button.attributes('disabled') !== undefined)
-    .filter(notDocumentation)
+    .filter(own)
     .map((button) => button.text());
 }
 
@@ -55,7 +59,7 @@ function buttonsOf(wrapper: Wrapper, panel: number) {
   return wrapper
     .findAll('details.program')
     [panel]!.findAll('button')
-    .filter(notDocumentation);
+    .filter(own);
 }
 
 function buttons(wrapper: Wrapper, panel = 0) {
@@ -71,14 +75,31 @@ function disabled(wrapper: Wrapper, panel = 0) {
 }
 
 describe('the screens', () => {
-  it('show the suite icon beside the name in the side menu', async () => {
+  it('name the suite and the application above the menu, with no icon', async () => {
     const { wrapper } = await render(new FakeBridge());
     const heading = wrapper.get('.product');
-    const icon = heading.get('img');
-    expect(icon.attributes('src')).toBeTruthy();
-    expect(icon.attributes('width')).toBe('40');
-    expect(icon.attributes('height')).toBe('40');
-    expect(heading.text()).toBe(en.app.title);
+
+    expect(heading.find('img').exists()).toBe(false);
+    expect(heading.get('.suite').text()).toBe(en.title.suite);
+    expect(heading.get('.application').text()).toBe(en.title.manager);
+  });
+
+  it('put Help, Settings and About at the bottom of the menu, in that order', async () => {
+    const { wrapper } = await render(new FakeBridge());
+
+    expect(
+      wrapper.findAll('.sidebar .lower button').map((item) => item.text()),
+    ).toEqual([en.nav.help, en.nav.settings, en.nav.about]);
+  });
+
+  it('show the icon beside the title on the About screen', async () => {
+    const { wrapper } = await render(new FakeBridge());
+
+    await wrapper.get('button.nav-about').trigger('click');
+
+    const title = wrapper.get('.about-title');
+    expect(title.get('img').attributes('src')).toBeTruthy();
+    expect(title.get('h2').text()).toBe(en.app.title);
   });
 
   it('show the versions on the About screen and come back', async () => {
@@ -187,7 +208,7 @@ describe('the screens', () => {
     const enabled = wrapper
       .findAll('button')
       .filter((button) => button.attributes('disabled') === undefined)
-      .filter(notDocumentation)
+      .filter(own)
       .map((button) => button.text());
     expect(enabled).toEqual([en.programs.tryAgain]);
   });
@@ -860,44 +881,47 @@ describe('the adapter panel', () => {
   });
 });
 
-describe('the documentation button', () => {
-  function documentationButtons(wrapper: Wrapper) {
-    return wrapper
+describe('the Help screen', () => {
+  async function help(bridge = new FakeBridge()) {
+    const rendered = await render(bridge);
+    await rendered.wrapper.get('button.nav-help').trigger('click');
+    await flushPromises();
+    return rendered;
+  }
+  const open = (wrapper: Wrapper) =>
+    wrapper
       .findAll('button')
       .filter((button) => button.text() === en.documentation.open);
-  }
 
-  it('is in the Engine panel and the Desktop app panel and opens the website', async () => {
+  it('is the only place with the documentation button, and it opens the website', async () => {
     const bridge = new FakeBridge();
     const { wrapper } = await render(bridge);
-    const engine = wrapper.findAll('details.program')[0]!;
-    const desktop = wrapper.findAll('details.program')[1]!;
-    expect(
-      engine
-        .findAll('button')
-        .some((button) => button.text() === en.documentation.open),
-    ).toBe(true);
-    expect(
-      desktop
-        .findAll('button')
-        .some((button) => button.text() === en.documentation.open),
-    ).toBe(true);
+    expect(open(wrapper)).toHaveLength(0);
 
-    await documentationButtons(wrapper)[0]!.trigger('click');
-    await wrapper.vm.$nextTick();
+    await wrapper.get('button.nav-help').trigger('click');
+    await open(wrapper)[0]!.trigger('click');
+    await flushPromises();
 
     expect(bridge.documentationOpened).toBe(1);
-    expect(wrapper.text()).not.toContain('https://example.test/docs/');
+  });
+
+  it('is also offered once after an install finishes', async () => {
+    const bridge = new FakeBridge();
+    const { wrapper, flow } = await render(bridge);
+    await flow.install();
+    bridge.finish(finished());
+    await flushPromises();
+
+    expect(open(wrapper)).toHaveLength(1);
   });
 
   it('shows the address when the browser does not open', async () => {
     const bridge = new FakeBridge();
     bridge.documentationRefused = true;
-    const { wrapper } = await render(bridge);
+    const { wrapper } = await help(bridge);
 
-    await documentationButtons(wrapper)[0]!.trigger('click');
-    await new Promise((resolve) => setTimeout(resolve));
-    await wrapper.vm.$nextTick();
+    await open(wrapper)[0]!.trigger('click');
+    await flushPromises();
 
     expect(wrapper.text()).toContain(
       en.documentation.notOpened.replace(
@@ -907,19 +931,231 @@ describe('the documentation button', () => {
     );
   });
 
-  it('shows once more after an install finishes, and not after a removal', async () => {
+  it('makes a diagnostic report and shows the log folder', async () => {
     const bridge = new FakeBridge();
-    const { wrapper, flow } = await render(bridge);
-    const before = documentationButtons(wrapper).length;
+    bridge.next = overview({
+      installed: { version: '1.4.0', adapter: false },
+    });
+    const { wrapper } = await help(bridge);
 
-    await flow.install();
-    bridge.finish(finished({ action: 'install' }));
-    await wrapper.vm.$nextTick();
-    expect(documentationButtons(wrapper).length).toBe(before + 1);
+    await wrapper.get('button.make-report').trigger('click');
+    await flushPromises();
+    await wrapper.get('button.show-folder').trigger('click');
 
-    bridge.finish(finished({ action: 'remove' }));
-    await wrapper.vm.$nextTick();
-    expect(documentationButtons(wrapper).length).toBe(before);
+    expect(bridge.cared).toEqual([{ kind: 'diagnostics' }]);
+    expect(wrapper.text()).toContain('/logs/diagnostics-1.json');
+    expect(bridge.logFoldersOpened).toBe(1);
+  });
+
+  it('offers no report without an Engine', async () => {
+    const { wrapper } = await help();
+
+    expect(wrapper.find('button.make-report').exists()).toBe(false);
+  });
+});
+
+describe('the Open button of the Desktop app', () => {
+  const installed = () =>
+    overview({
+      installed: { version: '1.4.0', adapter: false },
+      desktop: {
+        ...overview().desktop,
+        installed: { version: '1.0.0' },
+        installed_is: 'same',
+        engine_ok: true,
+      },
+    });
+
+  it('is disabled, with the reason, while the app is not installed', async () => {
+    const { wrapper } = await render(new FakeBridge());
+    const button = wrapper.get('button.open-desktop');
+
+    expect(button.attributes('disabled')).toBeDefined();
+    expect(wrapper.get('.open-app').attributes('title')).toBe(
+      en.programs.openNotInstalled,
+    );
+  });
+
+  it('starts the installed app', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = installed();
+    const { wrapper } = await render(bridge);
+
+    await wrapper.get('button.open-desktop').trigger('click');
+    await flushPromises();
+
+    expect(bridge.appsOpened).toBe(1);
+    expect(wrapper.text()).not.toContain(en.programs.openAlready);
+  });
+
+  it('says when the app is already open, and when it did not start', async () => {
+    const bridge = new FakeBridge();
+    bridge.next = installed();
+    bridge.opened = 'already_running';
+    const { wrapper } = await render(bridge);
+
+    await wrapper.get('button.open-desktop').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain(en.programs.openAlready);
+
+    bridge.openFails = true;
+    await wrapper.get('button.open-desktop').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain(en.programs.openFailed);
+  });
+});
+
+describe('the Settings screen', () => {
+  async function settings(bridge: FakeBridge) {
+    const rendered = await render(bridge);
+    await rendered.wrapper.get('button.nav-settings').trigger('click');
+    await flushPromises();
+    return rendered;
+  }
+  function withEngine() {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '1.4.0', adapter: false },
+    });
+    return bridge;
+  }
+  const backup = {
+    id: 'bk-20261201T120000Z',
+    created_at: '2026-12-01T12:00:00+00:00',
+    kind: 'manual',
+    size_bytes: 245760,
+  };
+
+  it('has only the appearance without an Engine', async () => {
+    const bridge = new FakeBridge();
+    const { wrapper } = await settings(bridge);
+
+    expect(wrapper.text()).toContain(en.appearance.heading);
+    expect(wrapper.text()).toContain(en.settings.needEngine);
+    expect(bridge.cared).toEqual([]);
+  });
+
+  it('keeps the chosen theme', async () => {
+    const { wrapper } = await settings(new FakeBridge());
+
+    await wrapper.get('input[value=dark]').setValue(true);
+
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    await wrapper.get('input[value=system]').setValue(true);
+    expect(document.documentElement.dataset['theme']).toBeUndefined();
+  });
+
+  it('saves the SEC identity, and asks for both parts first', async () => {
+    const bridge = withEngine();
+    const { wrapper } = await settings(bridge);
+
+    await wrapper.get('.identity form').trigger('submit');
+    expect(wrapper.text()).toContain(en.identity.required);
+
+    await wrapper.get('.identity input[type=text]').setValue(' A Person ');
+    await wrapper.get('.identity input[type=email]').setValue('a@example.com');
+    await wrapper.get('.identity form').trigger('submit');
+    await flushPromises();
+
+    expect(bridge.cared).toContainEqual({
+      kind: 'save_identity',
+      name: 'A Person',
+      email: 'a@example.com',
+    });
+    expect(wrapper.text()).toContain(en.identity.saved);
+  });
+
+  it('restores a backup only after the question', async () => {
+    const bridge = withEngine();
+    bridge.answers.backups = [backup];
+    const { wrapper } = await settings(bridge);
+
+    await wrapper.get('button.restore').trigger('click');
+    await wrapper.get('button.confirm-cancel').trigger('click');
+    await wrapper.get('button.restore').trigger('click');
+    await wrapper.get('button.confirm-action').trigger('click');
+    await flushPromises();
+
+    expect(
+      bridge.cared.filter((request) => request.kind === 'restore_backup'),
+    ).toEqual([{ kind: 'restore_backup', id: backup.id }]);
+    expect(wrapper.text()).toContain(en.data.restored);
+  });
+
+  it('removes the data only when understood, and the backups only when confirmed twice', async () => {
+    const bridge = withEngine();
+    bridge.answers.backups = [backup];
+    const { wrapper } = await settings(bridge);
+    await wrapper.get('button.erase').trigger('click');
+    const action = () => wrapper.get('button.confirm-action');
+    expect(action().attributes('disabled')).toBeDefined();
+
+    await wrapper.get('input.understood').setValue(true);
+    expect(action().attributes('disabled')).toBeUndefined();
+    await wrapper.get('input.also-backups').setValue(true);
+    expect(action().attributes('disabled')).toBeDefined();
+    await wrapper.get('input.understood-backups').setValue(true);
+    await action().trigger('click');
+    await flushPromises();
+
+    expect(bridge.cared).toContainEqual({
+      kind: 'erase',
+      delete_backups: true,
+    });
+  });
+
+  it('offers no restore and no removal while a refresh runs', async () => {
+    const bridge = withEngine();
+    bridge.answers.backups = [backup];
+    bridge.service = {
+      running: true,
+      login_start: true,
+      engine: {
+        started_at: null,
+        refresh_running: true,
+        refreshes_waiting: 0,
+        next_scheduled_run: null,
+        latest_error: null,
+      },
+    };
+    const { wrapper } = await settings(bridge);
+
+    expect(wrapper.get('button.restore').attributes('disabled')).toBeDefined();
+    expect(wrapper.get('button.erase').attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).toContain(en.data.busy);
+  });
+
+  it('changes the permissions of an application and keeps a management one', async () => {
+    const bridge = withEngine();
+    bridge.answers.clients = [
+      {
+        client_id: 'c1',
+        name: 'Desktop',
+        created_at: '2026-12-01T12:00:00+00:00',
+        scopes: ['read', 'analyze', 'admin'],
+      },
+    ];
+    const { wrapper } = await settings(bridge);
+
+    await wrapper.get('button.permissions').trigger('click');
+    await wrapper.get('input[value=analyze]').setValue(false);
+    await wrapper.get('button.confirm-action').trigger('click');
+    await flushPromises();
+
+    expect(bridge.cared).toContainEqual({
+      kind: 'set_scopes',
+      client_id: 'c1',
+      scopes: ['read', 'admin'],
+    });
+  });
+
+  it('says in plain words why a request did not work', async () => {
+    const bridge = withEngine();
+    bridge.careFails.clients = { reason: 'service_failed', detail: 'boom' };
+    const { wrapper } = await settings(bridge);
+
+    expect(wrapper.text()).toContain(en.problem.service_failed);
+    expect(wrapper.text()).toContain('boom');
   });
 });
 
@@ -930,7 +1166,7 @@ describe("the Engine's controls", () => {
       installed: { version: '0.2.0a14', adapter: false },
       installed_is: 'same',
     });
-    bridge.service = { running, login_start: loginStart };
+    bridge.service = { running, login_start: loginStart, engine: null };
     return { bridge, ...(await render(bridge)) };
   }
   const controls = (wrapper: Wrapper) => wrapper.get('.service-controls');
@@ -987,7 +1223,8 @@ describe("the Engine's controls", () => {
 
   it('show the sign-in choice and change it', async () => {
     const { bridge, wrapper } = await installed(true, false);
-    const box = controls(wrapper).get('input[type=checkbox]');
+    await wrapper.get('button.nav-settings').trigger('click');
+    const box = wrapper.get('input.login-start');
     expect((box.element as unknown as { checked: boolean }).checked).toBe(
       false,
     );
@@ -1050,7 +1287,7 @@ describe("the Engine's controls", () => {
 
   it('read the state again when the window gets the focus', async () => {
     const { bridge, wrapper } = await installed(true);
-    bridge.service = { running: false, login_start: true };
+    bridge.service = { running: false, login_start: true, engine: null };
 
     window.dispatchEvent(new Event('focus'));
     await flushPromises();

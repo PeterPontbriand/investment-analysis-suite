@@ -3,6 +3,7 @@ import { computed, reactive, type InjectionKey } from 'vue';
 import type { Bridge } from './bridge.ts';
 import type {
   Action,
+  CareRequest,
   DataUseMode,
   Finished,
   Overview,
@@ -47,13 +48,15 @@ export type FlowState = {
   // True when the Engine is installed and its state could not be read.
   serviceUnread: boolean;
   choices: { loginStart: boolean };
+  // True while a change of the Engine's data runs, which no other action may run beside.
+  caring: boolean;
 };
 
 export type Flow = ReturnType<typeof createFlow>;
 
 export const flowKey: InjectionKey<Flow> = Symbol('flow');
 
-function asProblem(error: unknown): Problem {
+export function asProblem(error: unknown): Problem {
   if (
     typeof error === 'object' &&
     error !== null &&
@@ -85,11 +88,12 @@ export function createFlow(bridge: Bridge) {
     service: null,
     serviceUnread: false,
     choices: { loginStart: true },
+    caring: false,
   });
 
   // While an action runs or waits for an answer, no other action can start.
   const running = computed(
-    () => state.phase === 'working' || state.phase === 'busy',
+    () => state.phase === 'working' || state.phase === 'busy' || state.caring,
   );
   // The installer update screen shows first when a newer installer is listed, until the person chooses Later or the
   // installer is updated (it restarts then).
@@ -190,6 +194,17 @@ export function createFlow(bridge: Bridge) {
       state.confirmingClose = true;
     }),
   ]);
+
+  // Changes the Engine's data or settings. Nothing else can start while it runs.
+  async function change(request: CareRequest): Promise<unknown> {
+    state.caring = true;
+    try {
+      return await bridge.care(request);
+    } finally {
+      state.caring = false;
+      state.confirmingClose = false;
+    }
+  }
 
   return {
     state,
@@ -314,6 +329,12 @@ export function createFlow(bridge: Bridge) {
       const result = await bridge.openDocumentation();
       return result.opened ? null : result.url;
     },
+    // Reads from the Engine, which may run beside another action.
+    read: (request: CareRequest) => bridge.care(request),
+    change,
+    openDesktop: () => bridge.openApp('desktop'),
+    logFolder: () => bridge.logFolder(),
+    openLogFolder: () => bridge.openLogFolder(),
     showDetails: async () => {
       state.details = await bridge.logText();
     },

@@ -15,6 +15,7 @@
 | SUI.4 | [MCP adapter setup without a terminal](#sui4-mcp-adapter-setup-without-a-terminal) | Complete | 2026-12-19 |
 | SUI.7 | [Suite Manager name and Engine controls](#sui7-suite-manager-name-and-engine-controls) | Complete | 2026-12-30 |
 | SUI.9 | [Suite Manager side menu and About screen](#sui9-suite-manager-side-menu-and-about-screen) | Complete | 2026-12-31 |
+| SUI.10 | [Help, Settings and Open](#sui10-help-settings-and-open) | In progress | |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
 | SUI.6 | [Documentation website and installer links](#sui6-documentation-website-and-installer-links) | In progress | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
@@ -92,10 +93,18 @@
 - **Branch:** `feat/suite-manager-about-screen`.
 - **Detail:** the screen conventions are in the [shared rules](../shared-rules/SHARED_RULES.md#screen-conventions). ⚠ no slice plan yet.
 
+## SUI.10 Help, Settings and Open
+
+- **Problem:** the applications' screens differ from each other, and the Engine's settings sit in the Desktop application, although they belong to the Engine that every application uses.
+- **Decision:** the project owner approved the UI sweep on 2026-12-31 ([Appendix G](#appendix-g-sui10-ui-sweep-decisions)).
+- **Scope:** the title above the menu, the Help and Settings screens, the About screen's icon, an Open button for the Desktop application, the appearance setting, and the Engine settings that leave the Desktop application. Each one uses the Engine's own `ian` commands. The Suite Manager still does not register as an Engine client.
+- **Branch:** `feat/sui-10-settings-help-and-open`.
+- **Detail:** [Appendix G](#appendix-g-sui10-ui-sweep-decisions). The code and its rules are in [`installer/`](../../installer/README.md).
+
 ## Scope limits
 
 - No automatic update checks before 1.0.0.
-- No database creation, upgrade or erase, and no Engine client registration.
+- No database creation or upgrade, and no Engine client registration. Since 2026-12-31, the Settings screen restores and deletes backups and removes all data, each after a question ([Appendix G](#appendix-g-sui10-ui-sweep-decisions)). This replaces the earlier limit "no database erase".
 - No paid service or certificate. macOS stays unsigned.
 - The Engine's install procedure stays in the Engine repository. The suite installer runs it and never copies it.
 
@@ -636,3 +645,19 @@ These choices settle what ES1 to ES11 leave open. They change none of them.
 - **Old name on Windows.** The setup program installs into a folder with the new name and removes the old entry and shortcuts. A copy of the program stays at the old path until its first start, because an old installer that updates itself starts that path. A shortcut or taskbar pin that a person made to the old path stops working after that start.
 - **Old name on macOS.** The new program renames its `.app` folder at its first start, and starts again.
 - **Linux.** The AppImage keeps its file name, which holds "Installer".
+
+## Appendix G: SUI.10 UI sweep decisions
+
+The project owner approved these decisions on 2026-12-31. The numbers are those of the approved list. The decisions for the Desktop and Portfolio applications are recorded in their own repositories.
+
+- **UI1. Title.** Line 1 is "Investment Analysis Suite", on one line. Line 2 is the application ("Manager" here), sized to the same width.
+- **UI2. Menu.** Help, Settings and About stand at the bottom, in that order. The Suite Manager has no Getting started screen.
+- **UI3. About screen.** A larger application icon stands to the left of the title.
+- **UI5. Appearance.** System, Light and Dark, as in the Desktop application. Each application keeps its own choice.
+- **UI14. Open button.** At the top right of each listed application's panel, except the Engine's. Today that is the Desktop application. It is disabled while the application is not installed, and it never starts a second copy.
+- **UI15.** The icon above the menu is removed.
+- **UI16. Help screen.** The documentation link, the diagnostic report and the log files. The documentation buttons leave the application panels and the About screen. The link that shows once after an installation stays.
+- **UI17. Settings screen.** Appearance, start at sign-in, SEC identity, backups and removal of data, and connected applications. The Engine's status facts are in the Engine's panel.
+- **UI18.** The SEC identity stays in the Desktop application too, because it asks for it at first use.
+- **UI19.** Every other application has an **Open Suite Manager** button, as the Suite Manager has an Open button for each application that it lists.
+
