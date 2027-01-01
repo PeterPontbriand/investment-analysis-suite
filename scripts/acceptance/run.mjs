@@ -632,7 +632,10 @@ async function main() {
   }, { stop: false });
 
   const installOk = results.every((r) => r.ok);
-  if (installOk && PLATFORM !== 'macos') await desktopChecks(apps, DESKTOP_APP, newPage);
+  if (installOk && PLATFORM !== 'macos') {
+    await desktopChecks(apps, DESKTOP_APP, newPage);
+    await engineCareChecks(installerProgram, ENGINE, newPage(SUITE, 5229));
+  }
 
   // ------------------------------------------------------------------------------------------ the update (item 7)
   // The Desktop app is removed through the installer, the release before it is installed by its public address, the
@@ -785,6 +788,41 @@ async function main() {
     } finally {
       await kept.stop();
     }
+  }
+}
+
+// ----------------------------------------------------------------------------- the Engine's controls (item 6)
+// The Suite Manager holds the Engine's stop and start controls and saves the diagnostic file.
+
+async function engineCareChecks(installerProgram, ENGINE, manager) {
+  try {
+    await check('Engine stops and starts again from the Suite Manager, and a diagnostic file is saved', async () => {
+      await endSuiteProcesses();
+      await manager.start(installerProgram);
+      await manager.waitText(/Investment Analysis Engine/, 120, 'care-list');
+      await manager.press(ENGINE, 'Stop', 90);
+      await waitForService(false);
+      await manager.shot('manager-engine-stopped');
+      await manager.press(ENGINE, 'Start', 90);
+      await waitForService(true);
+      await manager.shot('manager-engine-started');
+      await manager.clickControl('Help', 30);
+      await manager.clickControl('Save a diagnostic file', 60);
+      const saved = await manager.waitText(/Saved as /, 180, 'diagnostic-file');
+      await manager.shot('diagnostic-file');
+      return excerpt(saved.slice(saved.indexOf('Saved as ')));
+    }, { stop: false });
+  } finally {
+    await manager.stop();
+  }
+}
+
+// Waits until the Engine's service runs, or no longer runs.
+async function waitForService(running, seconds = 90) {
+  const end = Date.now() + seconds * 1000;
+  while (JSON.parse(await ian('service', 'status', '--json')).running !== running) {
+    if (Date.now() > end) throw new Error(`The Engine's service ${running ? 'does not run' : 'still runs'} after ${seconds} seconds.`);
+    await sleep(2000);
   }
 }
 
@@ -956,25 +994,19 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
       }
     }, { stop: false });
 
-    await check('Engine stops and starts again from the Desktop app, and a diagnostic report is made', async () => {
-      await ui.clickControl('Settings', 30);
-      await ui.waitText(/Engine status and controls/, 60, 'settings');
-      await ui.openPanelByTitle('Engine status and controls');
-      await ui.clickControl('Stop the Engine', 60);
+    await check('The Desktop app says that the Engine is stopped, and starts it again', async () => {
+      await ui.clickControl('Overview', 30);
+      await ian('service', 'stop');
+      await waitForService(false);
+      await ui.clickControl('Watchlists', 30);
       await ui.waitText(/The Engine is stopped/, 90, 'engine-stopped');
       await ui.shot('engine-stopped');
-      let status = JSON.parse(await ian('service', 'status', '--json'));
-      if (status.running) throw new Error('The Desktop app says the Engine is stopped, but the service runs.');
       await ui.clickControl('Start the Engine', 60);
-      await ui.waitText(/Running since/, 120, 'engine-started');
+      await waitForService(true);
+      await ui.clickControl('Watchlists', 30);
+      await ui.waitText(/Acceptance/, 120, 'engine-started');
       await ui.shot('engine-started');
-      status = JSON.parse(await ian('service', 'status', '--json'));
-      if (!status.running) throw new Error('The Desktop app started the Engine, but the service does not run.');
-      await ui.openPanelByTitle('Engine status and controls');
-      await ui.clickControl('Make a diagnostic report', 60);
-      const report = await ui.waitText(/The report is saved in/, 180, 'diagnostic-report');
-      await ui.shot('diagnostic-report');
-      return excerpt(report.slice(report.indexOf('The report is saved in')));
+      return 'stopped, reported, started';
     }, { stop: false });
   } finally {
     await ui.stop();
