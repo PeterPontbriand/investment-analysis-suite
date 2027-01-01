@@ -876,7 +876,8 @@ async function desktopChecks(apps, DESKTOP_APP, newPage) {
     await check('Sample workspace opens, the Try it steps show, and it closes again', async () => {
       await confirmed('Open sample workspace', /Open the sample workspace\?/);
       await ui.waitText(/You are in the sample workspace|anything you add here is not permanent/, 120, 'sample-open');
-      await ui.clickControl('Try it', 30);
+      // Desktop 1.1.0 renamed the menu entry.
+      await ui.clickControl(/^(0\.|1\.0\.)/.test(apps.desktopVersion) ? 'Try it' : 'Sample tour', 30);
       const steps = await ui.waitText(/Follow these steps in the sample workspace/, 60, 'try-it');
       await ui.shot('try-it');
       await ui.clickControl('Watchlists', 30);
