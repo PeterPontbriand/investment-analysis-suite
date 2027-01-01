@@ -87,6 +87,32 @@ pub fn suite_folder(environment: &Environment, system: System) -> PathBuf {
     local_data(environment, system).join(SUITE_FOLDER_NAME)
 }
 
+/// The folder of the Engine's log, by the Engine's own rule: `IAN_LOG_DIR` when it is set, else the system's log
+/// folder for `investment-analysis-engine`.
+pub fn engine_log_folder(environment: &Environment, system: System) -> PathBuf {
+    const NAME: &str = "investment-analysis-engine";
+    let chosen = |name: &str| {
+        environment
+            .get(name)
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    };
+    if let Some(path) = chosen("IAN_LOG_DIR") {
+        return path;
+    }
+    match system {
+        System::Windows => local_data(environment, system).join(NAME).join("Logs"),
+        System::MacOs => home(environment, system)
+            .join("Library")
+            .join("Logs")
+            .join(NAME),
+        System::Linux => chosen("XDG_STATE_HOME")
+            .unwrap_or_else(|| home(environment, system).join(".local").join("state"))
+            .join(NAME)
+            .join("log"),
+    }
+}
+
 /// What is installed in the runtime folder, read from `current.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct InstalledEngine {
@@ -196,6 +222,23 @@ mod tests {
             ),
             PathBuf::from("/tmp/r")
         );
+    }
+
+    #[test]
+    fn the_engine_log_folder_follows_the_engine_rule() {
+        let home = env(&[("HOME", "/home/a")]);
+        assert_eq!(
+            engine_log_folder(&home, System::Linux),
+            PathBuf::from("/home/a/.local/state/investment-analysis-engine/log")
+        );
+        assert_eq!(
+            engine_log_folder(&home, System::MacOs),
+            PathBuf::from("/home/a/Library/Logs/investment-analysis-engine")
+        );
+        // Absolute on the system that runs the test.
+        let folder = std::env::temp_dir().join("ian-logs");
+        let chosen = env(&[("IAN_LOG_DIR", folder.to_str().unwrap())]);
+        assert_eq!(engine_log_folder(&chosen, System::Linux), folder);
     }
 
     #[test]

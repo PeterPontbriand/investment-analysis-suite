@@ -44,7 +44,60 @@ export type AdapterOverview = {
 };
 
 // The Engine's background service; see src-tauri/src/service.rs.
-export type ServiceState = { running: boolean; login_start: boolean };
+export type ServiceState = {
+  running: boolean;
+  login_start: boolean;
+  // The API versions that the running service serves; empty when it does not run.
+  api_versions: string[];
+  // What the running service reports; null when it does not run or did not answer.
+  engine: EngineFacts | null;
+};
+
+export type EngineFacts = {
+  started_at: string | null;
+  refresh_running: boolean;
+  refreshes_waiting: number;
+  next_scheduled_run: string | null;
+  latest_error: {
+    reason_code: string;
+    occurred_at: string;
+    request_id: string;
+  } | null;
+};
+
+export type Identity = { name: string | null; email: string | null };
+
+export type Backup = {
+  id: string;
+  created_at: string;
+  kind: 'manual' | 'before_upgrade' | 'before_restore';
+  size_bytes: number;
+};
+
+export type Scope = 'read' | 'analyze' | 'edit' | 'admin' | 'engine_admin';
+
+export type Client = {
+  client_id: string;
+  name: string;
+  created_at: string;
+  scopes: Scope[];
+};
+
+// What the Settings and Help screens ask of the installed Engine; see src-tauri/src/care.rs.
+export type CareRequest =
+  | { kind: 'identity' }
+  | { kind: 'save_identity'; name: string; email: string }
+  | { kind: 'backups' }
+  | { kind: 'make_backup' }
+  | { kind: 'restore_backup'; id: string }
+  | { kind: 'delete_backup'; id: string }
+  | { kind: 'erase'; delete_backups: boolean }
+  | { kind: 'clients' }
+  | { kind: 'set_scopes'; client_id: string; scopes: Scope[] }
+  | { kind: 'remove_client'; client_id: string }
+  | { kind: 'diagnostics' };
+
+export type Opened = 'started' | 'already_running';
 
 export type Overview = {
   platform: string;

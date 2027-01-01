@@ -7,6 +7,7 @@
 mod actions;
 mod adapter;
 mod apps;
+mod care;
 mod catalogue;
 mod download;
 mod logs;
@@ -271,6 +272,118 @@ async fn engine_service() -> Result<Option<service::ServiceState>, Problem> {
         .map_err(|error| Problem::new(problem::LOCAL_FILES, error.to_string()))?
 }
 
+/// Opens an installed app.
+#[tauri::command]
+async fn open_app(app: apps::App) -> Result<apps::Opened, Problem> {
+    tauri::async_runtime::spawn_blocking(move || match app {
+        apps::App::Desktop => apps::open_desktop(&setup_for_this_computer()),
+    })
+    .await
+    .map_err(|error| Problem::new(problem::LOCAL_FILES, error.to_string()))?
+}
+
+/// Marks that an action runs; refuses when one already does.
+fn claim(shared: &Shared) -> Result<(), Problem> {
+    let mut running = shared
+        .running
+        .lock()
+        .map_err(|_| Problem::new(problem::ALREADY_RUNNING, "the state is not available"))?;
+    if *running {
+        return Err(Problem::new(
+            problem::ALREADY_RUNNING,
+            "another action runs",
+        ));
+    }
+    *running = true;
+    Ok(())
+}
+
+fn release(shared: &Shared) {
+    if let Ok(mut running) = shared.running.lock() {
+        *running = false;
+    }
+}
+
+/// Reads or changes the Engine's settings and data. A change runs alone, and the window asks before it closes.
+#[tauri::command]
+async fn engine_care(
+    request: care::Request,
+    state: State<'_, Arc<Shared>>,
+) -> Result<Value, Problem> {
+    let shared = Arc::clone(&state);
+    let changes = request.changes();
+    if changes {
+        claim(&shared)?;
+    }
+    let working = Arc::clone(&shared);
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let setup = setup_for_this_computer();
+        // A read writes no log, so that opening a screen does not push out the logs of real actions.
+        if !request.changes() {
+            return care::answer(&setup, &request, &|_| {});
+        }
+        let log = Mutex::new(logs::Log::start(&setup.logs, request.name()));
+        let note = |text: &str| {
+            if let Ok(mut log) = log.lock() {
+                log.line(text);
+            }
+        };
+        let outcome = care::answer(&setup, &request, &note);
+        if let Err(problem) = &outcome {
+            note(&format!("problem {}", problem.reason));
+        }
+        if let Ok(mut last) = working.last_log.lock()
+            && let Ok(log) = log.lock()
+        {
+            *last = Some(log.path().to_path_buf());
+        }
+        outcome
+    })
+    .await;
+    if changes {
+        release(&shared);
+    }
+    outcome.map_err(|error| Problem::new(problem::LOCAL_FILES, error.to_string()))?
+}
+
+/// The folder that holds the Suite Manager's log files and diagnostic reports.
+#[tauri::command]
+fn log_folder() -> String {
+    setup_for_this_computer().logs.display().to_string()
+}
+
+/// Shows that folder in the system's file manager. It opens only that folder.
+#[tauri::command]
+async fn open_log_folder() -> bool {
+    tauri::async_runtime::spawn_blocking(|| {
+        let folder = setup_for_this_computer().logs;
+        std::fs::create_dir_all(&folder).is_ok()
+            && adapter::open_folder(System::this(), &folder).is_ok()
+    })
+    .await
+    .unwrap_or(false)
+}
+
+/// The folder that holds the Engine's log.
+#[tauri::command]
+fn engine_log_folder() -> String {
+    places::engine_log_folder(&places::environment(), System::this())
+        .display()
+        .to_string()
+}
+
+/// Shows the Engine's log folder in the system's file manager. It does not make the folder.
+#[tauri::command]
+async fn open_engine_log_folder() -> bool {
+    tauri::async_runtime::spawn_blocking(|| {
+        let system = System::this();
+        let folder = places::engine_log_folder(&places::environment(), system);
+        folder.is_dir() && adapter::open_folder(system, &folder).is_ok()
+    })
+    .await
+    .unwrap_or(false)
+}
+
 #[tauri::command]
 async fn overview(state: State<'_, Arc<Shared>>) -> Result<Overview, Problem> {
     let shared = Arc::clone(&state);
@@ -314,19 +427,7 @@ fn start_action(
         // Starting and stopping the Engine needs no list of apps.
         .or_else(|| action.is_service_action().then(Catalogue::default))
         .ok_or_else(|| Problem::new(problem::CATALOGUE_UNREACHABLE, "no catalogue was read yet"))?;
-    {
-        let mut running = shared
-            .running
-            .lock()
-            .map_err(|_| Problem::new(problem::ALREADY_RUNNING, "the state is not available"))?;
-        if *running {
-            return Err(Problem::new(
-                problem::ALREADY_RUNNING,
-                "another action runs",
-            ));
-        }
-        *running = true;
-    }
+    claim(&shared)?;
     thread::spawn(move || {
         let setup = setup_for_this_computer();
         let adapter_installed =
@@ -343,9 +444,7 @@ fn start_action(
         if let Ok(mut last) = shared.last_log.lock() {
             *last = Some(PathBuf::from(&finished.log));
         }
-        if let Ok(mut running) = shared.running.lock() {
-            *running = false;
-        }
+        release(&shared);
         let restarting = finished.ok && matches!(action, Action::SelfUpdate);
         let _ = app.emit("finished", finished);
         if restarting {
@@ -426,6 +525,12 @@ pub fn run() {
             cancel_wait,
             log_text,
             open_documentation,
+            open_app,
+            engine_care,
+            log_folder,
+            open_log_folder,
+            engine_log_folder,
+            open_engine_log_folder,
             close_anyway
         ])
         .run(tauri::generate_context!())

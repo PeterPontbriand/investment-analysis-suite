@@ -5,8 +5,8 @@ import { useMessages } from '../i18n.ts';
 import ActionStatus from './ActionStatus.vue';
 import AdapterConnect from './AdapterConnect.vue';
 import DesktopPanel from './DesktopPanel.vue';
-import DocumentationLink from './DocumentationLink.vue';
 import EngineControls from './EngineControls.vue';
+import EngineFacts from './EngineFacts.vue';
 
 const flow = inject(flowKey)!;
 const { t } = useMessages();
@@ -173,7 +173,6 @@ const onToggle = () => {
       <div class="row">
         <p v-if="versions" class="versions">{{ versions }}</p>
         <div class="actions">
-          <DocumentationLink />
           <template v-if="installed && listed && !state.confirmingRemove">
             <button
               type="button"
@@ -248,6 +247,7 @@ const onToggle = () => {
       </div>
 
       <EngineControls v-if="installed" />
+      <EngineFacts v-if="installed" />
 
       <section
         v-if="installed && (overview.adapter_available || installed.adapter)"

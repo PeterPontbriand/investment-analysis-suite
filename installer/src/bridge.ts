@@ -3,8 +3,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type {
   Action,
+  CareRequest,
   DocumentationOpened,
   Finished,
+  Opened,
   Overview,
   Progress,
   ServiceState,
@@ -26,6 +28,13 @@ export type Bridge = {
   closeAnyway(): Promise<void>;
   // Opens the documentation website in the person's browser.
   openDocumentation(): Promise<DocumentationOpened>;
+  openApp(app: 'desktop'): Promise<Opened>;
+  // The Engine's settings and data. The answer's shape follows the request's kind.
+  care(request: CareRequest): Promise<unknown>;
+  logFolder(): Promise<string>;
+  openLogFolder(): Promise<boolean>;
+  engineLogFolder(): Promise<string>;
+  openEngineLogFolder(): Promise<boolean>;
 };
 
 export const tauriBridge: Bridge = {
@@ -42,4 +51,10 @@ export const tauriBridge: Bridge = {
   onCloseRequested: (handler) => listen('close-requested', () => handler()),
   closeAnyway: () => invoke<void>('close_anyway'),
   openDocumentation: () => invoke<DocumentationOpened>('open_documentation'),
+  openApp: (app) => invoke<Opened>('open_app', { app }),
+  care: (request) => invoke<unknown>('engine_care', { request }),
+  logFolder: () => invoke<string>('log_folder'),
+  openLogFolder: () => invoke<boolean>('open_log_folder'),
+  engineLogFolder: () => invoke<string>('engine_log_folder'),
+  openEngineLogFolder: () => invoke<boolean>('open_engine_log_folder'),
 };
