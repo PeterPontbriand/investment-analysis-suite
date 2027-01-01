@@ -1,57 +1,57 @@
 {
   "format": 1,
-  "sequence": 22,
-  "published": "2027-01-01T13:43:12Z",
+  "sequence": 23,
+  "published": "2027-01-01T17:00:08Z",
   "programs": [
     {
       "id": "engine",
       "name": "Investment Analysis Engine",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "files": [
         {
-          "name": "docs-site-1.4.0.zip",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/docs-site-1.4.0.zip",
-          "sha256": "abfc53a5c1c29b70e57bad473b35a9c48afaa3f15ff908186dbe53dae75969cd"
+          "name": "docs-site-1.5.0.zip",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/docs-site-1.5.0.zip",
+          "sha256": "dc9e541a31eefe7f0f8c9da880b73c346356868728113903874ea96bfca86b3e"
         },
         {
           "name": "install_engine.py",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/install_engine.py",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/install_engine.py",
           "sha256": "6ec991875e7c96e14db93f4c597fc023a689e18b21a3b1e6f10350f04d89b1f9"
         },
         {
           "name": "install.ps1",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/install.ps1",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/install.ps1",
           "sha256": "ec5405a5dc2fb8c14bad219530c30b5999473cdfed7d8d7ee0d3f94746ddd67a"
         },
         {
           "name": "install.sh",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/install.sh",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/install.sh",
           "sha256": "6b7006e693d5fd685f82f9ce6032719490fdf2c4c1676e276f9ea71c39457fbd"
         },
         {
-          "name": "investment_analysis_engine-1.4.0-py3-none-any.whl",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/investment_analysis_engine-1.4.0-py3-none-any.whl",
-          "sha256": "83fbefc08d6efa71ff126e873e893b2a9b9c4a43342251199889bac63d4e12fb"
+          "name": "investment_analysis_engine-1.5.0-py3-none-any.whl",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/investment_analysis_engine-1.5.0-py3-none-any.whl",
+          "sha256": "4a973c1e1f5adac566d4a61617993b3858be7c2107a67fbcd5d109bbd8b8ec9b"
         },
         {
-          "name": "investment_analysis_mcp-1.4.0-py3-none-any.whl",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/investment_analysis_mcp-1.4.0-py3-none-any.whl",
-          "sha256": "e11a9302921ed0abd1a2b5cdf4e6bc8a7d4622fc2e0997d8843b19215c77fcfb"
+          "name": "investment_analysis_mcp-1.5.0-py3-none-any.whl",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/investment_analysis_mcp-1.5.0-py3-none-any.whl",
+          "sha256": "5b97394134c985c01ac4c01e74917d225b0e62c3f1a796f09a30b62809a13a59"
         },
         {
           "name": "requirements-mcp.txt",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/requirements-mcp.txt",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/requirements-mcp.txt",
           "sha256": "26dab59d5f11f4389ee512d072df9a9ccfae526d90a3c7e02597c11216aeebf4"
         },
         {
           "name": "requirements.txt",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/requirements.txt",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/requirements.txt",
           "sha256": "7c97c06493172d358131bd62a43a89c700f942f5cb657d3726b6e15d90e473c0"
         },
         {
           "name": "SHA256SUMS",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.4.0/SHA256SUMS",
-          "sha256": "4468cfef3f14803bd2d652ab33b6f015c9a475aff426aee263396997826640e6"
+          "url": "https://github.com/PeterPontbriand/investment-analysis-engine/releases/download/v1.5.0/SHA256SUMS",
+          "sha256": "38dfa5124232782daa36cce3cfa31486e3edf12c03837eb2faff9c86e4cbc727"
         }
       ]
     },
