@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "sequence": 21,
-  "published": "2027-01-01T05:04:02Z",
+  "sequence": 22,
+  "published": "2027-01-01T13:43:12Z",
   "programs": [
     {
       "id": "engine",
@@ -58,29 +58,29 @@
     {
       "id": "desktop",
       "name": "Investment Analysis Desktop",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "minimum_engine": "1.0.0",
       "files": [
         {
           "name": "Investment-Analysis-Desktop-windows-x86_64-setup.exe",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-desktop/releases/download/v1.0.0/Investment-Analysis-Desktop-windows-x86_64-setup.exe",
-          "sha256": "6bd9f98999a73bb94fc813655051aa32df8f00aba1b049e59bbdbeb0f87fb5e7",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-desktop/releases/download/v1.1.0/Investment-Analysis-Desktop-windows-x86_64-setup.exe",
+          "sha256": "7954759df1f3ba886a0f9830017e75c2197545f60844d1ae495401c2ea4dabc7",
           "platforms": [
             "windows-x86_64"
           ]
         },
         {
           "name": "Investment-Analysis-Desktop-macos-aarch64.app.tar.gz",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-desktop/releases/download/v1.0.0/Investment-Analysis-Desktop-macos-aarch64.app.tar.gz",
-          "sha256": "33414fb9d93004bfddfb82788f638c4aa8272f5daca65f9177c6fa208d9fa93c",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-desktop/releases/download/v1.1.0/Investment-Analysis-Desktop-macos-aarch64.app.tar.gz",
+          "sha256": "7377566bbd3da7b6a72b7521ab13d8f68fdbc7f8bd213af550988ef7bf89db25",
           "platforms": [
             "macos-aarch64"
           ]
         },
         {
           "name": "Investment-Analysis-Desktop-linux-x86_64.AppImage",
-          "url": "https://github.com/PeterPontbriand/investment-analysis-desktop/releases/download/v1.0.0/Investment-Analysis-Desktop-linux-x86_64.AppImage",
-          "sha256": "65c480fcfd45d340701a26f2a4a4b66526b35dd92da3a2c5c56bdb18c16e60a1",
+          "url": "https://github.com/PeterPontbriand/investment-analysis-desktop/releases/download/v1.1.0/Investment-Analysis-Desktop-linux-x86_64.AppImage",
+          "sha256": "a1c820c15fad558cb01461a904b09dc786b0c6dca2a37e0771600ccb2320bdcc",
           "platforms": [
             "linux-x86_64"
           ]
