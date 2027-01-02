@@ -102,7 +102,7 @@ fn names_reason(document: &Value, code: &str) -> bool {
 }
 
 /// The last JSON object in a command's output. The Engine writes it over several lines.
-fn last_object(output: &str) -> Option<Value> {
+pub fn last_object(output: &str) -> Option<Value> {
     output
         .match_indices('{')
         .filter(|(at, _)| *at == 0 || output[..*at].ends_with('\n'))
@@ -123,14 +123,21 @@ pub enum Keep {
     Nothing,
 }
 
-/// Runs one `ian` command and returns what it printed. A command that fails gives [`problem::BUSY`] when a refresh
-/// runs or waits, else [`problem::SERVICE_FAILED`] with what the Engine said.
-pub fn ian_output(
+/// What one `ian` command printed, and whether it ended with success.
+pub struct Printed {
+    pub success: bool,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+/// Runs one `ian` command and returns what it printed, also when it ended without success.
+pub fn ian_run(
     setup: &Setup,
     arguments: &[&str],
+    limit: Duration,
     keep: Keep,
     note: &dyn Fn(&str),
-) -> Result<String, Problem> {
+) -> Result<Printed, Problem> {
     let ian = places::installed_ian(&setup.runtime, setup.system)
         .ok_or_else(|| Problem::new(problem::SERVICE_FAILED, "no Engine is installed"))?;
     let mut command = Command::new(&ian);
@@ -138,14 +145,14 @@ pub fn ian_output(
     if keep == Keep::All {
         note(&format!("run {} {}", ian.display(), arguments.join(" ")));
     }
-    let output = output_within(&mut command, "", COMMAND_TIME).map_err(|error| {
+    let output = output_within(&mut command, "", limit).map_err(|error| {
         Problem::new(
             problem::SERVICE_FAILED,
             format!("{}: {error}", ian.display()),
         )
     })?;
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     if keep == Keep::All {
         for line in stdout.lines() {
             note(line);
@@ -154,7 +161,27 @@ pub fn ian_output(
             note(&format!("stderr: {line}"));
         }
     }
-    if !output.status.success() {
+    Ok(Printed {
+        success: output.status.success(),
+        stdout,
+        stderr,
+    })
+}
+
+/// Runs one `ian` command and returns what it printed. A command that fails gives [`problem::BUSY`] when a refresh
+/// runs or waits, else [`problem::SERVICE_FAILED`] with what the Engine said.
+pub fn ian_output(
+    setup: &Setup,
+    arguments: &[&str],
+    keep: Keep,
+    note: &dyn Fn(&str),
+) -> Result<String, Problem> {
+    let Printed {
+        success,
+        stdout,
+        stderr,
+    } = ian_run(setup, arguments, COMMAND_TIME, keep, note)?;
+    if !success {
         let reason = if last_object(&stdout)
             .as_ref()
             .is_some_and(|document| names_reason(document, BUSY_CODE))

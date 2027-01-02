@@ -963,7 +963,10 @@ describe('the Help screen', () => {
     await wrapper.get('button.show-folder').trigger('click');
     await wrapper.get('button.show-engine-folder').trigger('click');
 
-    expect(bridge.cared).toEqual([{ kind: 'diagnostics' }]);
+    // The Apps screen also reads the state of the saved data.
+    expect(
+      bridge.cared.filter((request) => request.kind !== 'database'),
+    ).toEqual([{ kind: 'diagnostics' }]);
     expect(wrapper.text()).toContain('/logs/diagnostics-1.json');
     expect(bridge.logFoldersOpened).toBe(1);
     expect(wrapper.text()).toContain('/engine-logs');
@@ -1328,5 +1331,78 @@ describe("the Engine's controls", () => {
 
     expect(controls(wrapper).text()).toContain(en.engine.stopped);
     wrapper.unmount();
+  });
+});
+
+describe('the update of the saved data', () => {
+  function engine(data: { upgrade_needed: boolean; host: string | null }) {
+    const bridge = new FakeBridge();
+    bridge.next = overview({
+      installed: { version: '1.6.0', adapter: false },
+    });
+    bridge.answers.database = data;
+    return bridge;
+  }
+
+  it('is offered, runs, and then says that the data is up to date', async () => {
+    const bridge = engine({ upgrade_needed: true, host: null });
+    const { wrapper } = await render(bridge);
+    expect(wrapper.text()).toContain(en.dataUpdate.title);
+    expect(wrapper.text()).toContain(en.dataUpdate.state);
+
+    bridge.answers.database = { upgrade_needed: false, host: null };
+    await wrapper.get('button.update-data').trigger('click');
+    await flushPromises();
+
+    expect(bridge.cared).toContainEqual({ kind: 'upgrade_database' });
+    expect(wrapper.text()).toContain(en.dataUpdate.done);
+    expect(wrapper.find('button.update-data').exists()).toBe(false);
+  });
+
+  it('is not offered when the data needs none', async () => {
+    const { wrapper } = await render(
+      engine({ upgrade_needed: false, host: null }),
+    );
+
+    expect(wrapper.text()).not.toContain(en.dataUpdate.title);
+    expect(wrapper.find('button.update-data').exists()).toBe(false);
+  });
+
+  it('says that the data was left as it was when it does not finish', async () => {
+    const bridge = engine({ upgrade_needed: true, host: null });
+    bridge.careFails.upgrade_database = {
+      reason: 'service_failed',
+      detail: 'database_backup_failed',
+    };
+    const { wrapper } = await render(bridge);
+
+    await wrapper.get('button.update-data').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(en.dataUpdate.failed);
+    expect(wrapper.text()).toContain('database_backup_failed');
+    expect(wrapper.find('button.update-data').exists()).toBe(true);
+  });
+
+  it('points to the Engine host when this computer uses one', async () => {
+    const { wrapper } = await render(
+      engine({ upgrade_needed: false, host: 'Study PC' }),
+    );
+
+    expect(wrapper.text()).toContain('uses the Engine host Study PC');
+    expect(wrapper.find('button.update-data').exists()).toBe(false);
+  });
+
+  it('can check again when the state could not be read', async () => {
+    const bridge = engine({ upgrade_needed: true, host: null });
+    bridge.careFails.database = { reason: 'service_failed', detail: 'boom' };
+    const { wrapper } = await render(bridge);
+    expect(wrapper.text()).toContain(en.dataUpdate.unread);
+
+    delete bridge.careFails.database;
+    await wrapper.get('.data-unread button').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(en.dataUpdate.title);
   });
 });

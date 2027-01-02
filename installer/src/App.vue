@@ -24,8 +24,10 @@ const lower = ['help', 'settings', 'about'] as const;
 
 // Another app may have started or stopped the Engine while this window was in the background.
 const onFocus = () => {
-  if (flow.state.screen === 'programs' && !flow.running.value)
+  if (flow.state.screen === 'programs' && !flow.running.value) {
     void flow.refreshService();
+    void flow.refreshData();
+  }
 };
 onUnmounted(() => window.removeEventListener('focus', onFocus));
 

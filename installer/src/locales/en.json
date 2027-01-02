@@ -69,6 +69,19 @@
     "openAlready": "The Desktop app is already open.",
     "openFailed": "The Desktop app could not be opened."
   },
+  "dataUpdate": {
+    "state": "Data update needed",
+    "title": "Your saved data needs a one-time update",
+    "intro": "Nothing is lost. A backup of your data is made first.",
+    "button": "Update my data",
+    "running": "Updating your data… Keep the Suite Manager open.",
+    "done": "Your data is up to date. A backup was made first, and Settings lists it.",
+    "failed": "The update did not finish. Your data was left as it was, and any backup made first is kept.",
+    "busy": "Your data is in use, for example by a refresh. Try again when it ends.",
+    "unread": "The Suite Manager could not check whether your saved data needs an update.",
+    "checkAgain": "Check again",
+    "host": "This computer uses the Engine host {name}, so your saved data is on that computer. If the data needs an update, open the Suite Manager there."
+  },
   "confirmRemove": {
     "question": "Remove the Engine?",
     "kept": "Your databases, backups, settings, and log stay on this computer.",
