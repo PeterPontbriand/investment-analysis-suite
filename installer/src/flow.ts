@@ -4,6 +4,7 @@ import type { Bridge } from './bridge.ts';
 import type {
   Action,
   CareRequest,
+  DataState,
   DataUseMode,
   Finished,
   Overview,
@@ -48,6 +49,15 @@ export type FlowState = {
   // True when the Engine is installed and its state could not be read.
   serviceUnread: boolean;
   choices: { loginStart: boolean };
+  // The saved data; null while unknown or when no Engine is installed.
+  data: DataState | null;
+  // True when the Engine is installed and the state of its data could not be read.
+  dataUnread: boolean;
+  // Why the update of the saved data did not finish.
+  dataProblem: Problem | null;
+  updatingData: boolean;
+  // True once an update of the saved data finished.
+  dataUpdated: boolean;
   // True while a change of the Engine's data runs, which no other action may run beside.
   caring: boolean;
 };
@@ -88,6 +98,11 @@ export function createFlow(bridge: Bridge) {
     service: null,
     serviceUnread: false,
     choices: { loginStart: true },
+    data: null,
+    dataUnread: false,
+    dataProblem: null,
+    updatingData: false,
+    dataUpdated: false,
     caring: false,
   });
 
@@ -131,6 +146,27 @@ export function createFlow(bridge: Bridge) {
     }
   }
 
+  // Reads whether the saved data needs its one-time update. Only the newest read counts.
+  let dataReads = 0;
+  async function refreshData(): Promise<void> {
+    const read = ++dataReads;
+    if (!state.overview?.installed) {
+      state.data = null;
+      state.dataUnread = false;
+      return;
+    }
+    try {
+      const data = (await bridge.care({ kind: 'database' })) as DataState;
+      if (read !== dataReads) return;
+      state.data = data;
+      state.dataUnread = false;
+    } catch {
+      if (read !== dataReads) return;
+      state.data = null;
+      state.dataUnread = true;
+    }
+  }
+
   // Reads the list again. The panels stay on the page while it runs, except on the first read.
   async function load(): Promise<void> {
     if (state.overview === null) state.screen = 'loading';
@@ -146,7 +182,7 @@ export function createFlow(bridge: Bridge) {
       state.screen = 'problem';
       return;
     }
-    await refreshService();
+    await Promise.all([refreshService(), refreshData()]);
   }
 
   async function start(action: Action): Promise<void> {
@@ -156,6 +192,8 @@ export function createFlow(bridge: Bridge) {
     state.finished = null;
     state.problem = null;
     state.details = null;
+    state.dataProblem = null;
+    state.dataUpdated = false;
     state.confirmingRemove = false;
     state.confirmingRemoveDesktop = false;
     state.confirmingDataUse = null;
@@ -201,8 +239,27 @@ export function createFlow(bridge: Bridge) {
     try {
       return await bridge.care(request);
     } finally {
+      // A restore can leave the data needing its update again, and an erase leaves none to update.
+      if (
+        ['restore_backup', 'erase', 'upgrade_database'].includes(request.kind)
+      )
+        await refreshData();
       state.caring = false;
       state.confirmingClose = false;
+    }
+  }
+
+  async function updateData(): Promise<void> {
+    state.dataProblem = null;
+    state.dataUpdated = false;
+    state.updatingData = true;
+    try {
+      await change({ kind: 'upgrade_database' });
+      state.dataUpdated = true;
+    } catch (error) {
+      state.dataProblem = asProblem(error);
+    } finally {
+      state.updatingData = false;
     }
   }
 
@@ -214,6 +271,8 @@ export function createFlow(bridge: Bridge) {
     installerWaiting,
     load,
     refreshService,
+    refreshData,
+    updateData,
     startEngine: () => start({ kind: 'service_start' }),
     stopEngine: () => start({ kind: 'service_stop', force: false }),
     restartEngine: () => start({ kind: 'service_restart', force: false }),

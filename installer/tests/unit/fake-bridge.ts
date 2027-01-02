@@ -123,6 +123,7 @@ export class FakeBridge implements Bridge {
   cared: CareRequest[] = [];
   // What the Engine answers, by the kind of the request; a Problem in `careFails` is thrown instead.
   answers: Partial<Record<CareRequest['kind'], unknown>> = {
+    database: { upgrade_needed: false, host: null },
     identity: { name: null, email: null },
     backups: [],
     clients: [],

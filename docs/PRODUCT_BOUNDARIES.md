@@ -29,7 +29,8 @@ Separate applications divide the work. Each does one job and talks to the others
 
 - **Job:** It is the one program that a person downloads. It installs or updates the engine first, then installs, updates or removes the applications that the person chooses. It stays installed so that it can update them later. It shows whether the engine runs, and starts, stops and restarts it.
 - **Name:** Investment Analysis Suite Manager, earlier the suite installer. Later it also holds the controls of Investment Analysis Link ([record](DIRECTION.md#the-suite-manager-and-the-engine-controls-2026-12-30-project-owner)).
-- **Must not:** Create, upgrade or erase a database. Register as an engine client. Install an older engine than the installed one.
+- **Must not:** Create or erase a database. Register as an engine client. Install an older engine than the installed one.
+- **Database update:** It updates an existing database to the form that a newer engine needs, only when the person chooses it, through the engine's command line, which makes a backup first ([Direction](DIRECTION.md#the-suite-manager-updates-the-saved-data-2027-01-02-project-owner)). Other applications send the person to the Suite Manager for this.
 - **Route to the others:** It runs the engine's own install script and installs each application's release package. It checks every download against a signed catalogue. It reads the engine only through the engine's command line and `GET /v1/info`.
 
 ### Investment Analysis Assistant (IAA)

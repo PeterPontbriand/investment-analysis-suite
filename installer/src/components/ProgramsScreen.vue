@@ -4,6 +4,7 @@ import { flowKey } from '../flow.ts';
 import { useMessages } from '../i18n.ts';
 import ActionStatus from './ActionStatus.vue';
 import AdapterConnect from './AdapterConnect.vue';
+import DataUpdate from './DataUpdate.vue';
 import DesktopPanel from './DesktopPanel.vue';
 import EngineControls from './EngineControls.vue';
 import EngineFacts from './EngineFacts.vue';
@@ -103,6 +104,13 @@ watch(
     if (phase !== 'idle' && !other) engineOpen.value = true;
   },
 );
+// Data that needs its update needs attention too.
+watch(
+  () => state.data?.upgrade_needed,
+  (needed) => {
+    if (needed) engineOpen.value = true;
+  },
+);
 // A stopped Engine needs attention too; its state arrives after the panel is drawn.
 watch(
   () => state.service?.running,
@@ -155,6 +163,9 @@ const onToggle = () => {
       <summary>
         <h3 id="engine-name">{{ t('programs.engineName') }}</h3>
         <span class="state" :class="engineStateClass">{{ engineState }}</span>
+        <span v-if="state.data?.upgrade_needed" class="state attention">{{
+          t('dataUpdate.state')
+        }}</span>
         <span
           v-if="installed && state.service"
           class="state service"
@@ -166,6 +177,7 @@ const onToggle = () => {
       </summary>
 
       <ActionStatus part="engine" />
+      <DataUpdate v-if="installed" />
 
       <p>
         {{ t(installed ? 'programs.engineAbout' : 'programs.engineAboutNew') }}

@@ -152,6 +152,13 @@ The project owner approved these rules on 2026-12-30. They amend the [suite inst
 - **Start where you are.** Every application can start the Engine from its own screen, and starts it when the application opens. No application stops the Engine outside the Suite Manager.
 - **This computer only.** The controls act on the programs of this computer.
 
+## The Suite Manager updates the saved data (2027-01-02, project owner)
+
+- After an Engine update, and whenever the database needs it, the Suite Manager offers **Update my data** on its Apps screen. It runs the Engine's `ian db upgrade`, which makes a backup first.
+- This replaces "Must not: create, upgrade or erase a database" for **upgrade** only. The Suite Manager still creates no database.
+- The other applications, the Desktop application included, do not update the database. They send the person to the Suite Manager. An application changes this only after a Suite Manager release that offers the update is in the catalogue.
+- On a computer that uses an Engine host, the data is on the host. The person updates it with the Suite Manager on the host.
+
 ## Rules that bind every application
 
 - Applications reach each other only through a stated API route.

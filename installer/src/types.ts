@@ -67,6 +67,9 @@ export type EngineFacts = {
 
 export type Identity = { name: string | null; email: string | null };
 
+// The saved data: whether it needs its one-time update, and the Engine host that holds it instead.
+export type DataState = { upgrade_needed: boolean; host: string | null };
+
 export type Backup = {
   id: string;
   created_at: string;
@@ -85,6 +88,8 @@ export type Client = {
 
 // What the Settings and Help screens ask of the installed Engine; see src-tauri/src/care.rs.
 export type CareRequest =
+  | { kind: 'database' }
+  | { kind: 'upgrade_database' }
   | { kind: 'identity' }
   | { kind: 'save_identity'; name: string; email: string }
   | { kind: 'backups' }

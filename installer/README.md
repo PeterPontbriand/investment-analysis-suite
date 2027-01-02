@@ -22,6 +22,7 @@ The window has a side menu: **Apps** at the top, and **Help**, **Settings** and 
 
 - **Apps** installs, updates and removes the applications, starts and stops the Engine, shows what the running Engine reports, and opens the Desktop application.
 - **Help** opens the documentation, saves the Engine's diagnostic file and shows where the Suite Manager's and the Engine's log files are.
+- **Update my data** shows in the Engine's panel when the saved data needs its one-time update (`ian db status --json`). It runs `ian db upgrade --json`, which makes a backup first. It never runs for a database that does not exist. On a computer that uses an Engine host, the panel names the host instead.
 - **Settings** holds the appearance, and the Engine's settings: start at sign-in, the SEC identity, backups and removal of data, and connected applications. Each one is one of the Engine's own `ian` commands with `--json` (`user`, `db`, `client` and `service diagnostics`). No log holds the SEC identity. A restore or a removal of data is refused while a refresh runs or waits.
 
 The Rust side (`src-tauri/`) does all of this. The screens (`src/`) only show the state and send the person's choices.

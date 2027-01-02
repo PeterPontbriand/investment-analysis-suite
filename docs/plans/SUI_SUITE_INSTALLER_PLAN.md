@@ -3,7 +3,7 @@
 ## At a glance
 
 - **What this is:** the suite installer, the one program that a person downloads. It installs or updates the Engine first, then installs, updates or removes the applications that the person chooses: the Desktop application, the MCP adapter, and later the Assistant. It stays installed, so that it also updates them.
-- **What it is not:** an updater inside any application, an installer for an older Engine, or a tool that creates, upgrades or erases a database. It does not register as an Engine client.
+- **What it is not:** an updater inside any application, an installer for an older Engine, or a tool that creates or erases a database. It updates an existing database only when the person asks ([SUI.11](#sui11-update-of-the-saved-data)). It does not register as an Engine client.
 - **Rules it follows:** the [suite installer record](../DIRECTION.md#the-suite-installer-2026-12-13-project-owner), the [shared rules](../shared-rules/SHARED_RULES.md), and the approved decisions EI1 to EI18 in the Engine's [v0.2 plan](https://github.com/PeterPontbriand/investment-analysis-engine/blob/main/docs/project/milestones/v0.2/IMPLEMENTATION_PLAN.md#appendix-d-suite-installer-decisions).
 
 ## Sequence and status
@@ -18,6 +18,7 @@
 | SUI.10 | [Help, Settings and Open](#sui10-help-settings-and-open) | In progress | |
 | SUI.3 | [Release, signing and clean-machine checks](#sui3-release-signing-and-clean-machine-checks) | In progress | |
 | SUI.6 | [Documentation website and installer links](#sui6-documentation-website-and-installer-links) | In progress | |
+| SUI.11 | [Update of the saved data](#sui11-update-of-the-saved-data) | In progress | |
 | SUI.5 | [Custom folders for advanced users](#sui5-custom-folders-for-advanced-users) | Planned | |
 | SUI.8 | [Suite link controls](#sui8-suite-link-controls) | Planned | |
 
@@ -101,10 +102,18 @@
 - **Branch:** `feat/sui-10-settings-help-and-open`.
 - **Detail:** [Appendix G](#appendix-g-sui10-ui-sweep-decisions). The code and its rules are in [`installer/`](../../installer/README.md).
 
+## SUI.11 Update of the saved data
+
+- **Problem:** after an Engine update that changes the database, only the Desktop application could update it. A person without the Desktop application saw the Engine refuse every request.
+- **Decision:** the Suite Manager offers **Update my data** ([record](../DIRECTION.md#the-suite-manager-updates-the-saved-data-2027-01-02-project-owner)).
+- **Scope:** the offer in the Engine's panel, and the note on a computer that uses an Engine host. It reads the state with `ian db status --json` and updates with `ian db upgrade --json`. It updates only a database that needs it, so it never creates one. It refuses while a refresh runs or waits.
+- **Branch:** `claude/project-thread-tmas2u`.
+- **Detail:** [`installer/`](../../installer/README.md).
+
 ## Scope limits
 
 - No automatic update checks before 1.0.0.
-- No database creation or upgrade, and no Engine client registration. Since 2026-12-31, the Settings screen restores and deletes backups and removes all data, each after a question ([Appendix G](#appendix-g-sui10-ui-sweep-decisions)). This replaces the earlier limit "no database erase".
+- No database creation, and no Engine client registration. The one upgrade is the update of the saved data that the person chooses ([SUI.11](#sui11-update-of-the-saved-data)). Since 2026-12-31, the Settings screen restores and deletes backups and removes all data, each after a question ([Appendix G](#appendix-g-sui10-ui-sweep-decisions)). This replaces the earlier limit "no database erase".
 - No paid service or certificate. macOS stays unsigned.
 - The Engine's install procedure stays in the Engine repository. The suite installer runs it and never copies it.
 
